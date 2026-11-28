@@ -4886,6 +4886,45 @@ const padFocus = p => p.evaluate(() => { const e = document.querySelector('.rb-p
     }
   });
 
+  await test('Star of Wonder: the calendar opens a door a day; Day 1 plays through (a present grows you, the letter block, down the chimney and out the fireplace, the Wonder Star and its star piece, a pit, the goal pole and the clear screen)', async () => {
+    const p = await open(browser, 'star-of-wonder.html', { viewport: { width: 960, height: 540 } });
+    const ev = (f, a) => p.evaluate(f, a);
+    const cal = await ev(() => { const d = __sow.doorInfo; return { nov1: d(1, new Date(2026, 10, 28)).open, nov2: d(2, new Date(2026, 10, 28)).open, days: d(2, new Date(2026, 10, 28)).days, dec2: d(2, new Date(2026, 11, 2, 8)).open, dec24: d(25, new Date(2026, 11, 24)).open, jan7: d(25, new Date(2027, 0, 7)).open }; });
+    check(cal.nov1 && !cal.nov2 && cal.days === 4 && cal.dec2 && !cal.dec24 && cal.jan7, 'doors open by date: ' + JSON.stringify(cal));
+    await ev(() => { __sow.startLevel(1); __sow.go(); });
+    const step = n => ev(n => __sow.step(1 / 60, n), n);
+    const key = (k, on) => ev(([k, on]) => { if (on && !__sow.keys[k]) __sow.pressed[k] = true; __sow.keys[k] = on; }, [k, on]);
+    const put = (x, yb) => ev(([x, yb]) => { const pl = __sow.player; pl.x = x; pl.y = __sow.A.h - yb - pl.h - 0.01; pl.vx = 0; pl.vy = 0; pl.inv = 3; }, [x, yb]);
+    const P = () => ev(() => ({ x: __sow.player.x, form: __sow.player.form, phase: __sow.phase, theme: __sow.A.theme, wonder: !!__sow.wonder, piece: __sow.run.wonderPiece }));
+    await key('right', true); await step(90); await key('right', false);
+    check((await P()).x > 8, 'walks right');
+    await put(18.15, 3); await key('jump', true); await step(30); await key('jump', false); await step(30);
+    for (let i = 0; i < 40; i++) { const c = await ev(() => { const e = __sow.ents.find(e => e.k === 'cocoa'); return e ? e.x : null; }); if (c === null) break; await ev(c => { __sow.player.x = c; }, c); await step(2); }
+    check((await P()).form === 1, 'the present gives hot cocoa, and it makes Virginia big');
+    await put(50.65, 5); await key('jump', true); await step(25); await key('jump', false); await step(3);
+    check((await P()).phase === 'fact', 'the letter block shows the fact');
+    await ev(() => document.getElementById('factOk').click());
+    await put(78.6, 7); await step(5); await key('down', true); await step(60); await key('down', false);
+    check((await P()).theme === 'room', 'down the chimney into the room');
+    await ev(() => { __sow.player.x = 21.8; }); await step(30); await key('up', true); await step(80); await key('up', false); await step(20);
+    const out = await P(); check(out.theme === 'market' && out.x > 90, 'out through the fireplace onto the roofs: ' + JSON.stringify(out));
+    await put(104, 3); await key('right', true); await step(80); await key('right', false);
+    check((await P()).wonder, 'the Wonder Star starts the snow globe');
+    await put(112.5, 3); await step(10);
+    for (const [f, h] of [[40, 30], [45, 30], [40, 30], [60, 25]]) { await key('right', true); await key('jump', true); await step(h); await key('jump', false); await step(f - h); await key('right', false); await step(40); }
+    await key('right', true); await step(60); await key('right', false);
+    const w = await P(); check(!w.wonder && w.piece, 'floaty jumps climb the snowflake tower to the star piece, which ends the Wonder: ' + JSON.stringify(w));
+    const lives = await ev(() => __sow.save.lives);
+    await ev(() => { const pl = __sow.player; pl.x = 41; pl.y = 15; pl.inv = 0; }); await step(240);
+    check(await ev(() => __sow.save.lives) === lives - 1 && (await P()).phase === 'play', 'a pit costs a life and you start again at the lantern');
+    await put(186.1, 8); await key('right', true); await key('run', true); await key('jump', true); await step(40); await key('jump', false); await step(60); await key('right', false); await key('run', false);
+    check((await P()).phase === 'goal', 'jumping from the top step grabs the goal pole');
+    await step(400);
+    const fin = await ev(() => ({ state: __sow.state, pieces: __sow.save.pieces[1], cleared: __sow.save.cleared[1] }));
+    check(fin.state === 'clear' && fin.cleared && fin.pieces.wonder && fin.pieces.goal, 'Door 1 complete with both star pieces: ' + JSON.stringify(fin));
+    await done(p, 'star-of-wonder.png');
+  });
+
   await browser.close();
   let failed = 0;
   for (const [ok, name, ms, err] of results) {
