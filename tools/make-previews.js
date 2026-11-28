@@ -22,6 +22,7 @@ const GAMES = [
   { file: 'moto-rush', title: 'MOTO RUSH', tag: 'Race your friends round the figure 8!', color: '#ffc93a' },
   { file: 'moto-mania', title: 'MOTO MANIA', tag: 'Items, 4 bikes and a balloon battle!', color: '#ff5a8a' },
   { file: 'manifest-destiny', title: 'MANIFEST DESTINY', tag: 'A road trip across America!', color: '#ffd23a' },
+  { file: 'star-of-wonder', title: 'STAR OF WONDER', tag: 'A Christmas adventure in 25 days!', color: '#ffe27a' },
   { file: 'abc-train', title: 'ABC TRAIN', tag: 'Drive the train and learn your letters!', color: '#ffe14a' },
 ];
 
