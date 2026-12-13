@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>345 Cairn Ridge Rd: 3D lot viewer</title>
+<meta name="claude:search" content="A 3D viewer of a wooded vacant house lot on real lidar terrain draped with aerial photos, with the surrounding mile of land. You orbit, fly between views, walk the lot as a person with a game controller or keyboard, and see a planned Cape-style house, driveway, lot lines, setbacks, contours and sun shadows for any date and time. Like a site-planning model or a real-estate 3D tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+
+<aside id="panel">
+  <button id="toggle" aria-label="Show or hide the panel">☰</button>
+  <div class="inner">
+    <h1>Cairn Ridge lot</h1>
+    <p id="addr" class="addr">Loading…</p>
+    <div id="facts" class="facts"></div>
+
+    <div id="optRow" class="optrow"><label for="option">Plan</label><select id="option"></select><p id="optNote" class="hint"></p></div>
+    <details open data-k="go"><summary><h2>Go to</h2></summary>
+    <div id="views" class="chips"></div>
+    <div class="row2"><button id="walk" class="walk">Walk the lot</button><button id="drive" class="walk">Drive the Tesla</button></div>
+    <button id="nav" class="walk navbtn">Navigate with my phone's GPS</button>
+    <p class="hint">Drag to turn the view, right-drag (two-finger click) or Shift-drag to slide the land, scroll or pinch to zoom. Walking (P starts and stops): WASD or arrows, Shift to run, Space to jump, R puts the camera behind you. F gets in or out of a car (E too, next to one); then W and S drive and brake, A and D steer, Shift boosts, Space is the handbrake and H the horn. A game controller works the same: Ⓐ jump, Ⓧ run, Ⓨ in and out, RT and LT drive and brake, L3 the horn.</p>
+    </details>
+
+    <details open data-k="show"><summary><h2>Show</h2></summary>
+    <div class="toggles">
+      <label><input type="checkbox" id="l-house" checked> House and driveway</label>
+      <label><input type="checkbox" id="l-graded" checked> Graded and cleared (off: the land and woods today)</label>
+      <label><input type="checkbox" id="l-trees" checked> Trees (from the aerial photos)</label>
+      <label><input type="checkbox" id="l-hood" checked> Neighbors' houses and the street</label>
+      <label><input type="checkbox" id="l-cars" checked> Cars</label>
+      <label><input type="checkbox" id="l-lines" checked> Lot lines and setbacks</label>
+      <label><input type="checkbox" id="l-contours"> Contours (2 ft, heavy every 10 ft)</label>
+      <label><input type="checkbox" id="l-wetland" checked> Kettle hole and 100 ft buffer</label>
+      <label><input type="checkbox" id="l-labels" checked> Labels</label>
+    </div>
+    </details>
+
+    <details open data-k="sun"><summary><h2>Sun and shadows</h2></summary>
+    <div id="sPresets" class="chips small"></div>
+    <div class="sunrow"><input type="date" id="sDate" aria-label="Date"><b id="sClock"></b></div>
+    <input type="range" id="sTime" min="0" max="1439" step="any" aria-label="Time of day">
+    <div class="sunrow"><span id="sInfo"></span><button id="sPlay">Play days</button></div>
+    <p id="sRise" class="hint"></p>
+    <p id="sMoon" class="hint"></p>
+    <p id="sHours" class="hint"></p>
+    </details>
+
+    <details data-k="plan"><summary><h2>The plan</h2></summary>
+    <p id="design" class="small"></p>
+    </details>
+
+    <details data-k="flags"><summary><h2>Things to check <span id="nFlags"></span></h2></summary>
+    <div id="flags" class="flags"></div>
+    </details>
+    <p class="src">Conceptual, not a survey or an engineered plan. Lot lines: MassGIS assessors' parcels. Ground: USGS 3DEP lidar (1 m). Photos: MassGIS spring 2025 aerial imagery. Streets: MassGIS Roads. Neighbors' houses: MassGIS building footprints, with the assessors' stories (siding and windows are typical, not observed). Trees: one per crown seen in the photos, at typical heights for Cape oak and pine woods.</p>
+  </div>
+</aside>
+
+<button id="navGo" class="navgo">Navigate</button>
+<div id="navbar" class="navbar" hidden><span id="navInfo"></span><button id="navMe" hidden>Center on me</button><button id="navStop">Stop</button></div>
+<div id="hud">
+  <span id="where"></span>
+  <div id="compass" title="North"><i id="needle"><b>N</b></i></div>
+  <span id="probe"></span>
+</div>
+<div id="pad" class="pad" hidden></div>
+
+<div id="loading"><div><p id="loadText">Loading</p><div class="bar"><i id="loadBar"></i></div></div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/files.js"></script>
+<script src="src/astro.js"></script>
+<script src="src/world.js"></script>
+<script src="src/house.js"></script>
+<script src="src/site.js"></script>
+<script src="src/input.js"></script>
+<script src="src/camera.js"></script>
+<script src="src/trees.js"></script>
+<script src="src/hood.js"></script>
+<script src="src/cars.js"></script>
+<script src="src/faces.js"></script>
+<script src="src/humans.js"></script>
+<script src="src/player.js"></script>
+<script src="src/nav.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

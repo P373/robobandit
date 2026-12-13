@@ -1,0 +1,9 @@
+The cars (compact, coupe, hatchback, minivan, offroad, pickup, sedan, sport, suv, wagon):
+
+This work is based on "Generic passenger car pack"
+(https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5)
+by Comrade1280 (https://sketchfab.com/comrade1280)
+licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Changes: each car was split from the pack, moved and scaled to the game's frame, its wheels simplified, its
+textures resized and its paint turned into a mask the game recolours. Rebuilt with tools/vehicle-assets.js.

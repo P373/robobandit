@@ -1,0 +1,139 @@
+{
+  "id": "345-cairn-ridge",
+  "address": "345 Cairn Ridge Road, East Falmouth, MA 02536",
+  "short": "345 Cairn Ridge Rd",
+  "town": "Falmouth",
+  "townId": 96,
+  "parcel": {
+    "search": "345  CAIRN RIDGE RD",
+    "mapLot": "16 02 008 123",
+    "use": "130 Developable residential land",
+    "zone": "AGAA",
+    "acresMapped": 2.33,
+    "acresAssessed": 2.5
+  },
+  "center": {
+    "lat": 41.62201,
+    "lon": -70.60216
+  },
+  "area": {
+    "nearHalf": 450,
+    "nearStep": 1,
+    "farHalf": 2000,
+    "farStep": 8,
+    "nearPhotoZoom": 19,
+    "nearPhotoPx": 4096,
+    "farPhotoZoom": 16,
+    "farPhotoPx": 2048,
+    "outerHalf": 8000,
+    "outerStep": 32,
+    "outerPhotoZoom": 13,
+    "outerPhotoPx": 2048
+  },
+  "frontageEdge": "last",
+  "setbacks": {
+    "frontFt": 25,
+    "sideRearFt": 10,
+    "note": "Falmouth Zoning Bylaw §240-11.4 minimums for the mapped zone; confirm with the Building Department."
+  },
+  "design": {
+    "name": "Cairn Ridge House (concept)",
+    "note": "Conceptual sketch from the family's site notes and concept plans, not architectural plans. Kitchen and dining sunroom at the west end, for the evening sun at dinner.",
+    "ffeFt": 169.0,
+    "padFt": 168.5,
+    "roadEndFt": 168.2,
+    "place": {
+      "fromSELineFt": 16,
+      "fromSouthLineFt": 51
+    },
+    "moveFt": [-10, 10],
+    "moveNote": "Moved 10 ft west and 10 ft north of the first concept's spot, away from the southeast lot line.",
+    "turnDeg": 20,
+    "turnNote": "Turned 20 degrees clockwise from due south (the long wall faces about 200 degrees, south-southwest) for more evening sun; the solar roof (8:12, about 34 degrees, close to the best fixed tilt here) gives up about 1 percent a year for it.",
+    "main": {
+      "lengthFt": 62,
+      "depthFt": 32,
+      "eaveFt": 10,
+      "pitch": 12,
+      "eaveOverhangFt": 1.5,
+      "rakeOverhangFt": 1.5
+    },
+    "dormer": {
+      "fromWestFt": 4.6,
+      "lengthFt": 46,
+      "setbackFt": 1.5,
+      "pitch": 8,
+      "solar": true
+    },
+    "sunroom": {
+      "side": "west",
+      "widthFt": 16,
+      "depthFt": 12,
+      "eaveFt": 9.5
+    },
+    "garage": {
+      "widthFt": 24,
+      "depthFt": 36,
+      "offsetFt": 10,
+      "eaveFt": 10,
+      "pitch": 8,
+      "doors": 3,
+      "doorWidthFt": 9,
+      "doorHeightFt": 8,
+      "cupola": false,
+      "openDoor": 2
+    },
+    "porch": {
+      "widthFt": 14,
+      "depthFt": 6,
+      "fromNorthFt": 1
+    },
+    "pad": {
+      "widthFt": 24,
+      "depthFt": 36
+    },
+    "clearing": {"aroundFt": 40, "southFt": 80, "driveFt": 10, "westYard": true, "westYardStripFt": 15, "note": "Trees cleared for the yard: 40 ft round the house, 80 ft to the south for the solar dormer, 10 ft each side of the driveway, and the west yard: south of a line due west from the house's northwest corner, out to the west setback line and down to the south lot line, plus a 15 ft strip north of that line running west from the corner to the lot line, for a yard and afternoon sun; only on the lot."},
+    "driveway": {
+      "lengthFt": 381,
+      "widthFt": 12,
+      "openingFt": 39,
+      "flareFt": 12,
+      "maxGradePct": 5,
+      "pointsNote": "Centerline traced from the family's conceptual site sketch, in local meters (x east, z south of the center).",
+      "points": [[73.5, -13.8], [65.4, -7.1], [55.7, -0.5], [46.0, 6.5], [36.3, 13.7], [26.6, 20.3], [16.9, 24.6], [7.3, 26.8], [-2.4, 28.7], [-10.1, 32.4], [-15.0, 37.2], [-17.9, 41.6], [-19.7, 44.8]]
+    },
+    "options": {
+      "east": {"label": "A: garage at the east end, attached", "note": "The first concept: a three-car garage attached at the house's east end, doors facing east onto a pad at the end of the drive, the front door under a porch on the east gable.", "changes": {}},
+      "west": {
+        "label": "B: garage west past a breezeway, arrival loop",
+        "note": "The same garage, square to the house the same way, slid over to stand 10 ft west of the house, joined by an open breezeway, and pushed 10 ft north of the house's front wall so the two are offset. Its doors are on its west side, onto a parking court reached by a lane past its north end. The drive ends in a loop round a 40 ft planted island in front of a gabled entry porch in the middle of the north wall, so you arrive at the front door rather than at garage doors.",
+        "changes": {
+          "garage": {"side": "west", "breezewayFt": 10, "breezewayWidthFt": 10, "breezeFromNorthFt": 1.5, "forwardFt": 10, "offsetFt": 0},
+          "porch": {"side": "north", "widthFt": 16, "depthFt": 8, "eaveFt": 9},
+          "pad": {"depthFt": 30, "laneFt": 14, "laneEastFt": 8},
+          "driveway": {"loop": {"laneFt": 12, "islandFt": 40}},
+          "windows": {"N": [[4, 8], [12, 17], [45, 50], [54, 58]], "W": [[5, 8.5, 0, 8.2], [18, 23], [24.5, 28]]}
+        }
+      }
+    },
+    "colors": {
+      "shingle": "#8f8a82",
+      "trim": "#f4f2ec",
+      "roof": "#3a3d41",
+      "door": "#4c5a66",
+      "garageDoor": "#f1efe9",
+      "frame": "#2b2e31"
+    },
+    "style": "Passive house in Cape form: triple-glazed European tilt-turn windows and doors, airtight super-insulated walls, standing-seam roof, 18 in overhangs."
+  },
+  "flags": [
+    {
+      "title": "Possible wetland",
+      "text": "About two-thirds of the driveway is within 100 ft of the low kettle-hole area. It's the only gentle route from the road, so have the Conservation Commission or a wetland scientist look at the lot first."
+    },
+    {
+      "title": "Before committing",
+      "text": "Survey, perc test (Title 5 septic), wetland check, and tree shading. Lot lines here come from the state parcel map, not a survey."
+    }
+  ]
+}
