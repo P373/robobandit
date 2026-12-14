@@ -82,6 +82,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
 .optrow select { max-width: 100%; font: inherit; padding: 4px 6px; border-radius: 6px; }
 .navbtn { width: 100%; margin-top: 8px; }
 .navgo { position: fixed; left: 14px; bottom: 14px; z-index: 4; background: #2f7cf6; color: #fff; border: 0; border-radius: 22px; padding: 11px 18px; font-weight: 700; min-height: 44px; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.navbar[hidden], .navgo[hidden] { display: none; }
 .navbar { position: fixed; left: 50%; transform: translateX(-50%); top: max(10px, env(safe-area-inset-top)); z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
   background: rgba(12, 20, 28, 0.86); color: #fff; padding: 8px 10px; border-radius: 12px; width: min(94vw, 640px); font-size: 14px; }
 .navbar span { flex: 1 1 260px; }
