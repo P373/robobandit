@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-17T10:55:37.911Z",
+ "fetchedAt": "2026-12-17T17:54:14.412Z",
  "source": "https://cranmore.com/snow-report",
  "updated": "Dec 16, 2026",
  "updatedKey": "2026-12-16",
@@ -923,11 +923,11 @@
  "hours": {
   "dated": [
    {
-    "from": "2026-12-18",
+    "from": "2026-12-23",
     "to": "2026-12-25",
     "open": "09:00",
     "close": "16:00",
-    "label": "Friday, Dec. 18 - Christmas Day"
+    "label": "Friday, Dec. 23 - Christmas Day"
    },
    {
     "from": "2026-12-24",
