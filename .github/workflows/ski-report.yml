@@ -1,0 +1,30 @@
+# Saves Cranmore's snow report, hours, events and cams for robobandit.com/ski (tools/ski-report.js), every two hours.
+# A browser can't read cranmore.com from another site, so the page reads these saved copies instead.
+name: Cranmore ski report
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ski-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/ski-report.js
+      - name: Commit if Cranmore changed anything
+        run: |
+          git add ski/cranmore.json ski/cranmore-history.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "ski-report bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Ski: Cranmore's report, $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

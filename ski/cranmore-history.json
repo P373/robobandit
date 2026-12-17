@@ -1,0 +1,15 @@
+{
+ "about": "One snapshot a day of Cranmore's snow report, saved by tools/ski-report.js.",
+ "days": {
+  "2026-12-16": {
+   "lifts": "0/7",
+   "trails": "0/62",
+   "open": [],
+   "liftsOpen": [],
+   "snowmaking": [
+    "South Slope"
+   ],
+   "reopen": "2026-12-23"
+  }
+ }
+}

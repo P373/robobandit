@@ -26,13 +26,18 @@
 
     <section class="card" id="day" aria-live="polite"></section>
 
+    <section class="card" id="trip" aria-label="Plan the trip"></section>
+
+    <section class="card" id="mountain" aria-label="On the mountain"></section>
+
     <section class="card" id="snow" aria-label="Snow"></section>
 
     <section class="card" aria-label="Webcams">
       <h2>Look for yourself</h2>
+      <div class="cam-live" id="cam-live" hidden></div>
       <div class="links">
         <a class="link-card" href="https://mountwashington.org/weather-cams/cranmore-mountain-mesiter-cam/" target="_blank" rel="noopener"><b>Cranmore summit cam</b><span>Live from the Meister Hut at the top, run by the Mount Washington Observatory, with a daily timelapse.</span></a>
-        <a class="link-card" href="https://cranmore.com/" target="_blank" rel="noopener"><b>Cranmore's own cams</b><span>The base area and slopes, on cranmore.com.</span></a>
+        <a class="link-card" href="https://cranmore.com/cams" target="_blank" rel="noopener"><b>All of Cranmore's cams</b><span>The base area and slopes, on cranmore.com.</span></a>
         <a class="link-card" href="https://mountwashington.org/webcams/" target="_blank" rel="noopener"><b>Mount Washington Valley cams</b><span>The summit of Mt Washington and the valley, for the bigger picture.</span></a>
         <a class="link-card" href="https://www.newengland511.org/" target="_blank" rel="noopener"><b>Road cams &amp; conditions</b><span>New England 511: state traffic cameras, plowing and incidents in NH and MA.</span></a>
       </div>
@@ -40,7 +45,7 @@
 
     <footer class="foot">
       <p id="status" class="muted"></p>
-      <p class="muted">Forecasts: <a href="https://www.weather.gov/gyx/">National Weather Service, Gray, ME</a> (days 1–7, alerts, Fryeburg observations, forecasters' discussion) and NOAA's GFS model via <a href="https://open-meteo.com/">Open-Meteo</a> (days 8–10 and the past 3 days). Cranmore's trails, lifts and hours come only from <a href="https://cranmore.com/snow-report">Cranmore</a>. Drive times are typical, not live traffic.</p>
+      <p class="muted">Forecasts: <a href="https://www.weather.gov/gyx/">National Weather Service, Gray, ME</a> (days 1–7, alerts, Fryeburg observations, forecasters' discussion) and NOAA's GFS model via <a href="https://open-meteo.com/">Open-Meteo</a> (days 8–10, the season's snow, sunrise and sunset). Trails, lifts, snowmaking, hours and events are <a href="https://cranmore.com/snow-report">Cranmore's own report</a>, saved here every couple of hours. Drive times are typical, not live traffic.</p>
     </footer>
   </main>
   <script src="app.js?v=20261217"></script>

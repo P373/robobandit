@@ -1,0 +1,1003 @@
+{
+ "fetchedAt": "2026-12-17T03:12:51.150Z",
+ "source": "https://cranmore.com/snow-report",
+ "updated": "Dec 16, 2026",
+ "updatedKey": "2026-12-16",
+ "report": "Winter Operations Update – December 16\n\nMother Nature hasn't been on our side this week. Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails. As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season.\n\nThe good news is that the next several nights look like promising snowmaking nights. Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.\n\nOur Tubing Park and Mountain Adventure Park will be open as scheduled this weekend:\n\nFriday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.\n\nWe know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes. For up to the minute conditions, visit www.cranmore.com .\n\nSee you soon.",
+ "paragraphs": [
+  "Winter Operations Update – December 16",
+  "Mother Nature hasn't been on our side this week. Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails. As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season.",
+  "The good news is that the next several nights look like promising snowmaking nights. Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.",
+  "Our Tubing Park and Mountain Adventure Park will be open as scheduled this weekend:",
+  "Friday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.",
+  "We know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes. For up to the minute conditions, visit www.cranmore.com .",
+  "See you soon."
+ ],
+ "openLifts": "0/7",
+ "openTrails": "0/62",
+ "nightTrails": "0",
+ "reopen": {
+  "key": "2026-12-23",
+  "said": "As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season."
+ },
+ "lifts": [
+  {
+   "name": "C-More Double",
+   "status": "closed"
+  },
+  {
+   "name": "Flying Carpet",
+   "status": "closed"
+  },
+  {
+   "name": "Lookout Triple",
+   "status": "closed"
+  },
+  {
+   "name": "Magic Carpet",
+   "status": "closed"
+  },
+  {
+   "name": "Schneider Triple",
+   "status": "closed"
+  },
+  {
+   "name": "Skimobile Express",
+   "status": "closed"
+  },
+  {
+   "name": "South Quad",
+   "status": "closed"
+  }
+ ],
+ "rides": [
+  {
+   "name": "Giant Swing",
+   "status": "closed",
+   "group": "Tubing and Rides"
+  },
+  {
+   "name": "Mountain Coaster",
+   "status": "closed",
+   "group": "Tubing and Rides"
+  },
+  {
+   "name": "Soaring Eagle",
+   "status": "closed",
+   "group": "Tubing and Rides"
+  },
+  {
+   "name": "Tubing Park",
+   "status": "closed",
+   "group": "Tubing and Rides"
+  }
+ ],
+ "trails": [
+  {
+   "name": "Beginner Basin",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "C-More's Return",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Chinstrap",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Easy Street",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Emperor",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Gentoo",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Gentoo Lane",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Gibson",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Lower Beginner's Luck",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Lower Gibson",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Lower Tommy's Trail",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Macaroni",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Outta Luck",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Rockhopper",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Snow Train",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "South Slope",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Triple Shot",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Upper Beginner's Luck",
+   "status": "closed",
+   "group": "Beginner",
+   "night": false,
+   "difficulty": "green",
+   "conditions": null
+  },
+  {
+   "name": "Arlberg",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Artist Falls",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Bandit",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Competition Slope",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "East Branch",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "East Slope",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Evergreen",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Jimmy's Run",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "K-Connector",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Kandahar",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lower Arlberg",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lower East Slope",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lower Hurricane",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lower Koessler",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lower Schneider",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lower Skimeister",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Lucky Pitch",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "North Slope",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Quad Chute",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Quickway",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Rattlesnake",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Schneider",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Skimeister",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Southway",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "The Alley",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Upper Tommy's Trail",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Zip Trail",
+   "status": "closed",
+   "group": "Intermediate",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Gibson Pitch",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Hurricane",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Koessler",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Lower Kandahar",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Middle",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "North Conway",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Split Decision",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "The Ledges",
+   "status": "closed",
+   "group": "Expert",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Beech Glades",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Black Forest Glades",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Gibson Chutes",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Jughandle Glade",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Pipe Line Glades",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Red Line Glade",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Red Pine Glades",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Roundabout Glade",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "blue",
+   "conditions": null
+  },
+  {
+   "name": "Stemboggen Glades",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Tree Meister Glades",
+   "status": "closed",
+   "group": "Glades",
+   "night": false,
+   "difficulty": "black",
+   "conditions": null
+  },
+  {
+   "name": "Morton's 60",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "night": false,
+   "difficulty": "park",
+   "conditions": null
+  },
+  {
+   "name": "Reed's Progression Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "night": false,
+   "difficulty": "park",
+   "conditions": null
+  },
+  {
+   "name": "The 38 Terrain Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "night": false,
+   "difficulty": "park",
+   "conditions": null
+  },
+  {
+   "name": "Tschol's Terrain Garden",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "night": false,
+   "difficulty": "park",
+   "conditions": null
+  }
+ ],
+ "snowmaking": {
+  "trails": [
+   "South Slope"
+  ],
+  "areas": [
+   "learning area"
+  ],
+  "said": [
+   "Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails.",
+   "The good news is that the next several nights look like promising snowmaking nights.",
+   "Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.",
+   "Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes."
+  ]
+ },
+ "events": [
+  {
+   "date": "2026-12-16",
+   "time": "16:00",
+   "title": "Mountain Meister Pre-Season Kick Off",
+   "url": "https://cranmore.com/events/mountain-meister-pre-season-kick-off-2"
+  },
+  {
+   "date": "2026-12-18",
+   "time": "16:30",
+   "title": "Cocoa & Cookies with Santa",
+   "url": "https://cranmore.com/events/cocoa-cookies-with-santa"
+  },
+  {
+   "date": "2026-12-18",
+   "time": "17:00",
+   "title": "Arctic Lights Tubing®: Holiday Spectacular",
+   "url": "https://cranmore.com/events/arctic-lights-tubing-holiday-spectacular"
+  },
+  {
+   "date": "2026-12-19",
+   "time": "16:30",
+   "title": "Cocoa & Cookies with Santa",
+   "url": "https://cranmore.com/events/cocoa-cookies-with-santa"
+  },
+  {
+   "date": "2026-12-26",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2026-12-26",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2026-12-26",
+   "time": "16:00",
+   "title": "Après with The Family Van",
+   "url": "https://cranmore.com/events/apres-in-koesslers"
+  },
+  {
+   "date": "2026-12-27",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2026-12-27",
+   "time": "16:00",
+   "title": "Après with Joe Winslow",
+   "url": "https://cranmore.com/events/apres-with-joe-winslow"
+  },
+  {
+   "date": "2026-12-28",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2026-12-28",
+   "time": "16:00",
+   "title": "Après with Arthur James",
+   "url": "https://cranmore.com/events/apres-with-arthur-james"
+  },
+  {
+   "date": "2026-12-29",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2026-12-29",
+   "time": "16:00",
+   "title": "Après with Dan Parkhurst & John O'Neill",
+   "url": "https://cranmore.com/events/apres-with-colin-hart"
+  },
+  {
+   "date": "2026-12-30",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2026-12-30",
+   "time": "16:00",
+   "title": "Après with Steven Flaherty",
+   "url": "https://cranmore.com/events/apres-with-steven-flaherty"
+  },
+  {
+   "date": "2026-12-31",
+   "time": "16:00",
+   "title": "NYE Cranapalooza Glo Party",
+   "url": "https://cranmore.com/events/nye-cranapalooza-glo-party"
+  },
+  {
+   "date": "2026-12-31",
+   "time": "16:00",
+   "title": "Après with Kyle Poirier",
+   "url": "https://cranmore.com/events/apres-with-kyle-poirier"
+  },
+  {
+   "date": "2027-01-01",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-01",
+   "time": "16:00",
+   "title": "Après with The Family Van",
+   "url": "https://cranmore.com/events/apres-in-koesslers"
+  },
+  {
+   "date": "2027-01-01",
+   "time": "17:00",
+   "title": "Arctic Lights Tubing®: Diva Night",
+   "url": "https://cranmore.com/events/arctic-lights-tubing-diva-night"
+  },
+  {
+   "date": "2027-01-02",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-01-02",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-03",
+   "time": "08:00",
+   "title": "Uphill Series",
+   "url": "https://cranmore.com/events/uphill-series-2"
+  },
+  {
+   "date": "2027-01-05",
+   "time": "10:00",
+   "title": "Mountain Meister Race Clinic",
+   "url": "https://cranmore.com/events/mountain-meister-race-clinic"
+  },
+  {
+   "date": "2027-01-06",
+   "time": "09:00",
+   "title": "Mountain Meisters Race Series",
+   "url": "https://cranmore.com/events/mountain-meisters-race-series"
+  },
+  {
+   "date": "2027-01-06",
+   "time": "15:30",
+   "title": "Après with Mitch Alden",
+   "url": "https://cranmore.com/events/apres-with-mitch-alden-2"
+  },
+  {
+   "date": "2027-01-08",
+   "time": "15:00",
+   "title": "Junior Meisters Race League",
+   "url": "https://cranmore.com/events/jr-meister-race-league"
+  },
+  {
+   "date": "2027-01-09",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-01-09",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-10",
+   "time": "08:00",
+   "title": "Uphill Series",
+   "url": "https://cranmore.com/events/uphill-series-2"
+  },
+  {
+   "date": "2027-01-12",
+   "time": "10:00",
+   "title": "Mountain Meister Race Clinic",
+   "url": "https://cranmore.com/events/mountain-meister-race-clinic"
+  },
+  {
+   "date": "2027-01-13",
+   "time": "09:00",
+   "title": "Mountain Meisters Race Series",
+   "url": "https://cranmore.com/events/mountain-meisters-race-series"
+  },
+  {
+   "date": "2027-01-13",
+   "time": "15:30",
+   "title": "Après with Dan Parkhurst",
+   "url": "https://cranmore.com/events/apres-with-dan-parkhurst"
+  },
+  {
+   "date": "2027-01-15",
+   "time": "15:00",
+   "title": "Junior Meisters Race League",
+   "url": "https://cranmore.com/events/jr-meister-race-league"
+  },
+  {
+   "date": "2027-01-16",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-01-16",
+   "time": null,
+   "title": "Cranmore Park Series",
+   "url": "https://cranmore.com/events/cranmore-park-series"
+  },
+  {
+   "date": "2027-01-16",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-17",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-19",
+   "time": "10:00",
+   "title": "Mountain Meister Race Clinic",
+   "url": "https://cranmore.com/events/mountain-meister-race-clinic"
+  },
+  {
+   "date": "2027-01-20",
+   "time": "09:00",
+   "title": "Mountain Meisters Race Series",
+   "url": "https://cranmore.com/events/mountain-meisters-race-series"
+  },
+  {
+   "date": "2027-01-22",
+   "time": "15:00",
+   "title": "Junior Meisters Race League",
+   "url": "https://cranmore.com/events/jr-meister-race-league"
+  },
+  {
+   "date": "2027-01-23",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-01-23",
+   "time": "14:30",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-24",
+   "time": "07:30",
+   "title": "Camden Bailey Cancer Foundation Race 2 Cure Osteosarcoma",
+   "url": "https://cranmore.com/events/camden-bailey-cancer-foundation-race-2-cure-osteosarcoma"
+  },
+  {
+   "date": "2027-01-24",
+   "time": "08:00",
+   "title": "Uphill Series",
+   "url": "https://cranmore.com/events/uphill-series-2"
+  },
+  {
+   "date": "2027-01-26",
+   "time": "10:00",
+   "title": "Mountain Meister Race Clinic",
+   "url": "https://cranmore.com/events/mountain-meister-race-clinic"
+  },
+  {
+   "date": "2027-01-27",
+   "time": "09:00",
+   "title": "Mountain Meisters Race Series",
+   "url": "https://cranmore.com/events/mountain-meisters-race-series"
+  },
+  {
+   "date": "2027-01-29",
+   "time": "15:00",
+   "title": "Junior Meisters Race League",
+   "url": "https://cranmore.com/events/jr-meister-race-league"
+  }
+ ],
+ "cams": {
+  "youtube": "j80QDMVrWXQ",
+  "players": [
+   "https://yullr.com/display/bluestreamer.php"
+  ]
+ },
+ "hours": {
+  "dated": [
+   {
+    "from": "2026-12-18",
+    "to": "2026-12-25",
+    "open": "09:00",
+    "close": "16:00",
+    "label": "Friday, Dec. 18 - Christmas Day"
+   },
+   {
+    "from": "2026-12-24",
+    "to": "2026-12-24",
+    "open": "09:00",
+    "close": "16:00",
+    "label": "Christmas Eve & Christmas Day"
+   },
+   {
+    "from": "2026-12-25",
+    "to": "2026-12-25",
+    "open": "09:00",
+    "close": "16:00",
+    "label": "Christmas Eve & Christmas Day"
+   },
+   {
+    "from": "2026-12-26",
+    "to": "2027-01-02",
+    "open": "08:30",
+    "close": "16:00",
+    "label": "Saturday, Dec. 26 – Saturday, Jan. 2, 2027"
+   },
+   {
+    "from": "2027-01-03",
+    "to": "2027-01-03",
+    "open": "08:30",
+    "close": "16:00",
+    "label": "Sunday, Jan. 3, 2027"
+   }
+  ],
+  "weekly": [
+   {
+    "dow": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "open": "09:00",
+    "close": "16:00",
+    "label": "Monday, Tuesday, Thursday, Friday",
+    "season": "Winter Core Season"
+   },
+   {
+    "dow": [
+     3
+    ],
+    "open": "09:00",
+    "close": "20:00",
+    "label": "Wednesday",
+    "season": "Winter Core Season"
+   },
+   {
+    "dow": [
+     6
+    ],
+    "open": "08:30",
+    "close": "20:00",
+    "label": "Saturday",
+    "season": "Winter Core Season"
+   },
+   {
+    "dow": [
+     0
+    ],
+    "open": "08:30",
+    "close": "16:00",
+    "label": "Sunday",
+    "season": "Winter Core Season"
+   }
+  ]
+ }
+}
