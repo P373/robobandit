@@ -1,6 +1,8 @@
 {
- "fetchedAt": "2026-12-17T03:12:51.150Z",
+ "id": "cranmore",
+ "name": "Cranmore",
  "source": "https://cranmore.com/snow-report",
+ "kind": "cranmore",
  "updated": "Dec 16, 2026",
  "updatedKey": "2026-12-16",
  "report": "Winter Operations Update – December 16\n\nMother Nature hasn't been on our side this week. Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails. As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season.\n\nThe good news is that the next several nights look like promising snowmaking nights. Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.\n\nOur Tubing Park and Mountain Adventure Park will be open as scheduled this weekend:\n\nFriday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.\n\nWe know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes. For up to the minute conditions, visit www.cranmore.com .\n\nSee you soon.",
@@ -626,12 +628,6 @@
  },
  "events": [
   {
-   "date": "2026-12-16",
-   "time": "16:00",
-   "title": "Mountain Meister Pre-Season Kick Off",
-   "url": "https://cranmore.com/events/mountain-meister-pre-season-kick-off-2"
-  },
-  {
    "date": "2026-12-18",
    "time": "16:30",
    "title": "Cocoa & Cookies with Santa",
@@ -912,6 +908,12 @@
    "time": "15:00",
    "title": "Junior Meisters Race League",
    "url": "https://cranmore.com/events/jr-meister-race-league"
+  },
+  {
+   "date": "2027-01-30",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
   }
  ],
  "cams": {
@@ -923,11 +925,11 @@
  "hours": {
   "dated": [
    {
-    "from": "2026-12-18",
+    "from": "2026-12-23",
     "to": "2026-12-25",
     "open": "09:00",
     "close": "16:00",
-    "label": "Friday, Dec. 18 - Christmas Day"
+    "label": "Friday, Dec. 23 - Christmas Day"
    },
    {
     "from": "2026-12-24",
@@ -999,5 +1001,6 @@
     "season": "Winter Core Season"
    }
   ]
- }
+ },
+ "fetchedAt": "2026-12-17T18:43:49.668Z"
 }

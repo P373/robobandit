@@ -1,34 +1,23 @@
 'use strict';
-// Should we go skiing at Cranmore? One answer up top, the next 10 days under it, the mountain's own report, and a
-// trip planner for the drive from North Falmouth.
-// Data (all fetched by the browser, no server):
-//   NWS api.weather.gov  – the official forecast grid (hourly snow, ice, wind chill, gusts, humidity) for Cranmore and
-//                          six points along the drive, days 1–7; active alerts; the latest observation at Fryeburg
-//                          (KIZG); and the Gray, ME forecasters' discussion.
-//   NOAA GFS model       – via Open-Meteo: days 8–10, the hours NWS doesn't cover, snow so far this season, natural
-//                          snow on the ground, sunrise and sunset.
-//   cranmore.json        – Cranmore's own report, hours, events and cams, saved here every couple of hours by
-//                          tools/ski-report.js (a browser can't read cranmore.com from another site), and
-//                          cranmore-history.json, one snapshot a day, for which trails were open when.
+// Should we go skiing? One answer up top for one mountain (Cranmore unless the link says ?m=…), a switcher that
+// compares all of them, the next 10 days, the mountain's own report, and a trip planner for the drive.
+// resorts.js lists the mountains. Data, all fetched by the browser:
+//   NWS api.weather.gov  – the official forecast grid at each summit and base (hourly snow, ice, wind chill, gusts,
+//                          humidity), days 1–7, and along the drive; alerts; the nearest airport observation; the
+//                          Gray, ME forecasters' discussion (Gray covers all five mountains).
+//   NOAA GFS model       – via Open-Meteo: days 8–10, hours NWS doesn't cover, snow so far this season, natural snow
+//                          on the ground, sunrise and sunset.
+//   reports/<id>.json    – the mountain's own report, saved here every couple of hours by tools/ski-report.js.
+//   OpenStreetMap        – Nominatim, only to find a home town you type in.
 
 const TZ = 'America/New_York';
-const RESORT = { name: 'Cranmore', lat: 44.0556, lon: -71.1092 };
-// the usual way up: Rt 28 → I-495 → I-95 → Spaulding Turnpike → Rt 16; minutes from home at a normal pace
-const ROUTE = [
-  { name: 'North Falmouth', lat: 41.6565, lon: -70.6205, min: 0 },
-  { name: 'Bourne Bridge', lat: 41.7454, lon: -70.5986, min: 15 },
-  { name: 'I-495 · Lowell', lat: 42.6334, lon: -71.3162, min: 95 },
-  { name: 'I-95 · Portsmouth', lat: 43.0718, lon: -70.7626, min: 135 },
-  { name: 'Rt 16 · Rochester', lat: 43.3045, lon: -70.9756, min: 155 },
-  { name: 'Rt 16 · Ossipee', lat: 43.6853, lon: -71.1167, min: 185 },
-  { name: 'Cranmore', lat: RESORT.lat, lon: RESORT.lon, min: 210, resort: true },
-];
-const DRIVE_MIN = 210, DRIVE_MILES = 200;
 const DAYS = 11;                   // today and the next 10
 const SNOWMAKING_WB = 27;          // °F wet-bulb: cold and dry enough to make snow
 const H = 36e5;
+const MPH = 55;                    // average speed for drives from a home town we have no route for
+const ROAD = 1.25;                 // road miles per straight-line mile
 
-// ---------- time, all in New Hampshire time ----------
+// ---------- time, all in Eastern time ----------
 
 const fmtParts = new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 function local(t) {
@@ -40,7 +29,6 @@ function addDays(key, n) {
   return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
 }
 const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
-// the hour number (epoch hours) of local midnight on a day
 function midnightHour(key) {
   const p = key.split('-').map(Number);
   for (const off of [5, 4]) {
@@ -58,12 +46,30 @@ function dayName(key, i) {
 }
 const clock = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 const clockMin = (m) => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
-const shortTime = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
+const shortTime = (m) => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
 const hhmm = (s) => { const p = s.split(':').map(Number); return p[0] * 60 + p[1]; };
+// Sunrise and sunset worked out locally (NOAA's simple formula), for when the weather service is busy
+function sunTimes(lat, lon, key) {
+  const rad = Math.PI / 180, [y, m, dd] = key.split('-').map(Number);
+  const n = Math.round((Date.UTC(y, m - 1, dd) - Date.UTC(y, 0, 0)) / 864e5), g = 2 * Math.PI / 365 * (n - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
+  const noon = new Date(Date.UTC(y, m - 1, dd, 12)), off = local(noon).min - 720;   // the zone's offset that day
+  return { rise: Math.round(720 - 4 * (lon + ha) - eq + off), set: Math.round(720 - 4 * (lon - ha) - eq + off) };
+}
+const dur = (m) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r0 = (n) => Math.round(n);
 const inch = (n) => (n >= 9.5 ? Math.round(n) : Math.round(n * 10) / 10) + '″';
 const shortDate = (key) => { const n = dayName(key, 9); return `${n.short} ${n.date}`; };
+const today = () => local(Date.now()).key;
+function miles(a, b) {   // straight-line miles
+  const R = 3958.8, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
 
 // wet-bulb temperature (Stull 2011), °F in, °F out
 function wetBulb(tF, rh) {
@@ -125,57 +131,48 @@ function nwsHours(grid) {
   return out;
 }
 
-// A point's NWS forecast grid and (for the resort) the day-by-day text
-function loadNWSPoint(lat, lon, withText) {
-  return getJSON(`${NWS}/points/${lat},${lon}`).then((pt) => Promise.all([
+// Run a loader; keep the last good copy for up to `hours`, and reuse a fresh one for `freshMin` minutes
+const mem = {};
+function cached(name, hours, loader, pack, unpack, freshMin) {
+  const key = 'ski:' + name;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) { /* bad copy */ }
+  if (mem[key] && Date.now() - mem[key].at < (freshMin || 0) * 6e4) return Promise.resolve({ value: mem[key].v });
+  if (freshMin && saved && Date.now() - saved.at < freshMin * 6e4) {
+    const v = unpack ? unpack(saved.v) : saved.v;
+    mem[key] = { at: saved.at, v };
+    return Promise.resolve({ value: v });
+  }
+  return loader().then((value) => {
+    mem[key] = { at: Date.now(), v: value };
+    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), v: pack ? pack(value) : value })); } catch (e) { /* storage full or off */ }
+    return { value };
+  }).catch((error) => {
+    console.error(name, error);
+    if (saved && Date.now() - saved.at < hours * H) return { value: unpack ? unpack(saved.v) : saved.v, staleSince: saved.at, error };
+    return { value: null, error };
+  });
+}
+const packMap = (m) => (m ? Array.from(m.entries()) : null);
+const unpackMap = (a) => (a ? new Map(a) : null);
+const ptKey = (p) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+
+// An NWS forecast grid for a point (with the day-by-day text if asked)
+function nwsPoint(p, withText) {
+  return cached('nws:' + ptKey(p) + (withText ? ':t' : ''), 12, () => getJSON(`${NWS}/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).then((pt) => Promise.all([
     getJSON(pt.properties.forecastGridData).then(nwsHours),
     withText ? getJSON(pt.properties.forecast).then((f) => f.properties.periods).catch(() => null) : null,
-  ])).then((r) => ({ hours: r[0], periods: r[1] }));
+  ])).then((r) => ({ hours: r[0], periods: r[1] })), (v) => ({ hours: packMap(v.hours), periods: v.periods }), (v) => ({ hours: unpackMap(v.hours), periods: v.periods }), 45);
 }
 
-function loadAlerts() {
-  const pts = [RESORT].concat(ROUTE.filter((p) => !p.resort && p.min > 0));
-  return Promise.all(pts.map((p) => getJSON(`${NWS}/alerts/active?point=${p.lat},${p.lon}`).then((d) => d.features.map((f) => Object.assign({ where: p === RESORT ? 'Cranmore' : p.name }, f.properties))).catch(() => [])))
-    .then((lists) => {
-      const seen = {};
-      const all = [];
-      for (const list of lists) for (const a of list) {
-        const k = a.event + '|' + (a.ends || a.expires);   // the same advisory issued for several zones is one alert
-        if (seen[k]) { if (seen[k].where.indexOf(a.where) < 0) seen[k].where += ', ' + a.where; continue; }
-        seen[k] = a; all.push(a);
-      }
-      return all.map((a) => ({ id: a.id, event: a.event, severity: a.severity, headline: a.headline, ends: a.ends || a.expires, where: a.where }));
-    });
-}
-
-function loadObs() {
-  return getJSON(`${NWS}/stations/KIZG/observations/latest`).then((d) => {
-    const p = d.properties;
-    return { t: Date.parse(p.timestamp), temp: p.temperature && p.temperature.value != null ? toF(p.temperature.value, '') : null,
-      text: p.textDescription || '', snowDepth: p.snowDepth && p.snowDepth.value != null ? toIn(p.snowDepth.value, 'm') : null };
-  });
-}
-
-function loadDiscussion() {
-  return getJSON(`${NWS}/products/types/AFD/locations/GYX`).then((l) => getJSON(l['@graph'][0]['@id'])).then((p) => {
-    const text = p.productText || '';
-    const pick = (name) => {
-      const m = text.match(new RegExp('^\\.' + name + '[^\\n]*?\\.\\.\\.\\s*([\\s\\S]*?)(?=\\n\\s*\\n\\s*\\.|\\n\\s*&&|\\n\\s*\\$\\$)', 'm'));
-      return m ? m[1].replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim() : '';
-    };
-    return { issued: p.issuanceTime, key: pick('KEY MESSAGES'), synopsis: pick('SYNOPSIS') };
-  });
-}
-
-// NOAA's GFS for the resort (with the past 3 days) and every point on the drive, in one request
-function loadGFS() {
-  const pts = [RESORT].concat(ROUTE.filter((p) => !p.resort));
-  const q = ['latitude=' + pts.map((p) => p.lat).join(','), 'longitude=' + pts.map((p) => p.lon).join(','),
-    'hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,rain,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m',
-    'models=gfs_seamless', 'temperature_unit=fahrenheit', 'wind_speed_unit=mph', 'precipitation_unit=inch', 'timezone=GMT', 'past_days=3', 'forecast_days=' + DAYS].join('&');
-  return getJSON(OPEN_METEO + q).then((data) => {
-    const list = Array.isArray(data) ? data : [data];
-    return list.map((d) => {
+// NOAA's GFS at a list of points (elevations in feet, or null for the model's own), in one request
+function gfsPoints(name, pts, past) {
+  return cached('gfs:' + name, 12, () => {
+    const q = ['latitude=' + pts.map((p) => p.lat.toFixed(4)).join(','), 'longitude=' + pts.map((p) => p.lon.toFixed(4)).join(',')];
+    if (pts.some((p) => p.ft)) q.push('elevation=' + pts.map((p) => (p.ft ? Math.round(p.ft * 0.3048) : 'nan')).join(','));
+    q.push('hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,rain,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m',
+      'models=gfs_seamless', 'temperature_unit=fahrenheit', 'wind_speed_unit=mph', 'precipitation_unit=inch', 'timezone=GMT', 'past_days=' + (past || 0), 'forecast_days=' + DAYS);
+    return getJSON(OPEN_METEO + q.join('&')).then((data) => (Array.isArray(data) ? data : [data]).map((d) => {
       const h = d.hourly, out = new Map();
       h.time.forEach((t, i) => {
         if (h.temperature_2m[i] == null) return;
@@ -186,83 +183,146 @@ function loadGFS() {
           wind: h.wind_speed_10m[i], gust: Math.max(h.wind_gusts_10m[i] || 0, h.wind_speed_10m[i] || 0), src: 'gfs' });
       });
       return out;
+    }));
+  }, (l) => l.map(packMap), (l) => l.map(unpackMap), 45);
+}
+
+// The season at a summit: daily snowfall since Nov 1, natural snow on the ground now, sunrise and sunset
+function loadSeason(r) {
+  return cached('season:' + r.id, 24, () => {
+    const t = today(), y = +t.slice(0, 4), start = (+t.slice(5, 7) >= 8 ? y : y - 1) + '-11-01';
+    const past = Math.max(1, Math.min(92, dayDiff(start, t)));
+    const q = [`latitude=${r.summit.lat}`, `longitude=${r.summit.lon}`, `elevation=${Math.round(r.summit.ft * 0.3048)}`, 'daily=snowfall_sum,sunrise,sunset', 'hourly=snow_depth', 'models=gfs_seamless',
+      'precipitation_unit=inch', 'timezone=America%2FNew_York', 'past_days=' + past, 'forecast_days=' + DAYS].join('&');
+    return getJSON(OPEN_METEO + q).then((d) => {
+      const dl = d.daily, sun = {}, snow = {};
+      dl.time.forEach((k, i) => { snow[k] = dl.snowfall_sum[i] || 0; sun[k] = { rise: hhmm(dl.sunrise[i].slice(11, 16)), set: hhmm(dl.sunset[i].slice(11, 16)) }; });
+      const n = local(Date.now()), stamp = `${n.key}T${String(n.hour).padStart(2, '0')}:00`;
+      const idx = d.hourly.time.indexOf(stamp);
+      const depthFt = idx >= 0 ? d.hourly.snow_depth[idx] : null;
+      return { start: past < dayDiff(start, t) ? addDays(t, -past) : start, snow, sun, depth: depthFt == null ? null : depthFt * 12 };
     });
+  }, null, null, 60);
+}
+
+function loadAlerts(r, pts) {
+  return cached('alerts:' + r.id + ':' + pts.length, 1, () => Promise.all(pts.map((p) => getJSON(`${NWS}/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`)
+    .then((d) => d.features.map((f) => Object.assign({ where: p.name }, f.properties))).catch(() => [])))
+    .then((lists) => {
+      const seen = {}, all = [];
+      for (const list of lists) for (const a of list) {
+        const k = a.event + '|' + (a.ends || a.expires);   // the same advisory issued for several zones is one alert
+        if (seen[k]) { if (seen[k].where.indexOf(a.where) < 0) seen[k].where += ', ' + a.where; continue; }
+        seen[k] = a; all.push(a);
+      }
+      return all.map((a) => ({ event: a.event, ends: a.ends || a.expires, where: a.where }));
+    }), null, null, 15);
+}
+
+function loadObs(station) {
+  return cached('obs:' + station, 3, () => getJSON(`${NWS}/stations/${station}/observations/latest`).then((d) => {
+    const p = d.properties;
+    return { t: Date.parse(p.timestamp), temp: p.temperature && p.temperature.value != null ? toF(p.temperature.value, '') : null,
+      text: p.textDescription || '', snowDepth: p.snowDepth && p.snowDepth.value != null ? toIn(p.snowDepth.value, 'm') : null };
+  }), null, null, 20);
+}
+
+function loadDiscussion() {
+  return cached('afd', 12, () => getJSON(`${NWS}/products/types/AFD/locations/GYX`).then((l) => getJSON(l['@graph'][0]['@id'])).then((p) => {
+    const text = p.productText || '';
+    const pick = (name) => {
+      const m = text.match(new RegExp('^\\.' + name + '[^\\n]*?\\.\\.\\.\\s*([\\s\\S]*?)(?=\\n\\s*\\n\\s*\\.|\\n\\s*&&|\\n\\s*\\$\\$)', 'm'));
+      return m ? m[1].replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    };
+    return { issued: p.issuanceTime, key: pick('KEY MESSAGES'), synopsis: pick('SYNOPSIS') };
+  }), null, null, 60);
+}
+
+const bust = () => '?t=' + Math.floor(Date.now() / 6e5);
+const loadReport = (r) => (r.report ? cached('report:' + r.id, 72, () => getJSON(r.report + bust(), { headers: {} }), null, null, 10) : Promise.resolve({ value: null }));
+const loadHistory = (r) => (r.history ? getJSON(r.history + bust(), { headers: {} }).catch(() => null) : Promise.resolve(null));
+
+// ---------- the drive: from home, joining the mountain's route where it's quickest ----------
+
+function routeFor(r, home) {
+  const nf = Math.abs(home.lat - HOME_DEFAULT.lat) < 0.02 && Math.abs(home.lon - HOME_DEFAULT.lon) < 0.02;
+  if (nf) return { points: r.route.map((p, i) => Object.assign({}, p, { name: i === 0 ? home.name : p.name })), total: r.route[r.route.length - 1].min, miles: r.miles, exact: true };
+  const end = r.route[r.route.length - 1];
+  let best = null;
+  r.route.forEach((p, i) => {
+    if (i === 0) return;
+    const approach = miles(home, p) * ROAD / MPH * 60;
+    const t = approach + (end.min - p.min);
+    if (!best || t < best.t) best = { i, t, approach };
   });
+  const join = r.route[best.i], pts = [{ name: home.name, lat: home.lat, lon: home.lon, min: 0 }];
+  const steps = best.approach > 150 ? 3 : best.approach > 60 ? 2 : best.approach > 30 ? 1 : 0;
+  for (let s = 1; s <= steps; s++) {
+    const f = s / (steps + 1);
+    pts.push({ name: 'Along the way', lat: home.lat + (join.lat - home.lat) * f, lon: home.lon + (join.lon - home.lon) * f, min: Math.round(best.approach * f), approx: true });
+  }
+  for (let i = best.i; i < r.route.length; i++) pts.push(Object.assign({}, r.route[i], { min: Math.round(best.approach + r.route[i].min - join.min) }));
+  let mi = 0;
+  for (let i = 1; i < pts.length; i++) mi += miles(pts[i - 1], pts[i]) * ROAD;
+  return { points: pts, total: pts[pts.length - 1].min, miles: Math.round(mi / 5) * 5, exact: false };
 }
 
-// The season at the resort: daily snowfall since Nov 1, natural snow on the ground now, sunrise and sunset
-function loadSeason() {
-  const today = local(Date.now()).key;
-  const y = +today.slice(0, 4), start = (+today.slice(5, 7) >= 8 ? y : y - 1) + '-11-01';
-  const past = Math.max(1, Math.min(92, dayDiff(start, today)));
-  const q = [`latitude=${RESORT.lat}`, `longitude=${RESORT.lon}`, 'daily=snowfall_sum,sunrise,sunset', 'hourly=snow_depth', 'models=gfs_seamless',
-    'precipitation_unit=inch', 'timezone=America%2FNew_York', 'past_days=' + past, 'forecast_days=' + DAYS].join('&');
-  return getJSON(OPEN_METEO + q).then((d) => {
-    const dl = d.daily, sun = {}, snow = {};
-    dl.time.forEach((k, i) => { snow[k] = dl.snowfall_sum[i] || 0; sun[k] = { rise: hhmm(dl.sunrise[i].slice(11, 16)), set: hhmm(dl.sunset[i].slice(11, 16)) }; });
-    const nowKey = local(Date.now()), stamp = `${nowKey.key}T${String(nowKey.hour).padStart(2, '0')}:00`;
-    const idx = d.hourly.time.indexOf(stamp);
-    const depthFt = idx >= 0 ? d.hourly.snow_depth[idx] : null;
-    return { start: past < dayDiff(start, today) ? addDays(today, -past) : start, snow, sun, depth: depthFt == null ? null : depthFt * 12 };
-  });
-}
+// ---------- one mountain's hours: summit for wind, cold and snow; the worse of summit and base for rain ----------
 
-// Run a loader; keep the last good copy for up to `hours` in case a source is down
-function cached(name, hours, loader, pack, unpack) {
-  const key = 'ski:' + name;
-  return loader().then((value) => {
-    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), v: pack ? pack(value) : value })); } catch (e) { /* storage full or off */ }
-    return { value };
-  }).catch((error) => {
-    console.error(name, error);
-    try {
-      const s = JSON.parse(localStorage.getItem(key));
-      if (s && Date.now() - s.at < hours * H) return { value: unpack ? unpack(s.v) : s.v, staleSince: s.at, error };
-    } catch (e) { /* bad copy */ }
-    return { value: null, error };
-  });
-}
-const packMap = (m) => (m ? Array.from(m.entries()) : null);
-const unpackMap = (a) => (a ? new Map(a) : null);
-const packPoint = (p) => ({ hours: packMap(p.hours), periods: p.periods });
-const unpackPoint = (p) => ({ hours: unpackMap(p.hours), periods: p.periods });
-
-// ---------- the mountain's own report ----------
-
-// first and last chair on a day, from Cranmore's hours page
-function liftHours(state, key) {
-  const hrs = state.cranmore && state.cranmore.hours;
-  if (!hrs) return null;
-  const dated = (hrs.dated || []).filter((r) => r.from <= key && key >= r.from && key <= r.to);
-  const one = dated.find((r) => r.from === r.to) || dated[0];
-  if (one) return { open: hhmm(one.open), close: hhmm(one.close), sure: true };
-  const dow = new Date(key + 'T12:00:00Z').getUTCDay();
-  const w = (hrs.weekly || []).find((r) => r.dow.indexOf(dow) >= 0);
-  if (w) return { open: hhmm(w.open), close: hhmm(w.close), sure: false };
-  return null;
-}
-// closed on this day? Only while the report says no lifts are open and names a later reopening day
-function closedOn(state, key) {
-  const c = state.cranmore;
-  if (!c) return null;
-  const none = /^0\b/.test(c.openLifts || '');
-  if (!none) return null;
-  if (c.reopen && key < c.reopen.key) return { until: c.reopen.key };
-  if (!c.reopen && key === local(Date.now()).key) return { until: null };
-  return null;
-}
-const eventsOn = (state, key) => ((state.cranmore && state.cranmore.events) || []).filter((e) => e.date === key);
-
-// ---------- one day: what it'll be like, and is it worth the drive? ----------
-
-// prefer the official NWS hour; fall back on GFS
 function merged(nws, gfs) {
   return (h) => (nws && nws.get(h)) || (gfs && gfs.get(h)) || null;
 }
+function mountainAt(d) {
+  const top = merged(d.summitNws, d.summitGfs), bot = merged(d.baseNws, d.baseGfs);
+  return (h) => {
+    const s = top(h), b = bot(h);
+    if (!s && !b) return null;
+    if (!s || !b) return Object.assign({ base: (b || s).temp, top: (s || b).temp }, s || b);
+    return { temp: b.temp, base: b.temp, top: s.temp, feels: Math.min(s.feels, b.feels), rh: b.rh, pop: Math.max(s.pop, b.pop), sky: s.sky != null ? s.sky : b.sky,
+      snow: Math.max(s.snow, b.snow), rain: Math.max(s.rain, b.rain), ice: Math.max(s.ice, b.ice), wind: s.wind, gust: Math.max(s.gust, b.gust),
+      src: s.src === 'nws' || b.src === 'nws' ? 'nws' : 'gfs' };
+  };
+}
+
+// ---------- what the mountain says ----------
+
+// first and last chair on a day
+function liftHours(r, rep, key) {
+  const hrs = rep && rep.hours;
+  if (hrs) {
+    if (hrs.today && hrs.today.date === key && hrs.today.open && hrs.today.close) {
+      const night = hrs.today.nightClose ? hhmm(hrs.today.nightClose) : null;
+      return { open: hhmm(hrs.today.open), close: night && night > hhmm(hrs.today.close) ? night : hhmm(hrs.today.close), sure: true };
+    }
+    const dated = (hrs.dated || []).filter((x) => key >= x.from && key <= x.to);
+    const one = dated.find((x) => x.from === x.to) || dated[0];
+    if (one) return { open: hhmm(one.open), close: hhmm(one.close), sure: true };
+    const dow = new Date(key + 'T12:00:00Z').getUTCDay();
+    const w = (hrs.weekly || []).find((x) => x.dow.indexOf(dow) >= 0);
+    if (w) return { open: hhmm(w.open), close: hhmm(w.close), sure: false };
+  }
+  return { open: hhmm(r.hours.open), close: hhmm(r.hours.close), sure: false };
+}
+// closed for skiing on this day?
+function closedOn(rep, key) {
+  if (!rep) return null;
+  const t = today();
+  const none = /^0\//.test(rep.openLifts || '');
+  if (rep.reopen && key < rep.reopen.key && rep.reopen.key > t && (none || rep.resortStatus === 'closed')) return { until: rep.reopen.key };
+  if (key === t && rep.updatedKey === t) {
+    if (rep.resortStatus === 'closed') return { until: null, why: 'Closed today' };
+    if (none && /suspend(ed)? operations|closed (for )?today|remain closed/i.test(rep.report || '')) return { until: null, why: 'Not running today' };
+  }
+  if (key === t && rep.resortStatus === 'closed' && rep.updatedKey && dayDiff(rep.updatedKey, t) <= 1) return { until: null, why: 'Not open yet' };
+  return null;
+}
+const eventsOn = (rep, key) => ((rep && rep.events) || []).filter((e) => e.date === key);
+
+// ---------- one day: what it'll be like, and is it worth the drive? ----------
+
 const sum = (arr, f) => arr.reduce((s, x) => s + (x ? f(x) : 0), 0);
 const max = (arr, f) => arr.reduce((m, x) => (x && f(x) != null && f(x) > m ? f(x) : m), -Infinity);
 const min = (arr, f) => arr.reduce((m, x) => (x && f(x) != null && f(x) < m ? f(x) : m), Infinity);
-
 function skyAvg(hrs) {
   const s = hrs.filter((x) => x && x.sky != null);
   return s.length ? s.reduce((a, x) => a + x.sky, 0) / s.length : null;
@@ -273,7 +333,7 @@ function snowmakingHours(at, key) {
   let n = 0, known = 0;
   for (let h = -8; h < 9; h++) {
     const x = at(hourOf(key, h));
-    const wb = x && wetBulb(x.temp, x.rh);
+    const wb = x && wetBulb(x.top != null ? x.top : x.temp, x.rh);
     if (wb == null) continue;
     known++;
     if (wb <= SNOWMAKING_WB) n++;
@@ -281,7 +341,7 @@ function snowmakingHours(at, key) {
   return known ? n : null;
 }
 
-// a guess at the surface from the last three days: rain then a hard freeze is boilerplate ice
+// a guess at the surface from the last three days: rain then a hard freeze means firm, icy snow
 function surface(at, key, fresh) {
   let rain = 0, lastRain = null;
   for (let h = -63; h < 9; h++) { const x = at(hourOf(key, h)); if (x && x.rain > 0.01) { rain += x.rain; lastRain = h; } }
@@ -289,45 +349,41 @@ function surface(at, key, fresh) {
   if (rain >= 0.1 && lastRain != null) {
     let coldest = Infinity;
     for (let h = lastRain + 1; h < 12; h++) { const x = at(hourOf(key, h)); if (x) coldest = Math.min(coldest, x.temp); }
-    if (coldest <= 28) return { lv: 1, word: 'Firm, icy surfaces likely (rain, then a freeze)' };
+    if (coldest <= 28) return { lv: 1, word: 'Firm, icy snow likely (rain, then a freeze)' };
   }
   return null;
 }
 
-function summarizeDay(state, key, i) {
-  const at = merged(state.resort.nws, state.resort.gfs);
-  const lh = liftHours(state, key) || { open: 9 * 60, close: 16 * 60, sure: false };
-  const from = Math.floor(lh.open / 60), to = Math.min(16, Math.ceil(lh.close / 60));   // daytime skiing, not the night session
-  const ski = [];
+function summarizeDay(r, d, key, i, trip) {
+  const at = mountainAt(d);
+  const lifts = liftHours(r, d.report, key);
+  const from = Math.floor(lifts.open / 60), to = Math.min(16, Math.ceil(lifts.close / 60));   // daytime skiing, not the night session
+  const ski = [], all = [], before = [];
   for (let h = from; h < to; h++) ski.push(at(hourOf(key, h)));
-  const all = [];
   for (let h = 0; h < 24; h++) all.push(at(hourOf(key, h)));
-  const before = [];   // the 48 hours before first chair: that's the fresh snow
-  for (let h = from - 48; h < from; h++) before.push(at(hourOf(key, h)));
+  for (let h = from - 48; h < from; h++) before.push(at(hourOf(key, h)));   // the 48 hours before first chair: the fresh snow
   const known = ski.filter(Boolean);
   if (!known.length) return null;
-  const d = {
-    key, i, name: dayName(key, i), lifts: liftHours(state, key),
-    sun: state.season && state.season.sun[key],
-    hi: max(all, (x) => x.temp), lo: min(all, (x) => x.temp),
+  const day = {
+    key, i, name: dayName(key, i), lifts, sun: (d.season && d.season.sun[key]) || sunTimes(r.summit.lat, r.summit.lon, key),
+    hi: max(all, (x) => x.temp), lo: min(all, (x) => x.temp), topLo: min(ski, (x) => x.top),
     feelsMin: min(ski, (x) => x.feels), tempSki: max(ski, (x) => x.temp),
     snowDay: sum(all, (x) => x.snow), snowSki: sum(ski, (x) => x.snow), fresh: sum(before, (x) => x.snow),
     rainSki: sum(ski, (x) => x.rain), iceDay: sum(all, (x) => x.ice),
     gust: max(ski, (x) => x.gust), wind: max(ski, (x) => x.wind), sky: skyAvg(ski),
     src: known.filter((x) => x.src === 'nws').length >= known.length / 2 ? 'nws' : 'gfs',
-    making: snowmakingHours(at, key), closed: closedOn(state, key), events: eventsOn(state, key), text: '',
+    making: snowmakingHours(at, key), closed: closedOn(d.report, key), events: eventsOn(d.report, key), text: '',
   };
-  d.surface = surface(at, key, d.fresh);
-  if (state.resort.periods) {
-    const p = state.resort.periods.find((x) => x.isDaytime && x.startTime.slice(0, 10) === key);
-    if (p) { d.text = p.shortForecast; d.detail = p.detailedForecast; }
+  day.surface = surface(at, key, day.fresh);
+  const p = (d.periods || []).find((x) => x.isDaytime && x.startTime.slice(0, 10) === key);
+  if (p) { day.text = p.shortForecast; day.detail = p.detailedForecast; }
+  day.cond = condition(day);
+  if (trip) {   // the day's own verdict assumes a day trip: up in the morning, home at last chair
+    const leave = Math.max(4 * 60, lifts.open - trip.total);
+    day.drive = { up: legs(d, trip, key, leave, 'up'), home: legs(d, trip, key, Math.min(lifts.close, 16 * 60), 'home') };
   }
-  d.cond = condition(d);
-  // the day's own verdict assumes a day trip: up in the morning, home at last chair
-  const leave = Math.max(4 * 60, (d.lifts ? d.lifts.open : 540) - DRIVE_MIN);
-  d.drive = { up: legs(state, key, leave, 'up'), home: legs(state, key, Math.min(d.lifts ? d.lifts.close : 960, 16 * 60), 'home') };
-  judge(d);
-  return d;
+  judge(day, trip);
+  return day;
 }
 
 function condition(d) {
@@ -341,18 +397,17 @@ function condition(d) {
   return { icon: 'cloud', word: 'Cloudy' };
 }
 
-// One drive: leave at `start` (minutes after midnight on `key`), `dir` up from home or home from the mountain
-function legs(state, key, start, dir) {
-  const pts = dir === 'up' ? ROUTE : ROUTE.slice().reverse();
+// One drive: leave at `start` (minutes after midnight on `key`), up from home or home from the mountain
+function legs(d, trip, key, start, dir) {
+  const pts = dir === 'up' ? trip.points : trip.points.slice().reverse();
   const out = pts.map((p) => {
-    const idx = ROUTE.indexOf(p);
-    const src = p.resort ? state.resort : state.route[idx];
+    const src = d.route && d.route[ptKey(p)];
     const at = src ? merged(src.nws, src.gfs) : () => null;
-    const m = start + (dir === 'up' ? p.min : DRIVE_MIN - p.min);
+    const m = start + (dir === 'up' ? p.min : trip.total - p.min);
     const h0 = hourOf(key, 0) + Math.floor(m / 60);
     const span = [];   // snow falling in the hour you pass, plus the 3 hours before (it's still on the road)
     for (let h = h0 - 3; h <= h0; h++) span.push(at(h));
-    return { name: p.name, min: m, road: roadAt(at(h0), span) };
+    return { name: p.name, approx: p.approx, min: m, road: roadAt(at(h0), span) };
   });
   return { key, start, legs: out, lv: out.reduce((m, l) => Math.max(m, l.road ? l.road.lv : 0), 0), known: out.some((l) => l.road) };
 }
@@ -375,45 +430,53 @@ function isBusy(d) {
   return '';
 }
 
-function judge(d) {
+function judge(d, trip) {
   const bad = [], good = [];
   const g = r0(d.gust), f = r0(d.feelsMin);
   if (d.iceDay > 0.01) bad.push([2, 'Freezing rain']);
   if (d.rainSki >= 0.1) bad.push([2, 'Rain on the slopes']);
   else if (d.rainSki >= 0.02) bad.push([1, 'Some rain']);
-  if (g >= 45) bad.push([2, `Gusts to ${g} mph: lifts may stop`]);
-  else if (g >= 32) bad.push([1, `Windy, gusts to ${g} mph`]);
+  if (g >= 45) bad.push([2, `Gusts to ${g} mph up top: lifts may stop`]);
+  else if (g >= 32) bad.push([1, `Windy up top, gusts to ${g} mph`]);
   if (f <= -15) bad.push([2, `Wind chill ${f}°`]);
-  else if (f <= 0) bad.push([1, `Feels like ${f}°`]);
+  else if (f <= 0) bad.push([1, `Feels like ${f}° up top`]);
   if (d.tempSki >= 46) bad.push([1, `Warm (${r0(d.tempSki)}°): slushy`]);
   if (d.surface) bad.push([d.surface.lv, d.surface.word]);
-  const dl = Math.max(d.drive.up.lv, d.drive.home.lv);
-  if (dl) bad.push([dl, dl === 2 ? 'Rough drive' : 'Some snow on the drive']);
-
+  if (d.drive) {
+    const dl = Math.max(d.drive.up.lv, d.drive.home.lv);
+    if (dl) bad.push([dl, dl === 2 ? 'Rough drive' : 'Some snow on the drive']);
+  }
   if (d.fresh >= 6) good.push(`Powder: ${inch(d.fresh)} in 48 hrs`);
   else if (d.fresh >= 2) good.push(`Fresh snow: ${inch(d.fresh)}`);
   if (d.snowSki >= 1 && !bad.length) good.push('Snowing while you ski');
   if (d.cond.icon === 'sun') good.push('Sunny');
   if (f > 5 && d.tempSki < 40 && g < 25) good.push(`Comfortable, ${r0(d.tempSki)}°`);
   if (d.lifts && d.lifts.close > 17 * 60) good.push(`Night skiing till ${shortTime(d.lifts.close)}`);
-
   d.bad = bad.sort((a, b) => b[0] - a[0]);
   d.good = good;
   d.level = bad.length ? Math.max.apply(null, bad.map((b) => b[0])) : 0;
   d.busy = isBusy(d);
   if (d.i === 0) {   // too late to make the drive today?
-    const last = d.lifts ? Math.min(d.lifts.close, 16 * 60) : 16 * 60;
-    if (local(Date.now()).min + DRIVE_MIN > last - 120) d.late = true;
+    const last = Math.min(d.lifts.close, 16 * 60);
+    if (local(Date.now()).min + (trip ? trip.total : 210) > last - 120) d.late = true;
   }
   d.score = 100 - 45 * bad.filter((b) => b[0] === 2).length - 15 * bad.filter((b) => b[0] === 1).length
     + Math.min(30, d.fresh * 4) + (d.cond.icon === 'sun' ? 8 : d.cond.icon === 'partly' ? 4 : 0)
     - (d.busy ? 6 : 0) - (d.src === 'gfs' ? 6 : 0) - d.i * 0.5;
 }
-// the pill for a day
+const LEVEL = [{ cls: 'go', word: 'Go' }, { cls: 'maybe', word: 'Maybe' }, { cls: 'skip', word: 'Skip' }];
 function badge(d) {
   if (d.closed) return { cls: 'late', word: 'Closed' };
   if (d.late) return { cls: 'late', word: 'Too late' };
   return LEVEL[d.level];
+}
+// the best day in a list of days, and how to say it
+function bestOf(days) {
+  const cand = days.filter((d) => d && !d.late && !d.closed);
+  if (!cand.length) return null;
+  const go = cand.filter((d) => d.level === 0).sort((a, b) => b.score - a.score);
+  const maybe = cand.filter((d) => d.level === 1).sort((a, b) => b.score - a.score);
+  return go[0] || maybe[0] || cand.slice().sort((a, b) => b.score - a.score)[0];
 }
 
 // ---------- drawing ----------
@@ -427,7 +490,7 @@ const ICONS = {
   mix: '<path class="i-cloud" d="M6.5 14h11a3.6 3.6 0 0 0 .5-7.2 5.6 5.6 0 0 0-10.9 1.4A3 3 0 0 0 6.5 14Z"/><g class="i-rain"><path d="M8 17l-1 3M14 17l-1 3"/></g><g class="i-snow"><circle cx="11" cy="19" r="1.1"/><circle cx="17" cy="19" r="1.1"/></g>',
 };
 const icon = (name, cls) => `<svg class="wx ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.cloud}</svg>`;
-const LEVEL = [{ cls: 'go', word: 'Go' }, { cls: 'maybe', word: 'Maybe' }, { cls: 'skip', word: 'Skip' }];
+const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const $ = (id) => document.getElementById(id);
 
 function hourIcon(x) {
@@ -440,49 +503,91 @@ function hourIcon(x) {
   return x.sky < 30 ? 'sun' : x.sky < 70 ? 'partly' : 'cloud';
 }
 
-function renderAnswer(state) {
-  const days = state.days.filter(Boolean);
-  const cand = days.filter((d) => !d.late && !d.closed);
-  const c = state.cranmore;
-  const closedNote = c && c.reopen && days.some((d) => d.closed)
-    ? `<p class="closed-note"><b>Cranmore is closed until ${esc(dayName(c.reopen.key, 9).wk)}, ${esc(dayName(c.reopen.key, 9).date)}.</b> ${esc(c.reopen.said)}</p>` : '';
-  if (!cand.length) {
-    $('answer').className = 'answer skip';
-    $('answer').innerHTML = `<p class="eyebrow">Should we go skiing at Cranmore?</p><h1>Not in the next ten days.</h1>${closedNote}`;
-    return;
+const R = () => RESORTS.find((r) => r.id === state.resort) || RESORTS[0];
+const D = () => state.data[state.resort] || {};
+const onPass = (r) => r.passes.filter((p) => state.passes.indexOf(p) >= 0);
+
+function renderAnswer() {
+  const r = R(), days = state.days.filter(Boolean);
+  const rep = D().report;
+  const reopen = rep && rep.reopen && days.some((d) => d.closed && d.closed.until) ? rep.reopen : null;
+  const closedNote = reopen ? `<p class="closed-note"><b>${esc(r.name)} is closed until ${esc(dayName(reopen.key, 9).wk)}, ${esc(dayName(reopen.key, 9).date)}.</b> ${esc(reopen.said)}</p>`
+    : days[0] && days[0].closed && days[0].closed.why ? `<p class="closed-note"><b>${esc(r.name)}: ${esc(days[0].closed.why.toLowerCase())}.</b> See its report below.</p>` : '';
+  const best = bestOf(days);
+  let head, cls, sub = '', why = [];
+  if (!best) { head = 'Not in the next ten days.'; cls = 'skip'; }
+  else {
+    const when = best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : best.i < 7 ? best.name.wk : `${best.name.wk}, ${best.name.date}`;
+    if (best.level === 0) { head = best.i <= 1 ? `Yes, go ${when}.` : `Go ${when}.`; cls = 'go'; }
+    else if (best.level === 1) { head = `Maybe ${when}.`; cls = 'maybe'; }
+    else { head = 'Not in the next ten days.'; cls = 'skip'; }
+    if (best.level < 2) {
+      sub = `${esc(best.name.wk)}, ${esc(best.name.date)} · ${icon(best.cond.icon, 'sm')} ${esc(best.cond.word)}, ${r0(best.tempSki)}° at the base${best.topLo < Infinity ? `, ${r0(best.topLo)}° up top` : ''} · lifts ${shortTime(best.lifts.open)}–${shortTime(best.lifts.close)}`;
+      why = best.good.concat(best.bad.map((b) => b[1]));
+    } else sub = 'Rain, wind or a rough drive every open day.';
   }
-  const goDays = cand.filter((d) => d.level === 0).sort((a, b) => b.score - a.score);
-  const maybe = cand.filter((d) => d.level === 1).sort((a, b) => b.score - a.score);
-  const best = goDays[0] || maybe[0] || cand.slice().sort((a, b) => b.score - a.score)[0];
-  const when = best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : best.i < 7 ? best.name.wk : `${best.name.wk}, ${best.name.date}`;
-  let head, cls;
-  if (best.level === 0) { head = best.i <= 1 ? `Yes, go ${when}.` : `Go ${when}.`; cls = 'go'; }
-  else if (best.level === 1) { head = `Maybe ${when}.`; cls = 'maybe'; }
-  else { head = 'Not in the next ten days.'; cls = 'skip'; }
-  const others = goDays.filter((d) => d !== best).sort((a, b) => a.i - b.i).slice(0, 3).map((d) => (d.i === 1 ? 'tomorrow' : d.i < 7 ? d.name.wk : shortDate(d.key)));
-  const why = best.level < 2 ? best.good.concat(best.bad.map((b) => b[1])) : [];
-  const today = days[0];
+  const others = days.filter((d) => d !== best && !d.late && !d.closed && d.level === 0).sort((a, b) => a.i - b.i).slice(0, 3).map((d) => (d.i === 1 ? 'tomorrow' : d.i < 7 ? d.name.wk : shortDate(d.key)));
+  const today0 = days[0];
   $('answer').className = 'answer ' + cls;
   $('answer').innerHTML = `
-    <p class="eyebrow">Should we go skiing at Cranmore?</p>
+    <p class="q">Should we go skiing at</p>
+    ${pickerHtml(r)}
     <h1>${esc(head)}</h1>
-    <p class="answer-date">${best.level < 2 ? `${esc(best.name.wk)}, ${esc(best.name.date)} · ${icon(best.cond.icon, 'sm')} ${esc(best.cond.word)}, ${r0(best.tempSki)}° on the hill${best.lifts ? ` · lifts ${shortTime(best.lifts.open)}–${shortTime(best.lifts.close)}` : ''}` : 'Rain, wind or a rough drive every open day.'}</p>
+    ${sub ? `<p class="answer-date">${sub}</p>` : ''}
     ${why.length ? `<ul class="why">${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<p class="also">Also good: ${esc(others.join(', '))}</p>` : ''}
-    ${today && today.late && !today.closed ? `<p class="also">Too late to drive up today: it's about ${Math.round(DRIVE_MIN / 30) / 2} hours.</p>` : ''}
+    ${today0 && today0.late && !today0.closed ? `<p class="also">Too late to drive up today: it's about ${dur(state.trip.route.total)}.</p>` : ''}
     ${closedNote}
     <div class="answer-actions">
-      <button type="button" class="btn btn-primary" data-pick="${best.key}" data-trip="1">Plan ${best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : esc(best.name.wk)}</button>
-      <a class="btn btn-ghost" href="#mountain">Trails &amp; snowmaking</a>
+      ${best ? `<button type="button" class="btn btn-primary" data-pick="${best.key}" data-trip="1">Plan ${best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : esc(best.name.wk)}</button>` : ''}
+      <a class="btn btn-ghost" href="#mountain">${r.report ? 'Trails &amp; snowmaking' : 'Trails &amp; lifts'}</a>
+      <button type="button" class="btn btn-ghost" data-share="1">Share</button>
     </div>`;
 }
 
-function renderStrip(state) {
+function pickerHtml(r) {
+  return `<div class="picker">
+    <button type="button" class="pick" id="pick" aria-haspopup="listbox" aria-expanded="${state.sheet}">${esc(r.name)}${CHEVRON}</button>
+    <span class="pick-meta">${esc(r.town)} · ${dur(state.trip.route.total)} drive${onPass(r).length ? ` · <span class="tag pass on">On your ${esc(onPass(r).join(' & '))}</span>` : ''}</span>
+  </div>`;
+}
+
+// the switcher's list: every mountain, its drive, the next 3 days' snow and its best day
+function renderSheet() {
+  const box = $('sheet');
+  box.hidden = !state.sheet;
+  $('answer').classList.toggle('open', state.sheet);
+  if (!state.sheet) return;
+  const now = Math.floor(Date.now() / H);
+  box.innerHTML = `<div class="sheet-list" role="listbox" aria-label="Mountains">${RESORTS.map((r) => {
+    const s = state.list[r.id] || {};
+    const route = routeFor(r, state.home);
+    let snow = null;
+    if (s.at) { snow = 0; for (let h = now; h < now + 72; h++) { const x = s.at(h); if (x) snow += x.snow; } }
+    const b = s.best;
+    const pill = s.closedAll ? `<span class="pill late">Closed${s.reopen ? ' till ' + esc(dayName(s.reopen, 9).short) : ''}</span>`
+      : b ? `<span class="pill ${LEVEL[b.level].cls}">${LEVEL[b.level].word} ${esc(b.i === 0 ? 'today' : b.i === 1 ? 'tmrw' : b.name.short)}</span>` : s.at ? '<span class="pill late">–</span>' : '<span class="pill late">…</span>';
+    const mine = onPass(r);
+    return `<button type="button" class="row ${r.id === state.resort ? 'on' : ''}" role="option" aria-selected="${r.id === state.resort}" data-resort="${r.id}">
+      <span class="row-main"><b>${esc(r.name)}</b><small>${esc(r.town)} · ${dur(route.total)}${route.exact ? '' : ' (est.)'}</small>
+        <small class="passes">${mine.length ? `<span class="tag pass on">On your ${esc(mine.join(' & '))}</span>` : `<span class="tag pass">${esc(r.passNote)}</span>`}</small></span>
+      <span class="snow">${snow != null && snow >= 0.1 ? `${inch(snow)}<small>snow, 3 days</small>` : snow != null ? '<small>no snow, 3 days</small>' : ''}</span>
+      ${pill}
+    </button>`;
+  }).join('')}</div>
+  <div class="sheet-foot">
+    <span>Your passes</span>
+    ${PASSES.map((p) => `<button type="button" class="chip ${state.passes.indexOf(p) >= 0 ? 'on' : ''}" data-pass="${p}" aria-pressed="${state.passes.indexOf(p) >= 0}">${p}</button>`).join('')}
+  </div>
+  <p class="sheet-note">Snow is the next 3 days at the summit; the best day counts the mountain's weather and whether it's open, not yet the drive.</p>`;
+}
+
+function renderStrip() {
   $('days').innerHTML = state.days.map((d) => {
     if (!d) return '';
     const lv = badge(d);
     const snow = d.snowDay >= 0.1 ? `<span class="d-snow">${inch(d.snowDay)}</span>` : '<span class="d-snow none">–</span>';
-    const inTrip = state.trip && d.key >= state.trip.up && d.key <= state.trip.home;
+    const inTrip = d.key >= state.trip.up && d.key <= state.trip.home;
     return `<button type="button" class="day ${d.key === state.pick ? 'on' : ''} ${inTrip ? 'trip' : ''} ${d.src === 'gfs' ? 'model' : ''}" data-pick="${d.key}" aria-pressed="${d.key === state.pick}">
       <span class="d-name">${esc(d.i < 2 ? d.name.long : d.name.short)}</span>
       <span class="d-date">${esc(d.name.date)}</span>
@@ -495,21 +600,21 @@ function renderStrip(state) {
   }).join('');
 }
 
-function renderDay(state) {
-  const d = state.days.find((x) => x && x.key === state.pick) || state.days.find(Boolean);
-  if (!d) return;
-  const at = merged(state.resort.nws, state.resort.gfs);
+function renderDay() {
+  const r = R(), d = state.days.find((x) => x && x.key === state.pick) || state.days.find(Boolean);
+  if (!d) { $('day').innerHTML = ''; return; }
+  const at = mountainAt(D());
   const lv = d.closed ? { cls: 'late', word: 'Closed' } : d.late ? { cls: 'late', word: 'Too late to drive up' } : LEVEL[d.level];
-  const from = d.lifts ? Math.floor(d.lifts.open / 60) : 9, to = d.lifts ? Math.min(20, Math.ceil(d.lifts.close / 60)) : 16;
+  const from = Math.floor(d.lifts.open / 60), to = Math.min(20, Math.ceil(d.lifts.close / 60));
   const hours = [];
   for (let h = from; h <= to; h++) hours.push([h, at(hourOf(d.key, h))]);
   const facts = [
-    ['First chair', d.lifts ? shortTime(d.lifts.open) : '–', d.lifts ? `last chair ${shortTime(d.lifts.close)}${d.lifts.sure ? '' : ' (usual hours)'}` : 'see Cranmore'],
+    ['First chair', shortTime(d.lifts.open), `last chair ${shortTime(d.lifts.close)}${d.lifts.sure ? '' : ' (usual hours)'}`],
     ['Sunrise', d.sun ? shortTime(d.sun.rise) : '–', d.sun ? `sunset ${shortTime(d.sun.set)}` : ''],
+    ['Summit', d.topLo < Infinity ? `${r0(d.topLo)}°` : '–', `${r.summit.ft.toLocaleString()} ft · base ${r0(d.tempSki)}° at ${r.base.ft.toLocaleString()} ft`],
     ['New snow before first chair', d.fresh >= 0.1 ? inch(d.fresh) : 'None', 'last 48 hours'],
-    ['Snow while skiing', d.snowSki >= 0.1 ? inch(d.snowSki) : 'None', d.lifts ? `${shortTime(d.lifts.open)}–${shortTime(Math.min(d.lifts.close, 960))}` : ''],
-    ['Coldest it feels', `${r0(d.feelsMin)}°`, 'wind chill'],
-    ['Strongest gusts', `${r0(d.gust)} mph`, d.gust >= 40 ? 'lift holds likely' : d.gust >= 30 ? 'top may be closed' : 'lifts fine'],
+    ['Coldest it feels', `${r0(d.feelsMin)}°`, 'wind chill, up top'],
+    ['Strongest gusts', `${r0(d.gust)} mph`, d.gust >= 40 ? 'lift holds likely' : d.gust >= 30 ? 'top lifts may close' : 'lifts fine'],
   ];
   $('day').innerHTML = `
     <header class="day-head">
@@ -519,132 +624,148 @@ function renderDay(state) {
       </div>
       <span class="pill lg ${lv.cls}">${lv.word}</span>
     </header>
-    ${d.closed ? `<p class="closed-note light">Cranmore says it's closed for skiing ${d.closed.until ? `until ${esc(shortDate(d.closed.until))}` : 'today'}. Tubing and the adventure park may be open.</p>` : ''}
+    ${d.closed ? `<p class="closed-note light">${esc(r.name)} says it's ${d.closed.until ? `closed for skiing until ${esc(shortDate(d.closed.until))}` : esc((d.closed.why || 'closed').toLowerCase())}.</p>` : ''}
     ${d.bad.length || d.good.length ? `<ul class="reasons">${d.bad.map((b) => `<li class="r-${b[0] === 2 ? 'skip' : 'maybe'}">${esc(b[1])}</li>`).join('')}${d.good.map((g) => `<li class="r-go">${esc(g)}</li>`).join('')}</ul>` : ''}
     <dl class="facts">${facts.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd><dd class="sub">${esc(f[2])}</dd></div>`).join('')}</dl>
     <div class="hours" role="table" aria-label="Hour by hour on the mountain">
       ${hours.map((p) => { const x = p[1]; return x ? `<div class="hr ${p[0] * 60 < (d.sun ? d.sun.rise : 0) || p[0] * 60 >= (d.sun ? d.sun.set : 1440) ? 'dark' : ''}" role="row">
         <span class="h-t">${clock(p[0])}</span>${icon(hourIcon(x), 'sm')}
-        <span class="h-temp">${r0(x.temp)}°</span><span class="h-feels">feels ${r0(x.feels)}°</span>
+        <span class="h-temp">${r0(x.temp)}°</span><span class="h-feels">top ${r0(x.top != null ? x.top : x.temp)}° · feels ${r0(x.feels)}°</span>
         <span class="h-snow">${x.snow >= 0.05 ? inch(x.snow) : x.rain > 0.01 ? 'rain' : ''}</span>
         <span class="h-wind ${x.gust >= 40 ? 'hot' : ''}">${r0(x.wind || 0)}<small>–${r0(x.gust)} mph</small></span></div>` : ''; }).join('')}
     </div>
-    ${d.events.length ? `<div class="day-events"><h3>At Cranmore</h3><ul>${d.events.map((e) => `<li><span class="ev-t">${e.time ? esc(shortTime(hhmm(e.time))) : 'All day'}</span> <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a></li>`).join('')}</ul></div>` : ''}
-    <p class="src">${d.src === 'nws' ? 'National Weather Service forecast' : 'NOAA GFS model: beyond the official forecast, so less certain'}${d.detail ? ` · <span class="muted">${esc(d.detail)}</span>` : ''}</p>`;
+    ${d.events.length ? `<div class="day-events"><h3>At ${esc(r.name)}</h3><ul>${d.events.map((e) => `<li><span class="ev-t">${e.time ? esc(shortTime(hhmm(e.time))) : 'All day'}</span> <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a></li>`).join('')}</ul></div>` : ''}
+    <p class="src">${d.src === 'nws' ? 'National Weather Service forecast' : 'NOAA GFS model: beyond the official forecast, so less certain'} at the summit and base${d.detail ? ` · <span class="muted">${esc(d.detail)}</span>` : ''}</p>`;
 }
 
-// ---------- the trip: pick the day up and the day home ----------
+// ---------- the trip: the day up, the day home, and where you start ----------
 
-function renderTrip(state) {
-  const today = local(Date.now()).key, last = addDays(today, DAYS - 1);
-  const t = state.trip;
-  const dateOpts = (sel, from) => { let s = ''; for (let k = from; k <= last; k = addDays(k, 1)) s += `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(k === today ? 'Today' : k === addDays(today, 1) ? 'Tomorrow' : shortDate(k))}</option>`; return s; };
+function renderTrip() {
+  const r = R(), t = state.trip, route = t.route, td = today(), last = addDays(td, DAYS - 1);
+  const dateOpts = (sel, from) => { let s = ''; for (let k = from; k <= last; k = addDays(k, 1)) s += `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(k === td ? 'Today' : k === addDays(td, 1) ? 'Tomorrow' : shortDate(k))}</option>`; return s; };
   const timeOpts = (sel, from, to) => { let s = ''; for (let m = from; m <= to; m += 30) s += `<option value="${m}" ${m === sel ? 'selected' : ''}>${clockMin(m)}</option>`; return s; };
-  const up = legs(state, t.up, t.leave, 'up'), home = legs(state, t.home, t.back, 'home');
-  const skiDays = state.days.filter((d) => d && d.key >= t.up && d.key <= t.home);
+  const d = D();
+  const up = legs(d, route, t.up, t.leave, 'up'), home = legs(d, route, t.home, t.back, 'home');
+  const skiDays = state.days.filter((x) => x && x.key >= t.up && x.key <= t.home);
   const word = (x) => (!x.known ? 'No forecast' : x.lv === 2 ? 'Rough' : x.lv === 1 ? 'Some snow' : 'Clear');
   const cls = (x) => (!x.known ? 'late' : ['go', 'maybe', 'skip'][x.lv]);
-  const list = (x) => x.legs.map((l) => `<li class="leg lv${l.road ? l.road.lv : 0} ${l.road ? '' : 'unknown'}"><span class="l-t">${clockMin(l.min)}</span><span class="l-name">${esc(l.name)}</span>
+  const list = (x) => x.legs.map((l) => `<li class="leg lv${l.road ? l.road.lv : 0} ${l.road ? '' : 'unknown'}"><span class="l-t">${clockMin(l.min)}</span><span class="l-name">${esc(l.name)}${l.approx ? ' <span class="muted">(est.)</span>' : ''}</span>
       <span class="l-wx">${l.road ? `${esc(l.road.word)} · ${r0(l.road.temp)}°` : '<span class="muted">no forecast yet</span>'}</span></li>`).join('');
   const nights = dayDiff(t.up, t.home);
-  const arrive = t.leave + DRIVE_MIN, upDay = state.days.find((d) => d && d.key === t.up), homeDay = state.days.find((d) => d && d.key === t.home);
+  const arrive = t.leave + route.total, upDay = state.days.find((x) => x && x.key === t.up), homeDay = state.days.find((x) => x && x.key === t.home);
   const notes = [];
-  if (upDay && upDay.lifts && arrive > upDay.lifts.open + 30 && arrive < upDay.lifts.close) notes.push(`You'd reach the lifts about ${shortTime(arrive)}, after first chair at ${shortTime(upDay.lifts.open)}.`);
-  if (upDay && upDay.lifts && arrive >= upDay.lifts.close) notes.push(`You'd arrive after last chair on ${esc(shortDate(t.up))}: that's a travel day.`);
-  if (homeDay && homeDay.lifts && t.back < homeDay.lifts.close && t.back >= homeDay.lifts.open) notes.push(`Leaving at ${shortTime(t.back)} skips the last ${Math.round((homeDay.lifts.close - t.back) / 6) / 10} hours of lifts.`);
-  if (t.up === today && local(Date.now()).min > t.leave) notes.push('That leave time has already passed today.');
+  if (upDay && arrive > upDay.lifts.open + 30 && arrive < upDay.lifts.close) notes.push(`You'd reach the lifts about ${shortTime(arrive)}, after first chair at ${shortTime(upDay.lifts.open)}.`);
+  if (upDay && arrive >= upDay.lifts.close) notes.push(`You'd arrive after last chair on ${esc(shortDate(t.up))}: that's a travel day.`);
+  if (homeDay && t.back < homeDay.lifts.close && t.back >= homeDay.lifts.open) notes.push(`Leaving at ${shortTime(t.back)} skips the last ${Math.round((homeDay.lifts.close - t.back) / 6) / 10} hours of lifts.`);
+  if (t.up === td && local(Date.now()).min > t.leave) notes.push('That leave time has already passed today.');
+  const isDefault = !state.homeCustom;
+  const mapsUrl = `https://www.google.com/maps/dir/${encodeURIComponent(isDefault ? 'North Falmouth, MA' : `${state.home.lat},${state.home.lon}`)}/${encodeURIComponent(`${r.name}, ${r.town}`)}`;
   $('trip').innerHTML = `
-    <div class="section-head"><h2>Plan the trip</h2><p class="muted">about ${DRIVE_MILES} mi, ${Math.floor(DRIVE_MIN / 60)}h ${DRIVE_MIN % 60}m each way</p></div>
+    <div class="section-head"><h2>Plan the trip</h2><p class="muted">about ${route.miles} mi, ${dur(route.total)} each way${route.exact ? '' : ' (estimated)'}</p></div>
+    <div class="home-row">
+      ${state.editingHome ? `<form id="home-form" class="home-form"><label for="home-input">Driving from</label><input id="home-input" type="text" autocomplete="address-level2" placeholder="Town, state" value="${esc(state.homeCustom ? state.home.name : '')}"><button type="submit" class="btn-sm">Set</button>${state.homeCustom ? '<button type="button" class="btn-sm ghost" data-home-reset="1">North Falmouth</button>' : ''}<button type="button" class="btn-sm ghost" data-home-cancel="1">Cancel</button><span class="home-msg" id="home-msg">${esc(state.homeMsg || '')}</span></form>`
+      : `<span>Driving from <b>${esc(state.home.name)}</b></span> <button type="button" class="link" data-home-edit="1">Change</button>`}
+    </div>
     <div class="trip-ctl">
-      <div class="trip-field"><span>Drive up</span><select id="trip-up" aria-label="Day to drive up">${dateOpts(t.up, today)}</select><select id="trip-leave" aria-label="Leave home at">${timeOpts(t.leave, 240, 1200)}</select></div>
+      <div class="trip-field"><span>Drive up</span><select id="trip-up" aria-label="Day to drive up">${dateOpts(t.up, td)}</select><select id="trip-leave" aria-label="Leave home at">${timeOpts(t.leave, 240, 1200)}</select></div>
       <div class="trip-field"><span>Drive home</span><select id="trip-home" aria-label="Day to drive home">${dateOpts(t.home, t.up)}</select><select id="trip-back" aria-label="Head home at">${timeOpts(t.back, 480, 1260)}</select></div>
     </div>
-    <p class="trip-sum">${nights ? `${nights} night${nights > 1 ? 's' : ''} away · ` : 'Day trip · '}${skiDays.map((d) => { const b = badge(d); return `<span class="pill ${b.cls}">${esc(d.name.short)} ${esc(b.word)}</span>`; }).join(' ')}</p>
+    <p class="trip-sum">${nights ? `${nights} night${nights > 1 ? 's' : ''} away · ` : 'Day trip · '}${skiDays.map((x) => { const b = badge(x); return `<span class="pill ${b.cls}">${esc(x.name.short)} ${esc(b.word)}</span>`; }).join(' ')}</p>
     ${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
     <div class="legs">
       <div><h4>Up · ${esc(shortDate(t.up))} <span class="pill ${cls(up)}">${word(up)}</span></h4><ol>${list(up)}</ol></div>
       <div><h4>Home · ${esc(shortDate(t.home))} <span class="pill ${cls(home)}">${word(home)}</span></h4><ol>${list(home)}</ol></div>
     </div>
-    <p class="src">Road weather is the forecast where you'll be at that time, counting snow from the 3 hours before; days 8–10 are the GFS model. It isn't traffic: check <a href="https://www.google.com/maps/dir/North+Falmouth,+MA/Cranmore+Mountain+Resort,+North+Conway,+NH" target="_blank" rel="noopener">Google Maps</a> and <a href="https://www.newengland511.org/" target="_blank" rel="noopener">New England 511</a> before you leave.</p>`;
+    <p class="src">Road weather is the forecast where you'll be at that time, counting snow from the 3 hours before; days 8–10 are the GFS model.${route.exact ? '' : ' From a home town other than North Falmouth, the time to reach the usual route is an estimate (straight line × 1.25 at 55 mph).'} It isn't traffic: check <a href="${esc(mapsUrl)}" target="_blank" rel="noopener">Google Maps</a> and <a href="https://www.newengland511.org/" target="_blank" rel="noopener">New England 511</a> before you leave.</p>`;
 }
 
-// ---------- the mountain: Cranmore's report, trails, snowmaking, history, events ----------
+// ---------- the mountain: its own report, trails, snowmaking, history, events ----------
 
-function renderMountain(state) {
-  const c = state.cranmore, hist = state.history;
-  if (!c) {
-    $('mountain').innerHTML = `<h2>On the mountain</h2><p class="muted" style="margin-top:8px">Cranmore's report hasn't been saved here yet. <a href="https://cranmore.com/snow-report" target="_blank" rel="noopener">Read it on cranmore.com ↗</a></p>`;
+function renderMountain() {
+  const r = R(), d = D(), c = d.report, hist = d.history;
+  if (!r.report) {
+    $('mountain').innerHTML = `<div class="section-head"><h2>On the mountain</h2></div>
+      <p class="muted small" style="margin-top:8px">${esc(r.name)} is a Vail resort, and Vail's site doesn't let other sites read its report, so trails, lifts and base depth are a tap away instead.</p>
+      <div class="links">
+        <a class="link-card" href="${esc(r.links.terrain)}" target="_blank" rel="noopener"><b>Trails &amp; lifts</b><span>What's open right now, on ${esc(r.name)}'s site.</span></a>
+        <a class="link-card" href="${esc(r.links.report)}" target="_blank" rel="noopener"><b>Snow report</b><span>Base depth, new snow, grooming and the daily report.</span></a>
+      </div>`;
     return;
   }
-  const today = local(Date.now()).key;
-  const age = c.updatedKey ? dayDiff(c.updatedKey, today) : null;
-  const open = (s) => s !== 'closed';
-  // when each trail was last open, from the daily history
-  const lastOpen = {}, firstOpen = {};
+  if (!c) {
+    $('mountain').innerHTML = `<h2>On the mountain</h2><p class="muted" style="margin-top:8px">${esc(r.name)}'s report hasn't loaded. <a href="${esc(r.links.report)}" target="_blank" rel="noopener">Read it on their site ↗</a></p>`;
+    return;
+  }
+  const td = today();
+  const age = c.updatedKey ? dayDiff(c.updatedKey, td) : null;
+  const open = (s) => /open|scheduled/.test(s);
+  const lastOpen = {};
   const days = hist ? Object.keys(hist.days).sort() : [];
-  for (const k of days) for (const n of hist.days[k].open || []) { lastOpen[n] = k; if (!firstOpen[n]) firstOpen[n] = k; }
+  for (const k of days) for (const n of hist.days[k].open || []) lastOpen[n] = k;
   const groups = [];
   for (const t of c.trails) { let g = groups.find((x) => x.name === (t.group || 'Trails')); if (!g) groups.push(g = { name: t.group || 'Trails', trails: [] }); g.trails.push(t); }
   const making = (c.snowmaking && c.snowmaking.trails) || [];
   const dot = { green: 'diff-green', blue: 'diff-blue', black: 'diff-black', doubleblack: 'diff-black', park: 'diff-park' };
   const trailRow = (t) => `<li class="${open(t.status) ? 'open' : ''}">
-      <span class="diff ${dot[(t.difficulty || '').replace(/[^a-z]/g, '')] || ''}" title="${esc(t.difficulty || '')}"></span>
+      <span class="diff ${dot[t.difficulty] || ''}" title="${esc(t.difficulty || '')}"></span>
       <span class="t-name">${esc(t.name)}${making.indexOf(t.name) >= 0 ? ' <span class="tag snow">Making snow</span>' : ''}${t.night ? ' <span class="tag">Night</span>' : ''}</span>
-      <span class="t-st">${open(t.status) ? `<b>${esc(t.status)}</b>${t.conditions ? ` · ${esc(t.conditions)}` : ''}` : lastOpen[t.name] ? `last open ${esc(shortDate(lastOpen[t.name]))}` : esc(t.status)}</span></li>`;
-  // trails open, day by day
+      <span class="t-st">${open(t.status) ? `<b>${esc(t.status)}</b>${t.conditions ? ` · ${esc(t.conditions)}` : ''}` : lastOpen[t.name] ? `last open ${esc(shortDate(lastOpen[t.name]))}` : esc(t.status.replace(/-/g, ' '))}</span></li>`;
   const spark = days.slice(-30).map((k) => { const n = (hist.days[k].open || []).length; return `<span class="bar" style="height:${Math.max(2, n / Math.max(1, c.trails.length) * 100)}%" title="${esc(shortDate(k))}: ${n} open"></span>`; }).join('');
-  // snowmaking weather: the coming nights
-  const at = merged(state.resort.nws, state.resort.gfs);
+  const at = mountainAt(d);
   const nights = [];
-  for (let i = 0; i < 7; i++) { const k = addDays(today, i + 1); const n = snowmakingHours(at, k); if (n != null) nights.push([addDays(k, -1), n]); }
-  const upcoming = (c.events || []).filter((e) => e.date >= today && e.date <= addDays(today, DAYS - 1));
-  const paras = c.paragraphs || [c.report];
+  for (let i = 0; i < 7; i++) { const k = addDays(td, i + 1); const n = snowmakingHours(at, k); if (n != null) nights.push([addDays(k, -1), n]); }
+  const upcoming = (c.events || []).filter((e) => e.date >= td && e.date <= addDays(td, DAYS - 1));
+  const paras = (c.paragraphs || [c.report]).filter((p) => p && !/^Last Updated:/i.test(p));
+  const runningLifts = c.lifts.filter((l) => /open/.test(l.status)), scheduled = c.lifts.filter((l) => /scheduled/.test(l.status));
   $('mountain').innerHTML = `
-    <div class="section-head"><h2>On the mountain</h2><p class="muted">Cranmore's report · updated ${esc(c.updated || '?')}${age != null && age > 1 ? ` <span class="tag warn">${age} days old</span>` : ''}</p></div>
+    <div class="section-head"><h2>On the mountain</h2><p class="muted">${esc(r.name)}'s report · updated ${esc(c.updated || '?')}${age != null && age > 1 ? ` <span class="tag warn">${age} days old</span>` : ''}</p></div>
     <dl class="stats">
-      <div class="stat"><dt>Lifts open</dt><dd>${esc(c.openLifts || '–')}</dd><dd class="sub">${c.lifts.filter((l) => open(l.status)).map((l) => esc(l.name)).join(', ') || 'none running'}</dd></div>
-      <div class="stat"><dt>Trails open</dt><dd>${esc(c.openTrails || '–')}</dd><dd class="sub">${c.nightTrails && c.nightTrails !== '0' ? `${esc(c.nightTrails)} at night` : 'plus terrain parks'}</dd></div>
-      <div class="stat"><dt>Making snow on</dt><dd class="small">${esc(making.concat((c.snowmaking && c.snowmaking.areas) || []).join(', ') || 'Not mentioned')}</dd><dd class="sub">from the report</dd></div>
-      ${c.reopen ? `<div class="stat"><dt>Reopens</dt><dd>${esc(shortDate(c.reopen.key))}</dd><dd class="sub">for skiing and riding</dd></div>` : ''}
+      <div class="stat"><dt>Lifts open</dt><dd>${esc(c.openLifts || '–')}</dd><dd class="sub">${runningLifts.length ? runningLifts.slice(0, 4).map((l) => esc(l.name)).join(', ') + (runningLifts.length > 4 ? '…' : '') : scheduled.length ? `${scheduled.length} scheduled to run` : 'none running'}</dd></div>
+      <div class="stat"><dt>Trails open</dt><dd>${esc(c.openTrails || '–')}</dd><dd class="sub">${c.acresOpen != null ? `${c.acresOpen} of ${c.acresTotal} acres` : c.nightTrails && c.nightTrails !== '0' ? `${esc(c.nightTrails)} at night` : 'plus terrain parks'}</dd></div>
+      ${c.snow && c.snow.base != null ? `<div class="stat"><dt>Base depth</dt><dd>${inch(c.snow.base)}</dd><dd class="sub">${c.snow.baseMax && c.snow.baseMax !== c.snow.base ? `up to ${inch(c.snow.baseMax)} · ` : ''}${esc(c.snow.surface || 'resort-reported')}</dd></div>` : ''}
+      <div class="stat"><dt>Making snow on</dt><dd class="small">${esc(making.slice(0, 5).concat((c.snowmaking && c.snowmaking.areas) || []).join(', ') || 'Not mentioned')}${making.length > 5 ? ` +${making.length - 5}` : ''}</dd><dd class="sub">${c.kind === 'boyne' ? 'trails marked for snowmaking' : 'from the report'}</dd></div>
+      ${c.reopen && c.reopen.key > td ? `<div class="stat"><dt>Reopens</dt><dd>${esc(shortDate(c.reopen.key))}</dd><dd class="sub">for skiing and riding</dd></div>` : ''}
     </dl>
     <div class="report">${paras.slice(0, 2).map((p) => `<p>${esc(p)}</p>`).join('')}
       ${paras.length > 2 ? `<details><summary>The rest of the report</summary>${paras.slice(2).map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : ''}</div>
-    ${nights.length ? `<h3 class="sub-h">Snowmaking weather</h3><p class="muted small">Hours each night (4pm–9am) cold and dry enough to make snow: wet-bulb ${SNOWMAKING_WB}°F or colder.</p>
-      <div class="nights">${nights.map((n) => `<div class="night ${n[1] >= 10 ? 'good' : n[1] >= 4 ? 'some' : ''}"><span>${esc(n[0] === today ? 'Tonight' : dayName(n[0], 9).short)}</span><b>${n[1]}</b><small>hrs</small></div>`).join('')}</div>` : ''}
+    ${nights.length ? `<h3 class="sub-h">Snowmaking weather</h3><p class="muted small">Hours each night (4pm–9am) cold and dry enough to make snow up top: wet-bulb ${SNOWMAKING_WB}°F or colder.</p>
+      <div class="nights">${nights.map((n) => `<div class="night ${n[1] >= 10 ? 'good' : n[1] >= 4 ? 'some' : ''}"><span>${esc(n[0] === td ? 'Tonight' : dayName(n[0], 9).short)}</span><b>${n[1]}</b><small>hrs</small></div>`).join('')}</div>` : ''}
     ${days.length ? `<h3 class="sub-h">Trails open, day by day</h3><div class="spark" aria-label="Trails open each day">${spark}</div><p class="muted small">${days.length === 1 ? `Saved daily from ${esc(shortDate(days[0]))}; the chart fills in as the season goes.` : `${esc(shortDate(days[Math.max(0, days.length - 30)]))} to ${esc(shortDate(days[days.length - 1]))}`}</p>` : ''}
     <details class="trails"><summary>All ${c.trails.length} trails and parks · ${c.trails.filter((t) => open(t.status)).length} open</summary>
       ${groups.map((g) => `<h4>${esc(g.name)}</h4><ul class="trail-list">${g.trails.map(trailRow).join('')}</ul>`).join('')}
     </details>
     ${upcoming.length ? `<h3 class="sub-h">Events in the next 10 days</h3><ul class="events">${upcoming.map((e) => `<li><span class="ev-d">${esc(shortDate(e.date))}</span><span class="ev-t">${e.time ? esc(shortTime(hhmm(e.time))) : ''}</span><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a></li>`).join('')}</ul>` : ''}
-    <p class="src">From <a href="${esc(c.source)}" target="_blank" rel="noopener">cranmore.com</a>, checked every 2 hours (last change saved ${esc(new Date(c.fetchedAt).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' }))}). Cranmore doesn't publish a base depth; see the snow numbers below.</p>`;
+    <p class="src">From <a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(r.name)}'s report</a>, checked every 2 hours (last change saved ${esc(new Date(c.fetchedAt).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' }))}).</p>`;
 }
 
-function renderSnow(state) {
-  const gfs = state.resort.gfs, now = Math.floor(Date.now() / H);
+function renderSnow() {
+  const r = R(), d = D(), now = Math.floor(Date.now() / H);
+  const gfs = d.summitGfs;
   let past = null;
   if (gfs) { past = 0; for (let h = now - 72; h < now; h++) { const x = gfs.get(h); if (x) past += x.snow; } }
-  const at = merged(state.resort.nws, state.resort.gfs);
+  const at = mountainAt(d);
   let n3 = 0;
   for (let h = now; h < now + 72; h++) { const x = at(h); if (x) n3 += x.snow; }
-  const o = state.obs, s = state.season, today = local(Date.now()).key;
+  const o = d.obs, s = d.season, td = today(), rs = d.report && d.report.snow;
   let season = null;
-  if (s) { season = 0; for (const k in s.snow) if (k >= s.start && k <= today) season += s.snow[k]; }
-  const cards = [
-    ['Season so far', season != null ? inch(season) : '–', s ? `natural snow since ${shortDate(s.start)} (GFS)` : 'NOAA GFS'],
-    ['On the ground', s && s.depth != null ? inch(s.depth) : '–', 'natural snow (GFS)'],
-    ['Last 3 days', past != null ? (past >= 0.1 ? inch(past) : 'None') : '–', 'snow fell (GFS)'],
-    ['Next 3 days', n3 >= 0.1 ? inch(n3) : 'None', 'snow forecast (NWS)'],
-    ['Right now', o && o.temp != null ? `${r0(o.temp)}°` : '–', o ? `${o.text || 'Fryeburg airport'} · KIZG` : 'Fryeburg airport (KIZG)'],
-  ];
-  if (o && o.snowDepth != null) cards.push(['Fryeburg snow depth', inch(o.snowDepth), 'measured, KIZG']);
+  if (s) { season = 0; for (const k in s.snow) if (k >= s.start && k <= td) season += s.snow[k]; }
+  const cards = [];
+  if (rs && rs.season != null) cards.push(['Season total', inch(rs.season), `reported by ${r.name}`]);
+  cards.push(['Season so far', season != null ? inch(season) : '–', s ? `natural snow at the summit since ${shortDate(s.start)} (GFS)` : 'NOAA GFS']);
+  cards.push(['On the ground', s && s.depth != null ? inch(s.depth) : '–', 'natural snow at the summit (GFS)']);
+  if (rs && rs.h24 != null) cards.push(['Last 24 hours', inch(rs.h24), `reported by ${r.name}`]);
+  else cards.push(['Last 3 days', past != null ? (past >= 0.1 ? inch(past) : 'None') : '–', 'snow fell (GFS)']);
+  cards.push(['Next 3 days', n3 >= 0.1 ? inch(n3) : 'None', 'snow forecast (NWS)']);
+  cards.push(['Right now', o && o.temp != null ? `${r0(o.temp)}°` : '–', `${o && o.text ? o.text + ' · ' : ''}${r.obs.name} (${r.obs.id})`]);
+  if (o && o.snowDepth != null) cards.push([`${r.obs.name} snow depth`, inch(o.snowDepth), `measured, ${r.obs.id}`]);
   const disc = state.disc;
   $('snow').innerHTML = `
     <h2>Snow</h2>
     <dl class="stats">${cards.map((c) => `<div class="stat"><dt>${esc(c[0])}</dt><dd>${esc(c[1])}</dd><dd class="sub">${esc(c[2])}</dd></div>`).join('')}</dl>
-    <p class="src">The model counts natural snow on a ~13 km grid, not what the guns have made; measured depths are at the links.</p>
+    <p class="src">The model counts natural snow on a ~13 km grid, not what the snow guns have made; measured depths are at the links.</p>
     <div class="links">
-      <a class="link-card" href="https://www.nohrsc.noaa.gov/nearest/index.html?city=North+Conway%2C+NH&county=&l=5&u=e" target="_blank" rel="noopener"><b>NOAA snow analysis</b><span>Measured snow depth and new snow from stations near North Conway (NOHRSC).</span></a>
-      <a class="link-card" href="https://maps.cocorahs.org/?maptype=snowfall&units=us&base=std&cp=BluYlwRed&datetype=daily&displayna=0&nwslabels=0&counties=0&cwa=0&rfc=0&state=0&lat=44.05&lng=-71.13&zoom=10" target="_blank" rel="noopener"><b>CoCoRaHS snowfall</b><span>This morning's measurements from volunteer weather spotters, on a map.</span></a>
+      <a class="link-card" href="https://www.nohrsc.noaa.gov/nearest/index.html?city=${encodeURIComponent(r.town)}&county=&l=5&u=e" target="_blank" rel="noopener"><b>NOAA snow analysis</b><span>Measured snow depth and new snow from stations near ${esc(r.town)} (NOHRSC).</span></a>
+      <a class="link-card" href="https://maps.cocorahs.org/?maptype=snowfall&units=us&base=std&cp=BluYlwRed&datetype=daily&displayna=0&nwslabels=0&counties=0&cwa=0&rfc=0&state=0&lat=${r.base.lat}&lng=${r.base.lon}&zoom=10" target="_blank" rel="noopener"><b>CoCoRaHS snowfall</b><span>This morning's measurements from volunteer weather spotters, on a map.</span></a>
       <a class="link-card" href="https://www.weather.gov/gyx/winter" target="_blank" rel="noopener"><b>NWS Gray: winter</b><span>Storm total maps and snowfall forecasts for Maine and New Hampshire.</span></a>
     </div>
     ${disc && (disc.key || disc.synopsis) ? `<details class="disc"><summary>What the forecasters in Gray, Maine are saying</summary>
@@ -652,24 +773,32 @@ function renderSnow(state) {
       <p class="src">NWS Gray, ME area forecast discussion · <a href="https://forecast.weather.gov/product.php?site=GYX&issuedby=GYX&product=AFD" target="_blank" rel="noopener">read it all</a></p></details>` : ''}`;
 }
 
-function renderCams(state) {
-  const yt = state.cranmore && state.cranmore.cams && state.cranmore.cams.youtube;
+function renderCams() {
+  const r = R(), c = D().report;
+  const yt = c && c.cams && c.cams.youtube;
   const box = $('cam-live');
-  if (!yt || box.getAttribute('data-id') === yt) return;
-  box.setAttribute('data-id', yt);
-  box.hidden = false;
-  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?mute=1&playsinline=1" title="Cranmore live webcam" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  if (!yt) { box.hidden = true; box.innerHTML = ''; box.removeAttribute('data-id'); }
+  else if (box.getAttribute('data-id') !== yt) {
+    box.setAttribute('data-id', yt);
+    box.hidden = false;
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?mute=1&playsinline=1" title="${esc(r.name)} live webcam" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  }
+  const links = [[`${r.name}'s cams`, `Live views of the slopes and base, on ${r.name}'s site.`, r.links.cams]];
+  if (r.links.summitCam) links.push([`${r.name} summit cam`, 'Live from the top, run by the Mount Washington Observatory, with a daily timelapse.', r.links.summitCam]);
+  links.push(['Mount Washington Valley cams', 'The summit of Mt Washington and the valley, for the bigger picture.', 'https://mountwashington.org/webcams/']);
+  links.push(['Road cams & conditions', 'New England 511: state traffic cameras, plowing and incidents in NH, ME and MA.', 'https://www.newengland511.org/']);
+  $('cam-links').innerHTML = links.map((l) => `<a class="link-card" href="${esc(l[2])}" target="_blank" rel="noopener"><b>${esc(l[0])}</b><span>${esc(l[1])}</span></a>`).join('');
 }
 
-function renderAlerts(state) {
-  const list = (state.alerts || []).filter((a) => !/^Test/i.test(a.event));
+function renderAlerts() {
+  const list = (D().alerts || []).filter((a) => !/^Test/i.test(a.event));
   $('alerts').hidden = !list.length;
   $('alerts').innerHTML = list.map((a) => `<div class="alert ${/warning/i.test(a.event) ? 'warn' : ''}"><b>${esc(a.event)}</b> <span>${esc(a.where)}${a.ends ? ` · until ${esc(new Date(a.ends).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' }))}` : ''}</span></div>`).join('');
 }
 
-function renderStatus(state) {
-  const s = state.status;
-  const bits = [`Updated ${new Date(state.loadedAt).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })}`];
+function renderStatus() {
+  const s = D().status || {};
+  const bits = [`Updated ${new Date(D().loadedAt || Date.now()).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })}`];
   const down = Object.keys(s).filter((k) => s[k] && s[k].error && !s[k].staleSince);
   const stale = Object.keys(s).filter((k) => s[k] && s[k].staleSince);
   if (stale.length) bits.push(`saved copy for ${stale.join(', ')}`);
@@ -677,55 +806,164 @@ function renderStatus(state) {
   $('status').textContent = bits.join(' · ');
 }
 
-// keep the trip inside today … today+10, home on or after up
-function fixTrip(state) {
-  const today = local(Date.now()).key, last = addDays(today, DAYS - 1);
-  const t = state.trip;
-  if (!t.up || t.up < today || t.up > last) t.up = state.pick || today;
+function fixTrip() {
+  const td = today(), last = addDays(td, DAYS - 1), t = state.trip;
+  if (!t.up || t.up < td || t.up > last) t.up = state.pick || td;
   if (!t.home || t.home < t.up) t.home = t.up;
   if (t.home > last) t.home = last;
 }
 
-function render(state) {
+function render() {
+  const r = R(), d = D();
+  state.trip.route = routeFor(r, state.home);
+  document.title = `Ski ${r.name}? · ${r.town}`;
+  if (!d.loadedAt) { renderAnswerLoading(); renderSheet(); return; }
   state.days = [];
-  const today = local(Date.now()).key;
-  for (let i = 0; i < DAYS; i++) state.days.push(summarizeDay(state, addDays(today, i), i));
-  if (!state.pick || !state.days.some((d) => d && d.key === state.pick)) {
-    const first = state.days.find((d) => d && !d.late && !d.closed && d.level === 0) || state.days.find((d) => d && !d.late && !d.closed) || state.days.find(Boolean);
-    state.pick = first ? first.key : today;
+  const td = today();
+  for (let i = 0; i < DAYS; i++) state.days.push(summarizeDay(r, d, addDays(td, i), i, state.trip.route));
+  if (!state.pick || !state.days.some((x) => x && x.key === state.pick)) {
+    const first = bestOf(state.days) || state.days.find(Boolean);
+    state.pick = first ? first.key : td;
   }
-  fixTrip(state);
-  renderAnswer(state);
-  renderStrip(state);
-  renderDay(state);
-  renderTrip(state);
-  renderMountain(state);
-  renderSnow(state);
-  renderCams(state);
-  renderAlerts(state);
-  renderStatus(state);
+  fixTrip();
+  if (!d.summitNws && !d.baseNws && !d.summitGfs) {
+    $('answer').className = 'answer';
+    $('answer').innerHTML = `<p class="q">Should we go skiing at</p>${pickerHtml(r)}<h1>No forecast right now.</h1><p class="answer-date">The weather services didn't answer. Try again in a few minutes.</p>`;
+  } else renderAnswer();
+  renderSheet();
+  renderStrip();
+  renderDay();
+  renderTrip();
+  renderMountain();
+  renderSnow();
+  renderCams();
+  renderAlerts();
+  renderStatus();
+}
+function renderAnswerLoading() {
+  $('answer').className = 'answer';
+  $('answer').innerHTML = `<p class="q">Should we go skiing at</p>${pickerHtml(R())}<h1 class="loading">Checking the forecast…</h1>`;
 }
 
-// ---------- start ----------
+// ---------- loading ----------
 
-const state = { resort: {}, route: [], pick: null, trip: { up: null, home: null, leave: 330, back: 960 } };
+// every mountain, cheaply: its summit forecast and report, for the switcher's list
+function loadList() {
+  const pts = RESORTS.map((r) => r.summit);
+  return Promise.all([
+    gfsPoints('summits', pts, 0),
+    Promise.all(RESORTS.map((r) => nwsPoint(r.summit, false))),
+    Promise.all(RESORTS.map((r) => (state.data[r.id] && state.data[r.id].report ? Promise.resolve({ value: state.data[r.id].report }) : loadReport(r)))),
+  ]).then((res) => {
+    const gl = res[0].value || [];
+    RESORTS.forEach((r, i) => {
+      const nws = res[1][i].value, rep = res[2][i].value;
+      const d = { summitNws: nws && nws.hours, summitGfs: gl[i] || null, report: rep };
+      const at = mountainAt(d);
+      const days = [];
+      for (let k = 0; k < DAYS; k++) days.push(summarizeDay(r, d, addDays(today(), k), k, null));
+      const live = days.filter(Boolean);
+      state.list[r.id] = { at, best: bestOf(live), closedAll: live.length && live.every((x) => x.closed || x.late), reopen: rep && rep.reopen ? rep.reopen.key : null };
+    });
+    if (state.sheet) renderSheet();
+  });
+}
+
+// one mountain, in full: base and summit, the drive, its report, alerts and the rest
+function loadResort(r) {
+  const route = routeFor(r, state.home), rpts = route.points.filter((p) => !(Math.abs(p.lat - r.base.lat) < 1e-3 && Math.abs(p.lon - r.base.lon) < 1e-3));
+  const routeKey = r.id + ':' + ptKey(state.home);
+  return Promise.all([
+    nwsPoint(r.base, true),
+    nwsPoint(r.summit, false),
+    gfsPoints('resort:' + routeKey, [r.summit, r.base].concat(rpts), 3),   // one request: summit, base and the drive
+    Promise.all(rpts.map((p) => nwsPoint(p, false))),
+    loadAlerts(r, [{ name: r.name, lat: r.base.lat, lon: r.base.lon }].concat(rpts.filter((p) => !p.approx && p.min > 0))),
+    loadObs(r.obs.id),
+    loadDiscussion(),
+    loadSeason(r),
+    loadReport(r),
+    loadHistory(r),
+  ]).then((res) => {
+    res.splice(3, 0, null);   // (the drive's GFS came in the same request as the mountain's)
+    const g = res[2].value || [], gr = g.slice(2);
+    const route = {};
+    rpts.forEach((p, i) => { route[ptKey(p)] = { nws: res[4][i].value && res[4][i].value.hours, gfs: gr[i] || null }; });
+    route[ptKey(r.base)] = { nws: res[0].value && res[0].value.hours, gfs: g[1] || null };
+    const routeErr = res[4].filter((x) => x.error);
+    state.data[r.id] = {
+      baseNws: res[0].value && res[0].value.hours, periods: res[0].value && res[0].value.periods, summitNws: res[1].value && res[1].value.hours,
+      summitGfs: g[0] || null, baseGfs: g[1] || null, route, alerts: res[5].value || [], obs: res[6].value, season: res[8].value,
+      report: res[9].value, history: res[10], loadedAt: Date.now(), routeFor: routeKey,
+      status: { 'NWS base': res[0], 'NWS summit': res[1], 'GFS model': res[2], alerts: res[5], observation: res[6], discussion: res[7], season: res[8],
+        [`${r.name}'s report`]: r.report ? res[9] : null, 'road forecast': routeErr.length ? { error: true, staleSince: routeErr.every((x) => x.staleSince) ? routeErr[0].staleSince : 0 } : null },
+    };
+    state.disc = res[7].value;
+  });
+}
+
+function show(id, opts) {
+  const r = RESORTS.find((x) => x.id === id) || RESORTS[0];
+  state.resort = r.id;
+  if (!(opts && opts.keepUrl)) {
+    const url = new URL(location.href);
+    if (r.id === RESORTS[0].id) url.searchParams.delete('m'); else url.searchParams.set('m', r.id);
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+  state.pick = null;
+  render();
+  const d = state.data[r.id];
+  if (!d || !d.loadedAt || d.stale || d.routeFor !== r.id + ':' + ptKey(state.home) || Date.now() - d.loadedAt > 30 * 6e4) {
+    loadResort(r).then(() => { if (state.resort === r.id) render(); });
+  }
+}
+
+// ---------- state and events ----------
+
+const state = { resort: RESORTS[0].id, data: {}, list: {}, sheet: false, pick: null, passes: [], home: HOME_DEFAULT, homeCustom: false,
+  trip: { up: null, home: null, leave: 330, back: 960, route: null } };
 try {
-  const p = JSON.parse(localStorage.getItem('ski:trip')) || {};
+  const p = JSON.parse(localStorage.getItem('ski:prefs')) || {};
   if (p.leave) state.trip.leave = p.leave;
   if (p.back) state.trip.back = p.back;
+  if (Array.isArray(p.passes)) state.passes = p.passes.filter((x) => PASSES.indexOf(x) >= 0);
+  if (p.home && typeof p.home.lat === 'number') { state.home = p.home; state.homeCustom = true; }
 } catch (e) { /* first visit */ }
-const saveTrip = () => { try { localStorage.setItem('ski:trip', JSON.stringify({ leave: state.trip.leave, back: state.trip.back })); } catch (e) { /* off */ } };
+const savePrefs = () => { try { localStorage.setItem('ski:prefs', JSON.stringify({ leave: state.trip.leave, back: state.trip.back, passes: state.passes, home: state.homeCustom ? state.home : null })); } catch (e) { /* off */ } };
+
+function setSheet(open) {
+  state.sheet = open;
+  const b = $('pick');
+  if (b) b.setAttribute('aria-expanded', open);
+  renderSheet();
+  if (open && !state.listLoaded) { state.listLoaded = true; loadList(); }
+}
 
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-pick]');
-  if (!b || !state.loadedAt) return;
+  const t = e.target;
+  if (t.closest('#pick')) { setSheet(!state.sheet); return; }
+  const row = t.closest('[data-resort]');
+  if (row) { setSheet(false); show(row.getAttribute('data-resort')); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const pass = t.closest('[data-pass]');
+  if (pass) {
+    const p = pass.getAttribute('data-pass'), i = state.passes.indexOf(p);
+    if (i >= 0) state.passes.splice(i, 1); else state.passes.push(p);
+    savePrefs(); renderSheet(); if (D().loadedAt) renderAnswer(); else renderAnswerLoading(); return;
+  }
+  if (state.sheet && !t.closest('#sheet')) setSheet(false);
+  if (t.closest('[data-share]')) { share(); return; }
+  if (t.closest('[data-home-edit]')) { state.editingHome = true; state.homeMsg = ''; renderTrip(); const i = $('home-input'); if (i) i.focus(); return; }
+  if (t.closest('[data-home-cancel]')) { state.editingHome = false; renderTrip(); return; }
+  if (t.closest('[data-home-reset]')) { setHome(HOME_DEFAULT, false); return; }
+  const b = t.closest('[data-pick]');
+  if (!b || !D().loadedAt) return;
   const key = b.getAttribute('data-pick');
-  // a day trip follows the day you pick; a longer trip stays put
-  if (state.trip.up === state.trip.home) { state.trip.up = key; state.trip.home = key; }
+  if (state.trip.up === state.trip.home) { state.trip.up = key; state.trip.home = key; }   // a day trip follows the day you pick
   state.pick = key;
-  renderStrip(state); renderDay(state); renderTrip(state);
+  renderStrip(); renderDay(); renderTrip();
   if (b.getAttribute('data-trip')) $('trip').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sheet) { setSheet(false); const b = $('pick'); if (b) b.focus(); } });
 document.addEventListener('change', (e) => {
   const id = e.target.id, t = state.trip;
   if (id === 'trip-up') { t.up = e.target.value; if (t.home < t.up) t.home = t.up; state.pick = t.up; }
@@ -733,47 +971,35 @@ document.addEventListener('change', (e) => {
   else if (id === 'trip-leave') t.leave = +e.target.value;
   else if (id === 'trip-back') t.back = +e.target.value;
   else return;
-  saveTrip();
-  fixTrip(state);
-  renderStrip(state); renderDay(state); renderTrip(state);
+  savePrefs(); fixTrip();
+  renderStrip(); renderDay(); renderTrip();
 });
-
-function load() {
-  const routePts = ROUTE.filter((p) => !p.resort);
-  const bust = '?t=' + Math.floor(Date.now() / 6e5);
-  return Promise.all([
-    cached('nws', 12, () => loadNWSPoint(RESORT.lat, RESORT.lon, true), packPoint, unpackPoint),
-    cached('gfs', 12, loadGFS, (l) => l.map(packMap), (l) => l.map(unpackMap)),
-    Promise.all(routePts.map((p, i) => cached('route' + i, 12, () => loadNWSPoint(p.lat, p.lon, false), packPoint, unpackPoint))),
-    cached('alerts', 1, loadAlerts),
-    cached('obs', 3, loadObs),
-    cached('afd', 12, loadDiscussion),
-    cached('season', 24, loadSeason),
-    cached('cranmore', 72, () => getJSON('cranmore.json' + bust, { headers: {} })),
-    getJSON('cranmore-history.json' + bust, { headers: {} }).catch(() => null),
-  ]).then((r) => {
-    const nws = r[0], gfs = r[1], route = r[2];
-    const g = gfs.value || [];
-    state.resort = { nws: nws.value && nws.value.hours, periods: nws.value && nws.value.periods, gfs: g[0] || null };
-    state.route = ROUTE.map((p) => { const i = routePts.indexOf(p); return i < 0 ? null : { nws: route[i].value && route[i].value.hours, gfs: g[i + 1] || null }; });
-    state.alerts = r[3].value || [];
-    state.obs = r[4].value;
-    state.disc = r[5].value;
-    state.season = r[6].value;
-    state.cranmore = r[7].value;
-    state.history = r[8];
-    const routeErr = route.filter((x) => x.error);
-    state.status = { 'NWS forecast': nws, 'GFS model': gfs, alerts: r[3], 'Fryeburg obs': r[4], discussion: r[5], season: r[6], "Cranmore's report": r[7],
-      'road forecast': routeErr.length ? { error: true, staleSince: routeErr.every((x) => x.staleSince) ? routeErr[0].staleSince : 0 } : null };
-    state.loadedAt = Date.now();
-    if (!state.resort.nws && !state.resort.gfs) {
-      $('answer').innerHTML = '<p class="eyebrow">Should we go skiing at Cranmore?</p><h1>No forecast right now.</h1><p class="answer-date">The weather services didn\'t answer. Try again in a few minutes.</p>';
-      if (state.cranmore) renderMountain(state);
-      return;
-    }
-    render(state);
-  });
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'home-form') return;
+  e.preventDefault();
+  const q = $('home-input').value.trim();
+  if (!q) return;
+  $('home-msg').textContent = 'Finding it…';
+  getJSON(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } })
+    .then((res) => {
+      if (!res.length) { state.homeMsg = `Couldn't find "${q}". Try "Town, ST".`; $('home-msg').textContent = state.homeMsg; return; }
+      const parts = res[0].display_name.split(',').map((s) => s.trim());
+      setHome({ name: parts[0], lat: +res[0].lat, lon: +res[0].lon }, true);
+    })
+    .catch(() => { state.homeMsg = 'The town search didn\'t answer; try again.'; $('home-msg').textContent = state.homeMsg; });
+});
+function setHome(home, custom) {
+  state.home = home; state.homeCustom = custom; state.editingHome = false; state.homeMsg = '';
+  savePrefs();
+  show(state.resort, { keepUrl: true });
+}
+function share() {
+  const r = R(), url = location.origin + location.pathname + (r.id === RESORTS[0].id ? '' : `?m=${r.id}`);
+  const text = $('answer').querySelector('h1') ? `Ski ${r.name}? ${$('answer').querySelector('h1').textContent}` : `Ski ${r.name}?`;
+  if (navigator.share) navigator.share({ title: `Ski ${r.name}?`, text, url }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { const b = document.querySelector('[data-share]'); if (b) { b.textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Share'; }, 2000); } });
 }
 
-load();
-setInterval(load, 30 * 60 * 1000);
+const start = new URL(location.href).searchParams.get('m');
+show(RESORTS.some((r) => r.id === start) ? start : RESORTS[0].id, { keepUrl: true });
+setInterval(() => { const d = state.data[state.resort]; if (d) d.stale = true; state.listLoaded = false; show(state.resort, { keepUrl: true }); }, 30 * 60 * 1000);

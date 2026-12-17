@@ -1,0 +1,18 @@
+{
+ "about": "One snapshot a day of Pleasant Mountain's snow report, saved by tools/ski-report.js.",
+ "days": {
+  "2026-12-17": {
+   "lifts": "0/6",
+   "trails": "0/44",
+   "open": [],
+   "liftsOpen": [],
+   "snowmaking": [],
+   "reopen": null,
+   "snow": {
+    "base": 3,
+    "season": 3,
+    "h24": 3
+   }
+  }
+ }
+}

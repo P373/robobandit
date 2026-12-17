@@ -1,0 +1,1536 @@
+{
+ "id": "sundayriver",
+ "name": "Sunday River",
+ "source": "https://www.sundayriver.com/mountain-report",
+ "kind": "boyne",
+ "updated": "Dec 17, 2026",
+ "updatedKey": "2026-12-17",
+ "updatedAt": "2026-12-17T17:56:49Z",
+ "report": "Afternoon Report\n\nLast Updated: 12/17/2026 | 12:47PM\n\nAs we continue to work through impacts from last night's storm, we've made the decision to suspend operations for the remainder of today. Our Mountain Operations team remains in close contact with Central Maine Power, and we'll continue to share updates as we learn more.\n\nYou can use our Easy Change program platform online to transfer your lift tickets, lessons, and rentals to a voucher to use another day.\n\nLooking ahead to tomorrow, we're optimistic about getting back to business as usual, with the hope that power will be restored by then.\n\nIn the meantime, there's plenty of good news on the snow front. Cold temperatures have stuck around, and our snowmaking team is ready to get back to work as soon as local power issues are resolved. Our grooming team will also be out tonight, working the fresh foot of snow from last night into the existing base to build and strengthen our terrain.\n\nAnd with the weekend just around the corner, we have plenty to look forward to. Winterfest Weekend kicks off our two-week Christmas celebration, bringing back the annual Foggy Goggle Ugly Sweater Party, along with our brand-new drone show lighting up the night sky over South Ridge. Add a fresh foot of snow to the mix, and we're looking forward to a pretty great weekend on the mountain.\n\nAs always, operations and snowmaking plans remain dependent on updates from the power grid. We'll keep you posted as things develop and look forward to getting back out there with you as soon as possible.\n\n-Team Snow\n\nLast Updated: 12/16/2026 | 7:26AM\n\nGood morning, Sunday River! On today's menu: 7 lifts, 27 trails, and 163 acres of terrain ready to go. We've had a couple days of warmer temps than we'd like, but don't worry, we're officially headed back in the right direction. Temperatures start their dive toward the cold stuff this afternoon, and we're not complaining one bit. Before we get there, a little wet weather is expected to move through this afternoon. The good news? It looks like we'll make the switch to snow pretty quickly. Forecasts are all over the place, with some calling for a couple inches and others showing up to 5 inches on the peaks. We'll keep an eye on it as the storm gets closer, but around here, we're not about to turn down free snow. In the meantime, today's shaping up to be a good one for some softer, carveable turns. First chair is ready to roll at 9AM, so come get after it. A quick reminder that early-season conditions are still very much part of the picture. Thin cover and other early-season obstacles are out there, so keep your eyes up, ski with caution, and give those skis a little extra room to maneuver. And now for the really good news: winter is about to get busy. We're looking at a prime snowmaking window, and not just for a night or two. Nearly a full week of temperatures that should have our snowmakers pretty darn happy. That's a whole lot of opportunity to keep building the mountain as we head into Winterfest and the start of Christmas Week . Needless to say, there's a lot to look forward to around here. Need another reason to make Sunday River your holiday home base? The 12 Days of Deals is live, and the savings are worth a look. We're talking 40% off stays at the Snow Cap, up to 30% off at the Jordan, and up to 50% off lift tickets. You can also lock in a Sunday River Ticket Pack for 35 days on the mountain with no blackout dates. We'll see you out there! -Team Snow",
+ "paragraphs": [
+  "Afternoon Report",
+  "Last Updated: 12/17/2026 | 12:47PM",
+  "As we continue to work through impacts from last night's storm, we've made the decision to suspend operations for the remainder of today. Our Mountain Operations team remains in close contact with Central Maine Power, and we'll continue to share updates as we learn more.",
+  "You can use our Easy Change program platform online to transfer your lift tickets, lessons, and rentals to a voucher to use another day.",
+  "Looking ahead to tomorrow, we're optimistic about getting back to business as usual, with the hope that power will be restored by then.",
+  "In the meantime, there's plenty of good news on the snow front. Cold temperatures have stuck around, and our snowmaking team is ready to get back to work as soon as local power issues are resolved. Our grooming team will also be out tonight, working the fresh foot of snow from last night into the existing base to build and strengthen our terrain.",
+  "And with the weekend just around the corner, we have plenty to look forward to. Winterfest Weekend kicks off our two-week Christmas celebration, bringing back the annual Foggy Goggle Ugly Sweater Party, along with our brand-new drone show lighting up the night sky over South Ridge. Add a fresh foot of snow to the mix, and we're looking forward to a pretty great weekend on the mountain.",
+  "As always, operations and snowmaking plans remain dependent on updates from the power grid. We'll keep you posted as things develop and look forward to getting back out there with you as soon as possible.",
+  "-Team Snow",
+  "Last Updated: 12/16/2026 | 7:26AM",
+  "Good morning, Sunday River! On today's menu: 7 lifts, 27 trails, and 163 acres of terrain ready to go. We've had a couple days of warmer temps than we'd like, but don't worry, we're officially headed back in the right direction. Temperatures start their dive toward the cold stuff this afternoon, and we're not complaining one bit. Before we get there, a little wet weather is expected to move through this afternoon. The good news? It looks like we'll make the switch to snow pretty quickly. Forecasts are all over the place, with some calling for a couple inches and others showing up to 5 inches on the peaks. We'll keep an eye on it as the storm gets closer, but around here, we're not about to turn down free snow. In the meantime, today's shaping up to be a good one for some softer, carveable turns. First chair is ready to roll at 9AM, so come get after it. A quick reminder that early-season conditions are still very much part of the picture. Thin cover and other early-season obstacles are out there, so keep your eyes up, ski with caution, and give those skis a little extra room to maneuver. And now for the really good news: winter is about to get busy. We're looking at a prime snowmaking window, and not just for a night or two. Nearly a full week of temperatures that should have our snowmakers pretty darn happy. That's a whole lot of opportunity to keep building the mountain as we head into Winterfest and the start of Christmas Week . Needless to say, there's a lot to look forward to around here. Need another reason to make Sunday River your holiday home base? The 12 Days of Deals is live, and the savings are worth a look. We're talking 40% off stays at the Snow Cap, up to 30% off at the Jordan, and up to 50% off lift tickets. You can also lock in a Sunday River Ticket Pack for 35 days on the mountain with no blackout dates. We'll see you out there! -Team Snow"
+ ],
+ "resortStatus": "open",
+ "openLifts": "0/19",
+ "openTrails": "27/144",
+ "nightTrails": null,
+ "acresOpen": 163,
+ "acresTotal": 884,
+ "groomed": 7,
+ "reopen": null,
+ "lifts": [
+  {
+   "name": "Little White Cap Quad #11",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "White Cap"
+  },
+  {
+   "name": "White Cap Quad #9",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "White Cap"
+  },
+  {
+   "name": "White Heat Quad #10",
+   "status": "closed",
+   "hours": "09:00–15:45",
+   "group": "White Cap"
+  },
+  {
+   "name": "Locke Mountain Triple #4",
+   "status": "scheduled",
+   "hours": "08:00–15:00",
+   "group": "Locke Mountain"
+  },
+  {
+   "name": "Alera Group Competition Lift #5",
+   "status": "closed",
+   "hours": "08:00–16:00",
+   "group": "Locke Mountain"
+  },
+  {
+   "name": "Barker 6 #1",
+   "status": "scheduled",
+   "hours": "08:00–15:30",
+   "group": "Barker Mountain"
+  },
+  {
+   "name": "Chondola #7",
+   "status": "scheduled",
+   "hours": "08:00–15:30",
+   "group": "South Ridge"
+  },
+  {
+   "name": "South Ridge Express #2",
+   "status": "scheduled",
+   "hours": "08:00–15:30",
+   "group": "South Ridge"
+  },
+  {
+   "name": "Lower Sundance Surface Lift #16",
+   "status": "scheduled",
+   "hours": "08:00–15:30",
+   "group": "South Ridge"
+  },
+  {
+   "name": "Middle Sundance Surface Lift #17",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "South Ridge"
+  },
+  {
+   "name": "Upper Sundance Surface Lift #18",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "South Ridge"
+  },
+  {
+   "name": "Merrill Hill Triple #19",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "Merrill Hill"
+  },
+  {
+   "name": "Spruce Peak Triple #8",
+   "status": "scheduled",
+   "hours": "08:00–15:15",
+   "group": "Spruce Peak"
+  },
+  {
+   "name": "North Peak Express #6",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "North Peak"
+  },
+  {
+   "name": "Aurora Peak Quad #12",
+   "status": "closed",
+   "hours": "09:00–15:45",
+   "group": "Aurora Peak"
+  },
+  {
+   "name": "Quantum Leap Triple #3",
+   "status": "closed",
+   "hours": "09:00–16:00",
+   "group": "Aurora Peak"
+  },
+  {
+   "name": "OZ Quad #15",
+   "status": "closed",
+   "hours": "10:00–14:00",
+   "group": "Oz"
+  },
+  {
+   "name": "Jordan 8 Lift #14",
+   "status": "scheduled",
+   "hours": "08:00–15:30",
+   "group": "Jordan Bowl"
+  },
+  {
+   "name": "Jordan Mountain Double #13",
+   "status": "closed",
+   "hours": "09:00–15:45",
+   "group": "Jordan Bowl"
+  }
+ ],
+ "rides": [],
+ "trails": [
+  {
+   "name": "Bear Paw",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cutback",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Green Cheese",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Moonstruck",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Roadrunner",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Village Trail",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Assumption",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cutoff",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Heat's Off",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Heat's On",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Jibe",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Tempest (Lower)",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Salvation",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Starburst",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Starlight",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Wildfire",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Obsession",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Snowbound",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Starstruck",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Starwood",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Tempest (Upper)",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Chutzpah",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Hard Ball",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Chutzpah",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Hard Ball",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Shock Wave",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "White Heat",
+   "status": "closed",
+   "group": "White Cap",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cascades",
+   "status": "open",
+   "group": "Locke Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Goat Path",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Sunday Punch",
+   "status": "open",
+   "group": "Locke Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Bim's Whim",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Jim's Whim",
+   "status": "open",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Locke Line",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Monday Mourning",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Poma Road",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "T2",
+   "status": "open",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Tightwire",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Cut",
+   "status": "closed",
+   "group": "Locke Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Three Mile Trail",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Ecstasy",
+   "status": "open",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Jungle Road",
+   "status": "open",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lazy River",
+   "status": "open",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Upper Cut",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Rocking Chair",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sluice",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Southpaw",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sunday Punch",
+   "status": "open",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Tourist Trap",
+   "status": "open",
+   "group": "Barker Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Last Tango",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Right Stuff",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Agony",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Hollywood",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Top Gun",
+   "status": "closed",
+   "group": "Barker Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Flow State Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Broadway",
+   "status": "open",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Double Dipper",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Easy Street",
+   "status": "open",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Chondi Line",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Lazy River",
+   "status": "open",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Mixing Bowl",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Northway",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Ridge Express",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Ridge Run",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Second Thoughts",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Spectator",
+   "status": "closed",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sundance",
+   "status": "open",
+   "group": "South Ridge",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Outta Here",
+   "status": "open",
+   "group": "South Ridge",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Who-Ville",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Wonderland Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Brilliant",
+   "status": "closed",
+   "group": "Merrill Hill",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Double Refraction",
+   "status": "closed",
+   "group": "Merrill Hill",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Spectra",
+   "status": "closed",
+   "group": "Merrill Hill",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Prism",
+   "status": "closed",
+   "group": "Merrill Hill",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Aludra",
+   "status": "open",
+   "group": "Spruce Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lights Out",
+   "status": "open",
+   "group": "Spruce Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sirius",
+   "status": "open",
+   "group": "Spruce Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Thataway",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Walking Required",
+   "snowmaking": false
+  },
+  {
+   "name": "American Express",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Exit Left",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Risky Business",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Overdraft",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Risky Business",
+   "status": "open",
+   "group": "Spruce Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Downdraft",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Gnarnia",
+   "status": "closed",
+   "group": "Spruce Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Backside",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Broadway Connection",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Dream Maker",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Exit Right",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Polaris",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Second Mile",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Ski Back",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "3D",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Absolutely",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Enchanted Forest",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Escapade",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Grand Rapids",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Last Mile",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Downdraft",
+   "status": "open",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Peak Easy",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "T72",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Chondi Line",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Yetiville",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower North Woods",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Northern Exposure",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper North Woods",
+   "status": "closed",
+   "group": "North Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower 3D Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower T72 Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper T72 Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Borealis",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sensation",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Northern Lights",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Paradigm",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Witch Way",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Airglow",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Black Hole",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Celestial",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Quantum Leap",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Super Nova",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Airglow",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Vortex",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Vortex",
+   "status": "closed",
+   "group": "Aurora Peak",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cowardly Lion",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cyclone",
+   "status": "open",
+   "group": "Oz",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "State Fair",
+   "status": "open",
+   "group": "Oz",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "Emerald City",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Eureka",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Flying Monkey",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lost Princess",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Poppy Fields",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Ruby Palace",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Tin Woodsman",
+   "status": "closed",
+   "group": "Oz",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Boots Off",
+   "status": "open",
+   "group": "Jordan Bowl",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "Boots On",
+   "status": "open",
+   "group": "Jordan Bowl",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "Grand Avenue",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Kansas",
+   "status": "open",
+   "group": "Jordan Bowl",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "Lollapalooza",
+   "status": "open",
+   "group": "Jordan Bowl",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "Roundabout",
+   "status": "open",
+   "group": "Jordan Bowl",
+   "difficulty": "green",
+   "night": false,
+   "conditions": "Groomed",
+   "snowmaking": false
+  },
+  {
+   "name": "Excalibur",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Firestar",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Rogue Angel",
+   "status": "open",
+   "group": "Jordan Bowl",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Blind Ambition",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Double Blind",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Caramba",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Caramba",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Wizard's Gulch",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Wizard's Gulch",
+   "status": "closed",
+   "group": "Jordan Bowl",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "North Peak",
+   "status": "closed",
+   "group": "Uphill Routes",
+   "difficulty": null,
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Barker",
+   "status": "closed",
+   "group": "Uphill Routes",
+   "difficulty": null,
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "White Cap",
+   "status": "closed",
+   "group": "Uphill Routes",
+   "difficulty": null,
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Jordan",
+   "status": "closed",
+   "group": "Uphill Routes",
+   "difficulty": null,
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  }
+ ],
+ "snowmaking": {
+  "trails": [],
+  "areas": [],
+  "said": [
+   "Cold temperatures have stuck around, and our snowmaking team is ready to get back to work as soon as local power issues are resolved.",
+   "As always, operations and snowmaking plans remain dependent on updates from the power grid.",
+   "We're looking at a prime snowmaking window, and not just for a night or two.",
+   "Nearly a full week of temperatures that should have our snowmakers pretty darn happy."
+  ]
+ },
+ "snow": {
+  "overnight": 12,
+  "h24": 12,
+  "h48": 12,
+  "h72": 12,
+  "d7": 12,
+  "season": 12,
+  "base": 0,
+  "baseMin": 0,
+  "baseMax": 0,
+  "surface": "Variable Conditions"
+ },
+ "hours": {
+  "today": {
+   "date": "2026-12-17",
+   "open": "09:00",
+   "close": "15:30",
+   "nightOpen": "15:00",
+   "nightClose": null
+  },
+  "dated": [],
+  "weekly": []
+ },
+ "events": [],
+ "cams": null,
+ "fetchedAt": "2026-12-17T18:43:50.206Z"
+}

@@ -1,0 +1,54 @@
+{
+ "about": "One snapshot a day of Sunday River's snow report, saved by tools/ski-report.js.",
+ "days": {
+  "2026-12-17": {
+   "lifts": "0/19",
+   "trails": "27/144",
+   "open": [
+    "Cascades",
+    "Upper Sunday Punch",
+    "Jim's Whim",
+    "T2",
+    "Ecstasy",
+    "Jungle Road",
+    "Lazy River",
+    "Sunday Punch",
+    "Tourist Trap",
+    "Broadway",
+    "Easy Street",
+    "Lower Lazy River",
+    "Sundance",
+    "Outta Here",
+    "Aludra",
+    "Lights Out",
+    "Sirius",
+    "Upper Risky Business",
+    "Lower Downdraft",
+    "Cyclone",
+    "State Fair",
+    "Boots Off",
+    "Boots On",
+    "Kansas",
+    "Lollapalooza",
+    "Roundabout",
+    "Rogue Angel"
+   ],
+   "liftsOpen": [
+    "Locke Mountain Triple #4",
+    "Barker 6 #1",
+    "Chondola #7",
+    "South Ridge Express #2",
+    "Lower Sundance Surface Lift #16",
+    "Spruce Peak Triple #8",
+    "Jordan 8 Lift #14"
+   ],
+   "snowmaking": [],
+   "reopen": null,
+   "snow": {
+    "base": 0,
+    "season": 12,
+    "h24": 12
+   }
+  }
+ }
+}

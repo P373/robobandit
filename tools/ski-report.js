@@ -1,17 +1,24 @@
-// Reads Cranmore's own snow report, events and webcams page (plain server-rendered HTML; the browser can't fetch
-// them from another site) and writes what the /ski page needs:
-//   ski/cranmore.json          – the latest report: open lifts and trails, every trail's status, the report text,
-//                                 what they're making snow on, the reopening date if closed, the events, the cams
-//   ski/cranmore-history.json  – one snapshot a day, kept forever: which trails were open on which date
-// Run by .github/workflows/ski-report.yml every couple of hours; also by hand:   node tools/ski-report.js
-// node tools/ski-report.js --from DIR   reads snow-report.html, events.html (and events-2.html…) and cams.html from DIR instead
+// Reads each mountain's own snow report (a browser can't fetch them from another site) and writes what the /ski
+// page needs into ski/reports/:
+//   <id>.json          – the latest report: open lifts and trails, every trail's status, the report text, snowmaking,
+//                        the reopening date if closed, snow totals and base depth where the resort gives them, lift
+//                        hours, events and cams
+//   <id>-history.json  – one snapshot a day, kept forever: which trails were open on which date
+// Cranmore publishes plain HTML (cranmore.com); Sunday River and Pleasant Mountain (Boyne) publish a JSON feed.
+// Attitash and Wildcat (Vail) refuse automated readers, so the page links to their reports instead.
+// Run by .github/workflows/ski-report.yml every couple of hours; also by hand:   node tools/ski-report.js [ids…]
+// node tools/ski-report.js --from DIR   reads Cranmore's pages (snow-report.html, events.html, hours.html, cams.html) from DIR
 const fs = require('fs');
 const path = require('path');
 
-const OUT = path.resolve(__dirname, '..', 'ski');
+const OUT = path.resolve(__dirname, '..', 'ski', 'reports');
 const SITE = 'https://cranmore.com';
 const EVENT_PAGES = 4;
 const from = process.argv.includes('--from') ? process.argv[process.argv.indexOf('--from') + 1] : null;
+const BOYNE = {
+  sundayriver: { name: 'Sunday River', host: 'https://www.sundayriver.com', page: 'https://www.sundayriver.com/mountain-report' },
+  pleasantmountain: { name: 'Pleasant Mountain', host: 'https://www.pleasantmountain.com', page: 'https://www.pleasantmountain.com/mountain-report' },
+};
 
 const decode = (s) => s.replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/&ndash;/g, '–').replace(/&mdash;/g, '—')
   .replace(/&rsquo;/g, '’').replace(/&lsquo;/g, '‘').replace(/&ldquo;/g, '“').replace(/&rdquo;/g, '”').replace(/&reg;/g, '®').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
@@ -170,19 +177,77 @@ function datesIn(label, seasonYear) {
   return found;
 }
 
+// ---------- Boyne's feed (Sunday River, Pleasant Mountain) ----------
+
+const DIFF = { beginner: 'green', intermediate: 'blue', advanced: 'black', expert: 'doubleblack', 'terrain-park': 'park' };
+const statusOf = (s) => String(s || 'closed').toLowerCase().replace(/\s+/g, '-');
+const inches = (o) => (o && o.inches != null && o.inches !== '' ? +o.inches : null);
+const localKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+
+async function boyne(id) {
+  const cfg = BOYNE[id];
+  const res = await fetch(`${cfg.host}/api/reportpal?resortName=${id}&useReportPal=true`, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ski-report for a personal page)', Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`${id}: ${res.status}`);
+  const d = await res.json();
+  const cc = d.currentConditions || {}, rw = cc.resortwide || {};
+  const loc = ((cc.resortLocations || {}).location || [])[0] || {};
+  const lifts = [], trails = [];
+  for (const a of ((d.facilities || {}).areas || {}).area || []) {
+    const group = a.name ? a.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : null;
+    for (const l of (a.lifts || {}).lift || []) lifts.push({ name: l.name, status: statusOf(l.status), hours: l.openTime && l.closeTime ? `${l.openTime}–${l.closeTime}` : (l.comment || '').trim() || null, group });
+    for (const t of (a.trails || {}).trail || []) trails.push({ name: t.name, status: statusOf(t.status), group, difficulty: DIFF[t.difficultyIcon] || null,
+      night: /open/i.test(t.nightStatus || ''), conditions: [t.groomed && 'Groomed', (t.comment || '').trim()].filter(Boolean).join(' · ') || null, snowmaking: !!t.snowMaking });
+    for (const p of ((a.freestyleTerrain || {}).parks || {}).park || []) trails.push({ name: p.name, status: statusOf(p.status), group: 'Terrain Parks', difficulty: 'park', night: false, conditions: null, snowmaking: false });
+  }
+  // the written report: the comments that hold text (some are only a photo)
+  const paragraphs = [];
+  for (const c of (d.comments || {}).comment || []) {
+    if (/alert$/i.test(c.name) && !c.text) continue;
+    const t = text(String(c.text || '').replace(/<\/(p|h\d|li)>|<br\s*\/?>/g, '\n')).trim();
+    if (!t || /^https?:\/\/\S+$/.test(t)) continue;
+    const label = /^comment/i.test(c.name) ? '' : c.name;
+    for (const part of String(c.text).split(/<\/p>|<\/h\d>/)) { const x = text(part); if (x && !/^https?:\/\/\S+$/.test(x)) paragraphs.push(label && paragraphs.indexOf(x) < 0 && part === String(c.text).split(/<\/p>|<\/h\d>/)[0] ? `${label}: ${x}` : x); }
+  }
+  const report = paragraphs.join('\n\n');
+  const updated = d.updated ? new Date(d.updated).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  const snowSentences = report.split(/(?<=[.!?])\s+/).filter((x) => /snowmak|making snow|make snow|guns/i.test(x));
+  const making = trails.filter((t) => t.snowmaking).map((t) => t.name);
+  for (const t of trails) if (snowSentences.some((x) => x.toLowerCase().includes(t.name.toLowerCase())) && making.indexOf(t.name) < 0) making.push(t.name);
+  const op = d.operations || {};
+  const open = lifts.filter((l) => /open|scheduled/.test(l.status)).length;
+  return {
+    id, name: cfg.name, source: cfg.page, kind: 'boyne',
+    updated, updatedKey: d.updated ? localKey(d.updated) : null, updatedAt: d.updated || null, report, paragraphs,
+    resortStatus: op.resortStatus ? String(op.resortStatus).toLowerCase() : null,
+    openLifts: rw.numLiftsTotal != null ? `${rw.numLiftsOpen || 0}/${rw.numLiftsTotal}` : `${open}/${lifts.length}`,
+    openTrails: rw.numTrailsTotal != null ? `${rw.numTrailsOpen || 0}/${rw.numTrailsTotal}` : null,
+    nightTrails: null, acresOpen: rw.areaOpen ? rw.areaOpen.acres : null, acresTotal: rw.totalTrailArea ? rw.totalTrailArea.acres : null,
+    groomed: rw.numTrailsGroomed, reopen: findReopen(report, updated),
+    lifts, rides: [], trails,
+    snowmaking: { trails: making, areas: [], said: snowSentences },
+    snow: { overnight: inches(loc.snowOverNight), h24: inches(loc.snow24Hours), h48: inches(loc.snow48Hours), h72: inches(loc.snow72Hours),
+      d7: inches(loc.snow7Days), season: inches(loc.snowSeasonTotal), base: inches(loc.base), baseMin: inches(loc.baseMin), baseMax: inches(loc.baseMax),
+      surface: [loc.primarySurface, loc.secondarySurface].filter((x, i, a) => x && a.indexOf(x) === i).join(', ') || null },
+    hours: { today: d.updated && op.openTime ? { date: localKey(d.updated), open: op.openTime, close: op.closeTime, nightOpen: op.nightOpenTime, nightClose: op.nightCloseTime } : null, dated: [], weekly: [] },
+    events: [], cams: null,
+  };
+}
+
 // ---------- history: one snapshot a day ----------
 
 function updateHistory(rep) {
-  const file = path.join(OUT, 'cranmore-history.json');
-  let h = { about: 'One snapshot a day of Cranmore\'s snow report, saved by tools/ski-report.js.', days: {} };
+  const file = path.join(OUT, `${rep.id}-history.json`);
+  let h = { about: `One snapshot a day of ${rep.name}'s snow report, saved by tools/ski-report.js.`, days: {} };
   try { h = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* first run */ }
   const key = rep.updatedKey || new Date().toISOString().slice(0, 10);
+  const running = (s) => /open|scheduled|hold/.test(s);
   h.days[key] = {
     lifts: rep.openLifts, trails: rep.openTrails,
-    open: rep.trails.filter((t) => t.status !== 'closed').map((t) => t.name),
-    liftsOpen: rep.lifts.filter((l) => l.status !== 'closed').map((l) => l.name),
+    open: rep.trails.filter((t) => running(t.status)).map((t) => t.name),
+    liftsOpen: rep.lifts.filter((l) => running(l.status)).map((l) => l.name),
     snowmaking: rep.snowmaking.trails, reopen: rep.reopen ? rep.reopen.key : null,
   };
+  if (rep.snow) h.days[key].snow = { base: rep.snow.base, season: rep.snow.season, h24: rep.snow.h24 };
   const sorted = {};
   for (const k of Object.keys(h.days).sort()) sorted[k] = h.days[k];
   h.days = sorted;
@@ -190,7 +255,20 @@ function updateHistory(rep) {
   return h;
 }
 
-(async () => {
+function save(out) {
+  fs.mkdirSync(OUT, { recursive: true });
+  const file = path.join(OUT, `${out.id}.json`);
+  out.fetchedAt = new Date().toISOString();
+  // keep the file unchanged when nothing but the fetch time moved, so the workflow commits only real changes
+  try {
+    const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (JSON.stringify(Object.assign({}, old, { fetchedAt: 0 })) === JSON.stringify(Object.assign({}, out, { fetchedAt: 0 }))) out.fetchedAt = old.fetchedAt;
+  } catch (e) { /* first run */ }
+  fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
+  return updateHistory(out);
+}
+
+async function cranmore() {
   const rep = parseReport(await get('snow-report.html', `${SITE}/snow-report`));
   let events = [];
   for (let p = 1; p <= EVENT_PAGES; p++) {
@@ -204,17 +282,23 @@ function updateHistory(rep) {
   try { hours = parseHours(await get('hours.html', `${SITE}/hours`), seasonYear); } catch (e) { console.error('hours:', e.message); }
   let cams = null;
   try { cams = parseCams(await get('cams.html', `${SITE}/cams`)); } catch (e) { console.error('cams:', e.message); }
-
   if (!rep.trails.length) throw new Error('read no trails: the page layout may have changed');
-  const out = Object.assign({ fetchedAt: new Date().toISOString(), source: `${SITE}/snow-report` }, rep, { events, cams, hours });
-  const file = path.join(OUT, 'cranmore.json');
-  // keep the file unchanged when nothing but the fetch time moved, so the workflow commits only real changes
-  try {
-    const old = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (JSON.stringify(Object.assign({}, old, { fetchedAt: 0 })) === JSON.stringify(Object.assign({}, out, { fetchedAt: 0 }))) out.fetchedAt = old.fetchedAt;
-  } catch (e) { /* first run */ }
-  fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
-  const h = updateHistory(rep);
-  console.log(`Cranmore ${rep.updated}: lifts ${rep.openLifts}, trails ${rep.openTrails}, ${rep.trails.length} trails read, reopen ${rep.reopen ? rep.reopen.key : '–'}, ` +
-    `snowmaking [${rep.snowmaking.trails.join(', ')}${rep.snowmaking.areas.length ? '; ' + rep.snowmaking.areas.join(', ') : ''}], ${events.length} events, ${hours ? hours.dated.length + ' dated + ' + hours.weekly.length + ' weekly' : 'no'} lift hours, cams ${cams ? cams.youtube : '–'}; history ${Object.keys(h.days).length} day(s)`);
-})().catch((e) => { console.error(e.message); process.exit(1); });
+  return Object.assign({ id: 'cranmore', name: 'Cranmore', source: `${SITE}/snow-report`, kind: 'cranmore' }, rep, { events, cams, hours });
+}
+
+(async () => {
+  const want = process.argv.slice(2).filter((a) => !a.startsWith('--') && a !== from);
+  const jobs = { cranmore, sundayriver: () => boyne('sundayriver'), pleasantmountain: () => boyne('pleasantmountain') };
+  let failed = 0;
+  for (const id of Object.keys(jobs)) {
+    if (want.length && want.indexOf(id) < 0) continue;
+    try {
+      const rep = await jobs[id]();
+      const h = save(rep);
+      console.log(`${rep.name} ${rep.updated}: lifts ${rep.openLifts}, trails ${rep.openTrails}, ${rep.trails.length} trails read, reopen ${rep.reopen ? rep.reopen.key : '–'}, ` +
+        `snowmaking [${rep.snowmaking.trails.slice(0, 6).join(', ')}${rep.snowmaking.trails.length > 6 ? '…' : ''}], ${rep.events.length} events` +
+        `${rep.snow ? `, base ${rep.snow.base}″ season ${rep.snow.season}″` : ''}; history ${Object.keys(h.days).length} day(s)`);
+    } catch (e) { failed++; console.error(`${id}: ${e.message}`); }
+  }
+  if (failed) process.exit(1);
+})();

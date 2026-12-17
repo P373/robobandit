@@ -1,0 +1,506 @@
+{
+ "id": "pleasantmountain",
+ "name": "Pleasant Mountain",
+ "source": "https://www.pleasantmountain.com/mountain-report",
+ "kind": "boyne",
+ "updated": "Dec 17, 2026",
+ "updatedKey": "2026-12-17",
+ "updatedAt": "2026-12-17T15:10:28Z",
+ "report": "Mother Nature was fashionably late to the party this year but delivered an interesting snowfall all over the state of Maine. After a night of mixed precipitation and heavy snow, we received about 2 to 4 inches of across our slopes. Our snowmaking crew had their eyes set on a cold weather window tonight. They are planning on firing up the snowmaking guns around 6pm and running through the night. We know everyone is ready for winter. Trust us, we're right there with you. We can't control the temperatures or tell Mother Nature when it's time to cooperate, but we can make sure we're ready to go every time she gives us an opportunity. We'll keep watching the forecast, firing up the guns when we can, and working toward getting this mountain covered in white. Winter is coming. In the mean time keep thinly snowy thoughts. JOIN THE TEAM We still have a few seasonal positions available for winter. Applications are currently open online. WHAT'S NEW FOR 2026/27? This winter, we're adding room for kids, space to gather, and a smoother ride. Children's snowsports school remodel To keep pace with our growing children's programs, we've remodeled the Alpine Sugar Haus to occupy both floors. A stairwell connects the floors, opening more room, and an additional bathroom. More deck space To meet demand for outdoor seating and dining, we've added a patio above the outdoor Bier Haus in the main Base Area. We're also enlarging the sunny East Lodge deck to make more room for afternoon après. Work will be completed in November. A quieter, more efficient grooming fleet As part of our ongoing investment in the snow surface, we're adding a PistenBully 600E+ to our grooming fleet. This diesel-electric snowcat is more powerful, quieter, and more fuel efficient than other machines in its class.\n\nEvents: Pleasant Mountain Outfitters will be open this Friday and Saturday from 9am - 4pm. Boyne rewards members will get double points from 9am-12pm",
+ "paragraphs": [
+  "Mother Nature was fashionably late to the party this year but delivered an interesting snowfall all over the state of Maine. After a night of mixed precipitation and heavy snow, we received about 2 to 4 inches of across our slopes. Our snowmaking crew had their eyes set on a cold weather window tonight. They are planning on firing up the snowmaking guns around 6pm and running through the night. We know everyone is ready for winter. Trust us, we're right there with you. We can't control the temperatures or tell Mother Nature when it's time to cooperate, but we can make sure we're ready to go every time she gives us an opportunity. We'll keep watching the forecast, firing up the guns when we can, and working toward getting this mountain covered in white. Winter is coming. In the mean time keep thinly snowy thoughts. JOIN THE TEAM We still have a few seasonal positions available for winter. Applications are currently open online. WHAT'S NEW FOR 2026/27? This winter, we're adding room for kids, space to gather, and a smoother ride. Children's snowsports school remodel To keep pace with our growing children's programs, we've remodeled the Alpine Sugar Haus to occupy both floors. A stairwell connects the floors, opening more room, and an additional bathroom. More deck space To meet demand for outdoor seating and dining, we've added a patio above the outdoor Bier Haus in the main Base Area. We're also enlarging the sunny East Lodge deck to make more room for afternoon après. Work will be completed in November. A quieter, more efficient grooming fleet As part of our ongoing investment in the snow surface, we're adding a PistenBully 600E+ to our grooming fleet. This diesel-electric snowcat is more powerful, quieter, and more fuel efficient than other machines in its class.",
+  "Events: Pleasant Mountain Outfitters will be open this Friday and Saturday from 9am - 4pm. Boyne rewards members will get double points from 9am-12pm"
+ ],
+ "resortStatus": "closed",
+ "openLifts": "0/6",
+ "openTrails": "0/44",
+ "nightTrails": null,
+ "acresOpen": 0,
+ "acresTotal": 94,
+ "groomed": 0,
+ "reopen": null,
+ "lifts": [
+  {
+   "name": "Li'l Pine Beginner Carpet",
+   "status": "closed",
+   "hours": null,
+   "group": "Pleasant Mountain"
+  },
+  {
+   "name": "Pine Quad",
+   "status": "closed",
+   "hours": null,
+   "group": "Pleasant Mountain"
+  },
+  {
+   "name": "Rabbit Run",
+   "status": "closed",
+   "hours": null,
+   "group": "Pleasant Mountain"
+  },
+  {
+   "name": "Snow Pine Carpet",
+   "status": "closed",
+   "hours": null,
+   "group": "Pleasant Mountain"
+  },
+  {
+   "name": "Summit Express",
+   "status": "closed",
+   "hours": null,
+   "group": "Pleasant Mountain"
+  },
+  {
+   "name": "Sunnyside Triple",
+   "status": "closed",
+   "hours": null,
+   "group": "Pleasant Mountain"
+  }
+ ],
+ "rides": [],
+ "trails": [
+  {
+   "name": "Rabbit Run",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Easy Turns",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lil' Pine",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "West Slope",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Evergreen",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Happiness Is",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Grommet's Garden",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "green",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Appalachian",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "The Main",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Kancamagus",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Jack Spratt",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Mohawk",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Roosevelt",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Moonshot",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Fat And Happy",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Exit 48",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "East Slope",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Pinnacle East",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Yee Haw",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Roosevelt",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Wizard",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "The Crossover",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sunset Blvd",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Beeline",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "The Horn",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "The Vain",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Riley's Run",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Pine Slope",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Sherwood Forest",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Slide Chute",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "blue",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "The Gut",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "The Headwall",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cooley's",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Peter's Plunge",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Parmalee's",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Kanc",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Haggett's",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Lower Haggett's",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Tycoon",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Upper Appalachian",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "black",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "East Glades",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Cody's Caper",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Dungeon's Glade",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Poacher's Paradise",
+   "status": "closed",
+   "group": "Pleasant Mountain",
+   "difficulty": "doubleblack",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Main Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  },
+  {
+   "name": "Terrain Park",
+   "status": "closed",
+   "group": "Terrain Parks",
+   "difficulty": "park",
+   "night": false,
+   "conditions": null,
+   "snowmaking": false
+  }
+ ],
+ "snowmaking": {
+  "trails": [],
+  "areas": [],
+  "said": [
+   "Our snowmaking crew had their eyes set on a cold weather window tonight.",
+   "They are planning on firing up the snowmaking guns around 6pm and running through the night.",
+   "We'll keep watching the forecast, firing up the guns when we can, and working toward getting this mountain covered in white."
+  ]
+ },
+ "snow": {
+  "overnight": 3,
+  "h24": 3,
+  "h48": 3,
+  "h72": 3,
+  "d7": 3,
+  "season": 3,
+  "base": 3,
+  "baseMin": 3,
+  "baseMax": 3,
+  "surface": null
+ },
+ "hours": {
+  "today": null,
+  "dated": [],
+  "weekly": []
+ },
+ "events": [],
+ "cams": null,
+ "fetchedAt": "2026-12-17T18:43:50.828Z"
+}

@@ -5,22 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow"><!-- unlisted: not linked from RoboBandit, kept out of search -->
   <title>Ski Cranmore? · North Conway, NH</title>
-  <meta name="description" content="Should we go skiing at Cranmore this week? The 10-day mountain forecast, snow, and the drive from North Falmouth, MA.">
+  <meta name="description" content="Should we go skiing this week? The 10-day mountain forecast, the mountain's own report, and the drive, for Cranmore, Attitash, Wildcat, Sunday River and Pleasant Mountain.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://robobandit.com/ski/">
+  <meta property="og:title" content="Should we go skiing?">
+  <meta property="og:description" content="Go, maybe or skip: the next 10 days at Cranmore, Attitash, Wildcat, Sunday River and Pleasant Mountain, with the drive.">
+  <meta property="og:image" content="https://robobandit.com/ski/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A skier carving down a snowy mountain, with the words: Should we go skiing?">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#102a43">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261217">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ski?">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css?v=20261217c">
 </head>
 <body>
   <main class="wrap">
-    <section class="answer" id="answer" aria-live="polite">
-      <p class="eyebrow">Should we go skiing at Cranmore?</p>
-      <h1 class="loading">Checking the forecast…</h1>
-    </section>
+    <div class="answer-wrap">
+      <section class="answer" id="answer" aria-live="polite">
+        <p class="q">Should we go skiing at</p>
+        <h1 class="loading">Checking the forecast…</h1>
+      </section>
+      <div class="sheet" id="sheet" hidden></div>
+    </div>
 
     <div class="alerts" id="alerts" role="alert" hidden></div>
 
     <section aria-label="The next 10 days">
-      <div class="section-head"><h2>The next 10 days</h2><p class="muted">Tap a day for the hours on the mountain and the drive.</p></div>
+      <div class="section-head"><h2>The next 10 days</h2><p class="muted">Tap a day for the hours on the mountain.</p></div>
       <div class="days" id="days" role="group" aria-label="Pick a day"></div>
     </section>
 
@@ -35,19 +54,15 @@
     <section class="card" aria-label="Webcams">
       <h2>Look for yourself</h2>
       <div class="cam-live" id="cam-live" hidden></div>
-      <div class="links">
-        <a class="link-card" href="https://mountwashington.org/weather-cams/cranmore-mountain-mesiter-cam/" target="_blank" rel="noopener"><b>Cranmore summit cam</b><span>Live from the Meister Hut at the top, run by the Mount Washington Observatory, with a daily timelapse.</span></a>
-        <a class="link-card" href="https://cranmore.com/cams" target="_blank" rel="noopener"><b>All of Cranmore's cams</b><span>The base area and slopes, on cranmore.com.</span></a>
-        <a class="link-card" href="https://mountwashington.org/webcams/" target="_blank" rel="noopener"><b>Mount Washington Valley cams</b><span>The summit of Mt Washington and the valley, for the bigger picture.</span></a>
-        <a class="link-card" href="https://www.newengland511.org/" target="_blank" rel="noopener"><b>Road cams &amp; conditions</b><span>New England 511: state traffic cameras, plowing and incidents in NH and MA.</span></a>
-      </div>
+      <div class="links" id="cam-links"></div>
     </section>
 
     <footer class="foot">
       <p id="status" class="muted"></p>
-      <p class="muted">Forecasts: <a href="https://www.weather.gov/gyx/">National Weather Service, Gray, ME</a> (days 1–7, alerts, Fryeburg observations, forecasters' discussion) and NOAA's GFS model via <a href="https://open-meteo.com/">Open-Meteo</a> (days 8–10, the season's snow, sunrise and sunset). Trails, lifts, snowmaking, hours and events are <a href="https://cranmore.com/snow-report">Cranmore's own report</a>, saved here every couple of hours. Drive times are typical, not live traffic.</p>
+      <p class="muted">Forecasts: <a href="https://www.weather.gov/gyx/">National Weather Service, Gray, ME</a> (days 1–7 at each summit and base and along the drive, alerts, airport observations, the forecasters' discussion) and NOAA's GFS model via <a href="https://open-meteo.com/">Open-Meteo</a> (days 8–10, the season's snow, sunrise and sunset). Trails, lifts, snowmaking, hours and events are each mountain's own report, saved here every couple of hours where the mountain allows it. Drive times are typical, not live traffic. Town search by <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
     </footer>
   </main>
-  <script src="app.js?v=20261217"></script>
+  <script src="resorts.js?v=20261217c"></script>
+  <script src="app.js?v=20261217c"></script>
 </body>
 </html>

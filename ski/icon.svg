@@ -1,1 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#102a43"/><path d="M8 50 26 22l8 11 6-8 16 25Z" fill="#e1e8f0"/><path d="M26 22l-5 8 5-2 3 3 3-2Z" fill="#fff"/><circle cx="47" cy="16" r="5" fill="#f7c948"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1f33"/><stop offset="1" stop-color="#334e68"/></linearGradient><clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="url(#s)"/>
+    <circle cx="49" cy="14" r="6" fill="#f7c948"/>
+    <path d="M-4 64 L18 30 Q30 14 44 18 Q56 22 68 34 V64 Z" fill="#ffffff"/>
+    <path d="M44 18 Q56 22 68 34 V64 H58 Q56 40 44 18 Z" fill="#bcccdc" opacity=".7"/>
+    <g fill="#ffffff"><circle cx="45" cy="38" r="2.2"/><circle cx="49" cy="35" r="1.6"/><circle cx="47" cy="41" r="1.4"/></g>
+    <g transform="translate(36 40) rotate(-22) scale(.19)"><g class="skier">
+  <!-- skis -->
+  <path d="M-92 62 Q-100 62 -102 54 M-92 62 L62 62" stroke="#f7c948" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M-78 52 Q-86 52 -88 44 M-78 52 L74 52" stroke="#f0b429" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <!-- poles -->
+  <path d="M-60 -16 L18 60" stroke="#cbd2d9" stroke-width="4" stroke-linecap="round"/>
+  <path d="M-44 -8 L40 50" stroke="#cbd2d9" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="16" cy="58" r="5" fill="none" stroke="#cbd2d9" stroke-width="3"/>
+  <!-- back leg -->
+  <path d="M6 -4 L-14 18 L10 48" stroke="#1f2933" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- front leg -->
+  <path d="M0 -6 L-32 24 L-6 56" stroke="#323f4b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- boots -->
+  <rect x="-16" y="48" width="22" height="12" rx="4" fill="#1f2933"/>
+  <rect x="2" y="40" width="20" height="11" rx="4" fill="#1f2933"/>
+  <!-- jacket -->
+  <path d="M10 -2 L-6 -8 L-34 -50 Q-22 -64 -8 -56 L18 -14 Z" fill="#e12d39"/>
+  <path d="M-34 -50 Q-22 -64 -8 -56 L-2 -46 L-26 -38 Z" fill="#cf1124"/>
+  <!-- arms -->
+  <path d="M-16 -46 L-40 -28 L-60 -16" stroke="#e12d39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M-8 -38 L-28 -18 L-44 -8" stroke="#cf1124" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="-60" cy="-16" r="6" fill="#1f2933"/>
+  <circle cx="-44" cy="-8" r="5.5" fill="#1f2933"/>
+  <!-- head: helmet and goggles -->
+  <circle cx="-38" cy="-66" r="15" fill="#f5f7fa"/>
+  <path d="M-53 -66 A15 15 0 0 1 -23 -68 L-24 -64 L-53 -62 Z" fill="#2680c2"/>
+  <rect x="-58" y="-66" width="18" height="9" rx="4" fill="#102a43"/>
+  <rect x="-55" y="-64.5" width="10" height="4" rx="2" fill="#f7c948" opacity=".9"/>
+</g></g>
+  </g>
+</svg>

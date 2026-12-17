@@ -21,7 +21,7 @@ jobs:
       - run: node tools/ski-report.js
       - name: Commit if Cranmore changed anything
         run: |
-          git add ski/cranmore.json ski/cranmore-history.json
+          git add ski/reports
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git config user.name "ski-report bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

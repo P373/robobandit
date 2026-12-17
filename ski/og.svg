@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1f33"/><stop offset=".65" stop-color="#243b53"/><stop offset="1" stop-color="#486581"/></linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e2ec"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb3c8"/><stop offset="1" stop-color="#bcccdc"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f7c948" stop-opacity=".35"/><stop offset="1" stop-color="#f7c948" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <circle cx="1040" cy="120" r="140" fill="url(#glow)"/>
+  <circle cx="1040" cy="120" r="44" fill="#f7c948"/>
+  <g transform="translate(120 0)">
+  <!-- far range -->
+  <path d="M560 400 L700 250 L760 300 L860 190 L960 290 L1020 240 L1200 380 V630 H560 Z" fill="#334e68" opacity=".9"/>
+  <path d="M860 190 L900 233 L880 232 L866 250 L850 228 L835 222 Z M700 250 L725 277 L708 275 L696 288 L684 268 Z" fill="#d9e2ec" opacity=".9"/>
+  <!-- the big slope -->
+  <path d="M470 630 L640 420 Q760 250 900 230 Q1010 222 1200 330 L1200 630 Z" fill="url(#snow)"/>
+  <path d="M900 230 Q1010 222 1200 330 V630 H1050 Q1000 420 900 230 Z" fill="url(#shade)" opacity=".55"/>
+  <!-- trees -->
+  <g fill="#102a43">
+    <path d="M650 585 l22 -60 l22 60 Z"/><path d="M682 600 l18 -48 l18 48 Z"/><path d="M1120 520 l20 -54 l20 54 Z"/><path d="M1150 540 l16 -44 l16 44 Z"/>
+  </g>
+  <!-- tracks -->
+  <path d="M930 300 Q880 360 930 420 Q980 480 910 560" stroke="#bcccdc" stroke-width="4" fill="none" opacity=".8"/>
+  <path d="M942 300 Q892 360 942 420 Q992 480 922 560" stroke="#bcccdc" stroke-width="4" fill="none" opacity=".8"/>
+  <!-- snow spray -->
+  <g fill="#ffffff">
+    <circle cx="1000" cy="362" r="9"/><circle cx="1022" cy="344" r="7"/><circle cx="1040" cy="330" r="5"/><circle cx="1010" cy="336" r="4"/>
+    <circle cx="1048" cy="350" r="4"/><circle cx="1060" cy="322" r="3"/><circle cx="1030" cy="372" r="6"/><circle cx="1058" cy="368" r="3.5"/>
+    <circle cx="990" cy="342" r="3"/><circle cx="1075" cy="340" r="2.5"/>
+  </g>
+  <g transform="translate(905 335) rotate(-20) scale(1.25)"><g class="skier">
+  <!-- skis -->
+  <path d="M-92 62 Q-100 62 -102 54 M-92 62 L62 62" stroke="#f7c948" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M-78 52 Q-86 52 -88 44 M-78 52 L74 52" stroke="#f0b429" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <!-- poles -->
+  <path d="M-60 -16 L18 60" stroke="#cbd2d9" stroke-width="4" stroke-linecap="round"/>
+  <path d="M-44 -8 L40 50" stroke="#cbd2d9" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="16" cy="58" r="5" fill="none" stroke="#cbd2d9" stroke-width="3"/>
+  <!-- back leg -->
+  <path d="M6 -4 L-14 18 L10 48" stroke="#1f2933" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- front leg -->
+  <path d="M0 -6 L-32 24 L-6 56" stroke="#323f4b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- boots -->
+  <rect x="-16" y="48" width="22" height="12" rx="4" fill="#1f2933"/>
+  <rect x="2" y="40" width="20" height="11" rx="4" fill="#1f2933"/>
+  <!-- jacket -->
+  <path d="M10 -2 L-6 -8 L-34 -50 Q-22 -64 -8 -56 L18 -14 Z" fill="#e12d39"/>
+  <path d="M-34 -50 Q-22 -64 -8 -56 L-2 -46 L-26 -38 Z" fill="#cf1124"/>
+  <!-- arms -->
+  <path d="M-16 -46 L-40 -28 L-60 -16" stroke="#e12d39" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M-8 -38 L-28 -18 L-44 -8" stroke="#cf1124" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="-60" cy="-16" r="6" fill="#1f2933"/>
+  <circle cx="-44" cy="-8" r="5.5" fill="#1f2933"/>
+  <!-- head: helmet and goggles -->
+  <circle cx="-38" cy="-66" r="15" fill="#f5f7fa"/>
+  <path d="M-53 -66 A15 15 0 0 1 -23 -68 L-24 -64 L-53 -62 Z" fill="#2680c2"/>
+  <rect x="-58" y="-66" width="18" height="9" rx="4" fill="#102a43"/>
+  <rect x="-55" y="-64.5" width="10" height="4" rx="2" fill="#f7c948" opacity=".9"/>
+</g></g>
+  </g>
+  <!-- text -->
+  <g font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <text x="72" y="118" fill="#9fb3c8" font-size="24" font-weight="700" letter-spacing="3">ROBOBANDIT.COM/SKI</text>
+    <text x="68" y="222" fill="#ffffff" font-size="88" font-weight="800" letter-spacing="-2">Should we go</text>
+    <text x="68" y="318" fill="#ffffff" font-size="88" font-weight="800" letter-spacing="-2">skiing<tspan fill="#f7c948">?</tspan></text>
+    <g font-size="30" font-weight="800">
+      <rect x="72" y="362" width="104" height="54" rx="27" fill="#e3f9e5"/><text x="124" y="399" text-anchor="middle" fill="#0e5814">Go</text>
+      <rect x="190" y="362" width="148" height="54" rx="27" fill="#fffbea"/><text x="264" y="399" text-anchor="middle" fill="#8d2b0b">Maybe</text>
+      <rect x="352" y="362" width="116" height="54" rx="27" fill="#ffe3e3"/><text x="410" y="399" text-anchor="middle" fill="#8a041a">Skip</text>
+    </g>
+    <text x="72" y="482" fill="#d9e2ec" font-size="28" font-weight="500">The next 10 days, the snow and the drive.</text>
+    <text x="72" y="560" fill="#9fb3c8" font-size="22" font-weight="600">Cranmore · Attitash · Wildcat · Sunday River · Pleasant Mtn</text>
+  </g>
+</svg>
