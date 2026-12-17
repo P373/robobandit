@@ -10,6 +10,18 @@
     "South Slope"
    ],
    "reopen": "2026-12-23"
+  },
+  "2026-12-17": {
+   "lifts": "0/7",
+   "trails": "0/62",
+   "open": [],
+   "liftsOpen": [],
+   "snowmaking": [
+    "South Slope",
+    "Artist Falls",
+    "Schneider"
+   ],
+   "reopen": "2026-12-23"
   }
  }
 }

@@ -3,24 +3,23 @@
  "name": "Cranmore",
  "source": "https://cranmore.com/snow-report",
  "kind": "cranmore",
- "updated": "Dec 16, 2026",
- "updatedKey": "2026-12-16",
- "report": "Winter Operations Update – December 16\n\nMother Nature hasn't been on our side this week. Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails. As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season.\n\nThe good news is that the next several nights look like promising snowmaking nights. Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.\n\nOur Tubing Park and Mountain Adventure Park will be open as scheduled this weekend:\n\nFriday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.\n\nWe know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes. For up to the minute conditions, visit www.cranmore.com .\n\nSee you soon.",
+ "updated": "Dec 17, 2026",
+ "updatedKey": "2026-12-17",
+ "report": "While it was great to wake up to some new snow and cooler temperatures from Mother Nature, this month has been a challenge with warmer than normal temperatures and rain. In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season.\n\nAt this time, we feel our efforts are best spent rebuilding our snowpack, resurfacing the South Slope, building towards Schneider Pitch and Artist Falls from the summit and solidifying our beginner area for the upcoming vacation week.\n\nThe good news is that the next several nights look promising for snowmaking. Our team is prepared to maximize every available window.\n\nOur Tubing Park and Mountain Adventure Parks will be open as scheduled this weekend:\n\nFriday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.\n\nWe know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes!",
  "paragraphs": [
-  "Winter Operations Update – December 16",
-  "Mother Nature hasn't been on our side this week. Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails. As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season.",
-  "The good news is that the next several nights look like promising snowmaking nights. Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.",
-  "Our Tubing Park and Mountain Adventure Park will be open as scheduled this weekend:",
+  "While it was great to wake up to some new snow and cooler temperatures from Mother Nature, this month has been a challenge with warmer than normal temperatures and rain. In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season.",
+  "At this time, we feel our efforts are best spent rebuilding our snowpack, resurfacing the South Slope, building towards Schneider Pitch and Artist Falls from the summit and solidifying our beginner area for the upcoming vacation week.",
+  "The good news is that the next several nights look promising for snowmaking. Our team is prepared to maximize every available window.",
+  "Our Tubing Park and Mountain Adventure Parks will be open as scheduled this weekend:",
   "Friday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.",
-  "We know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes. For up to the minute conditions, visit www.cranmore.com .",
-  "See you soon."
+  "We know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes!"
  ],
  "openLifts": "0/7",
  "openTrails": "0/62",
  "nightTrails": "0",
  "reopen": {
   "key": "2026-12-23",
-  "said": "As a result, we've made the decision to push back our reopening for skiing and riding to Wednesday, December 23, when we will begin daily operations for the season."
+  "said": "In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season."
  },
  "lifts": [
   {
@@ -614,16 +613,18 @@
  ],
  "snowmaking": {
   "trails": [
-   "South Slope"
+   "South Slope",
+   "Artist Falls",
+   "Schneider"
   ],
   "areas": [
-   "learning area"
+   "beginner area"
   ],
   "said": [
-   "Between unseasonably warm temperatures and steady rain since Monday, we feel we need to go back to building snow on our core opening trails.",
-   "The good news is that the next several nights look like promising snowmaking nights.",
-   "Our team is ready to maximize every available window of snowmaking weather, focusing on resurfacing the South Slope and building our learning area as we prepare for daily operations.",
-   "Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes."
+   "In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season.",
+   "At this time, we feel our efforts are best spent rebuilding our snowpack, resurfacing the South Slope, building towards Schneider Pitch and Artist Falls from the summit and solidifying our beginner area for the upcoming vacation week.",
+   "The good news is that the next several nights look promising for snowmaking.",
+   "Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes!"
   ]
  },
  "events": [
@@ -653,63 +654,69 @@
   },
   {
    "date": "2026-12-26",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2026-12-26",
-   "time": "16:00",
+   "time": "15:00",
    "title": "Après with The Family Van",
    "url": "https://cranmore.com/events/apres-in-koesslers"
   },
   {
    "date": "2026-12-27",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2026-12-27",
-   "time": "16:00",
+   "time": "15:00",
    "title": "Après with Joe Winslow",
    "url": "https://cranmore.com/events/apres-with-joe-winslow"
   },
   {
    "date": "2026-12-28",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2026-12-28",
-   "time": "16:00",
+   "time": "15:00",
    "title": "Après with Arthur James",
    "url": "https://cranmore.com/events/apres-with-arthur-james"
   },
   {
    "date": "2026-12-29",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2026-12-29",
-   "time": "16:00",
+   "time": "15:00",
    "title": "Après with Dan Parkhurst & John O'Neill",
    "url": "https://cranmore.com/events/apres-with-colin-hart"
   },
   {
    "date": "2026-12-30",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2026-12-30",
-   "time": "16:00",
+   "time": "15:00",
    "title": "Après with Steven Flaherty",
    "url": "https://cranmore.com/events/apres-with-steven-flaherty"
+  },
+  {
+   "date": "2026-12-31",
+   "time": "15:00",
+   "title": "Après with Kyle Poirier",
+   "url": "https://cranmore.com/events/apres-with-kyle-poirier"
   },
   {
    "date": "2026-12-31",
@@ -718,20 +725,14 @@
    "url": "https://cranmore.com/events/nye-cranapalooza-glo-party"
   },
   {
-   "date": "2026-12-31",
-   "time": "16:00",
-   "title": "Après with Kyle Poirier",
-   "url": "https://cranmore.com/events/apres-with-kyle-poirier"
-  },
-  {
    "date": "2027-01-01",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2027-01-01",
-   "time": "16:00",
+   "time": "15:00",
    "title": "Après with The Family Van",
    "url": "https://cranmore.com/events/apres-in-koesslers"
   },
@@ -749,7 +750,7 @@
   },
   {
    "date": "2027-01-02",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
@@ -791,7 +792,7 @@
   },
   {
    "date": "2027-01-09",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
@@ -839,13 +840,13 @@
   },
   {
    "date": "2027-01-16",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
   {
    "date": "2027-01-17",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
@@ -875,7 +876,7 @@
   },
   {
    "date": "2027-01-23",
-   "time": "14:30",
+   "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
   },
@@ -1002,5 +1003,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-17T18:43:49.668Z"
+ "fetchedAt": "2026-12-17T22:00:11.255Z"
 }
