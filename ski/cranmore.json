@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-17T03:12:51.150Z",
+ "fetchedAt": "2026-12-17T10:55:37.911Z",
  "source": "https://cranmore.com/snow-report",
  "updated": "Dec 16, 2026",
  "updatedKey": "2026-12-16",
@@ -626,12 +626,6 @@
  },
  "events": [
   {
-   "date": "2026-12-16",
-   "time": "16:00",
-   "title": "Mountain Meister Pre-Season Kick Off",
-   "url": "https://cranmore.com/events/mountain-meister-pre-season-kick-off-2"
-  },
-  {
    "date": "2026-12-18",
    "time": "16:30",
    "title": "Cocoa & Cookies with Santa",
@@ -912,6 +906,12 @@
    "time": "15:00",
    "title": "Junior Meisters Race League",
    "url": "https://cranmore.com/events/jr-meister-race-league"
+  },
+  {
+   "date": "2027-01-30",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
   }
  ],
  "cams": {
