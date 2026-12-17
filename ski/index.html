@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow"><!-- unlisted: not linked from RoboBandit, kept out of search -->
+  <title>Ski Cranmore? · North Conway, NH</title>
+  <meta name="description" content="Should we go skiing at Cranmore this week? The 10-day mountain forecast, snow, and the drive from North Falmouth, MA.">
+  <meta name="theme-color" content="#102a43">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261217">
+</head>
+<body>
+  <main class="wrap">
+    <section class="answer" id="answer" aria-live="polite">
+      <p class="eyebrow">Should we go skiing at Cranmore?</p>
+      <h1 class="loading">Checking the forecast…</h1>
+    </section>
+
+    <div class="alerts" id="alerts" role="alert" hidden></div>
+
+    <section aria-label="The next 10 days">
+      <div class="section-head"><h2>The next 10 days</h2><p class="muted">Tap a day for the hours on the mountain and the drive.</p></div>
+      <div class="days" id="days" role="group" aria-label="Pick a day"></div>
+    </section>
+
+    <section class="card" id="day" aria-live="polite"></section>
+
+    <section class="card" id="snow" aria-label="Snow"></section>
+
+    <section class="card" aria-label="Webcams">
+      <h2>Look for yourself</h2>
+      <div class="links">
+        <a class="link-card" href="https://mountwashington.org/weather-cams/cranmore-mountain-mesiter-cam/" target="_blank" rel="noopener"><b>Cranmore summit cam</b><span>Live from the Meister Hut at the top, run by the Mount Washington Observatory, with a daily timelapse.</span></a>
+        <a class="link-card" href="https://cranmore.com/" target="_blank" rel="noopener"><b>Cranmore's own cams</b><span>The base area and slopes, on cranmore.com.</span></a>
+        <a class="link-card" href="https://mountwashington.org/webcams/" target="_blank" rel="noopener"><b>Mount Washington Valley cams</b><span>The summit of Mt Washington and the valley, for the bigger picture.</span></a>
+        <a class="link-card" href="https://www.newengland511.org/" target="_blank" rel="noopener"><b>Road cams &amp; conditions</b><span>New England 511: state traffic cameras, plowing and incidents in NH and MA.</span></a>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p id="status" class="muted"></p>
+      <p class="muted">Forecasts: <a href="https://www.weather.gov/gyx/">National Weather Service, Gray, ME</a> (days 1–7, alerts, Fryeburg observations, forecasters' discussion) and NOAA's GFS model via <a href="https://open-meteo.com/">Open-Meteo</a> (days 8–10 and the past 3 days). Cranmore's trails, lifts and hours come only from <a href="https://cranmore.com/snow-report">Cranmore</a>. Drive times are typical, not live traffic.</p>
+    </footer>
+  </main>
+  <script src="app.js?v=20261217"></script>
+</body>
+</html>
