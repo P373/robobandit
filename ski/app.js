@@ -553,11 +553,23 @@ function pickerHtml(r) {
 }
 
 // the switcher's list: every mountain, its drive, the next 3 days' snow and its best day
+// The list drops down from the mountain's name, wherever the name sits
+function placeSheet() {
+  const box = $('sheet'), pick = $('pick');
+  if (box.hidden || !pick) return;
+  const wrap = box.offsetParent.getBoundingClientRect(), r = pick.getBoundingClientRect();
+  const w = Math.min(560, wrap.width), left = Math.max(0, Math.min(r.left - wrap.left - 8, wrap.width - w));
+  box.style.top = `${r.bottom - wrap.top + 8}px`;
+  box.style.left = `${left}px`;
+  box.style.width = `${w}px`;
+}
+window.addEventListener('resize', placeSheet);
 function renderSheet() {
   const box = $('sheet');
   box.hidden = !state.sheet;
   $('answer').classList.toggle('open', state.sheet);
   if (!state.sheet) return;
+  requestAnimationFrame(placeSheet);
   const now = Math.floor(Date.now() / H);
   box.innerHTML = `<div class="sheet-list" role="listbox" aria-label="Mountains">${RESORTS.map((r) => {
     const s = state.list[r.id] || {};
