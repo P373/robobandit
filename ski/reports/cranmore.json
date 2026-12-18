@@ -54,23 +54,27 @@
  "rides": [
   {
    "name": "Giant Swing",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "5:00pm - 9:00pm"
   },
   {
    "name": "Mountain Coaster",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "5:00pm - 9:00pm"
   },
   {
    "name": "Soaring Eagle",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "5:00pm - 9:00pm"
   },
   {
    "name": "Tubing Park",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "5:00pm - 9:00pm"
   }
  ],
  "trails": [
@@ -1003,5 +1007,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-17T22:00:11.255Z"
+ "fetchedAt": "2026-12-18T20:29:35.337Z"
 }

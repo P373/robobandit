@@ -3,9 +3,9 @@
  "name": "Pleasant Mountain",
  "source": "https://www.pleasantmountain.com/mountain-report",
  "kind": "boyne",
- "updated": "Dec 17, 2026",
- "updatedKey": "2026-12-17",
- "updatedAt": "2026-12-17T15:10:28Z",
+ "updated": "Dec 18, 2026",
+ "updatedKey": "2026-12-18",
+ "updatedAt": "2026-12-18T17:24:01Z",
  "report": "Mother Nature was fashionably late to the party this year but delivered an interesting snowfall all over the state of Maine. After a night of mixed precipitation and heavy snow, we received about 2 to 4 inches of across our slopes. Our snowmaking crew had their eyes set on a cold weather window tonight. They are planning on firing up the snowmaking guns around 6pm and running through the night. We know everyone is ready for winter. Trust us, we're right there with you. We can't control the temperatures or tell Mother Nature when it's time to cooperate, but we can make sure we're ready to go every time she gives us an opportunity. We'll keep watching the forecast, firing up the guns when we can, and working toward getting this mountain covered in white. Winter is coming. In the mean time keep thinly snowy thoughts. JOIN THE TEAM We still have a few seasonal positions available for winter. Applications are currently open online. WHAT'S NEW FOR 2026/27? This winter, we're adding room for kids, space to gather, and a smoother ride. Children's snowsports school remodel To keep pace with our growing children's programs, we've remodeled the Alpine Sugar Haus to occupy both floors. A stairwell connects the floors, opening more room, and an additional bathroom. More deck space To meet demand for outdoor seating and dining, we've added a patio above the outdoor Bier Haus in the main Base Area. We're also enlarging the sunny East Lodge deck to make more room for afternoon après. Work will be completed in November. A quieter, more efficient grooming fleet As part of our ongoing investment in the snow surface, we're adding a PistenBully 600E+ to our grooming fleet. This diesel-electric snowcat is more powerful, quieter, and more fuel efficient than other machines in its class.\n\nEvents: Pleasant Mountain Outfitters will be open this Friday and Saturday from 9am - 4pm. Boyne rewards members will get double points from 9am-12pm",
  "paragraphs": [
   "Mother Nature was fashionably late to the party this year but delivered an interesting snowfall all over the state of Maine. After a night of mixed precipitation and heavy snow, we received about 2 to 4 inches of across our slopes. Our snowmaking crew had their eyes set on a cold weather window tonight. They are planning on firing up the snowmaking guns around 6pm and running through the night. We know everyone is ready for winter. Trust us, we're right there with you. We can't control the temperatures or tell Mother Nature when it's time to cooperate, but we can make sure we're ready to go every time she gives us an opportunity. We'll keep watching the forecast, firing up the guns when we can, and working toward getting this mountain covered in white. Winter is coming. In the mean time keep thinly snowy thoughts. JOIN THE TEAM We still have a few seasonal positions available for winter. Applications are currently open online. WHAT'S NEW FOR 2026/27? This winter, we're adding room for kids, space to gather, and a smoother ride. Children's snowsports school remodel To keep pace with our growing children's programs, we've remodeled the Alpine Sugar Haus to occupy both floors. A stairwell connects the floors, opening more room, and an additional bathroom. More deck space To meet demand for outdoor seating and dining, we've added a patio above the outdoor Bier Haus in the main Base Area. We're also enlarging the sunny East Lodge deck to make more room for afternoon après. Work will be completed in November. A quieter, more efficient grooming fleet As part of our ongoing investment in the snow surface, we're adding a PistenBully 600E+ to our grooming fleet. This diesel-electric snowcat is more powerful, quieter, and more fuel efficient than other machines in its class.",
@@ -66,7 +66,7 @@
    "difficulty": "green",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Easy Turns",
@@ -84,7 +84,7 @@
    "difficulty": "green",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "West Slope",
@@ -138,7 +138,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Lower Kancamagus",
@@ -156,7 +156,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Mohawk",
@@ -210,7 +210,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Pinnacle East",
@@ -255,7 +255,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Sunset Blvd",
@@ -264,7 +264,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Beeline",
@@ -282,7 +282,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "The Vain",
@@ -309,7 +309,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Sherwood Forest",
@@ -372,7 +372,7 @@
    "difficulty": "black",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Upper Kanc",
@@ -475,7 +475,18 @@
   }
  ],
  "snowmaking": {
-  "trails": [],
+  "trails": [
+   "Rabbit Run",
+   "Lil' Pine",
+   "The Main",
+   "Jack Spratt",
+   "East Slope",
+   "The Crossover",
+   "Sunset Blvd",
+   "The Horn",
+   "Pine Slope",
+   "Parmalee's"
+  ],
   "areas": [],
   "said": [
    "Our snowmaking crew had their eyes set on a cold weather window tonight.",
@@ -484,8 +495,8 @@
   ]
  },
  "snow": {
-  "overnight": 3,
-  "h24": 3,
+  "overnight": 0,
+  "h24": 0,
   "h48": 3,
   "h72": 3,
   "d7": 3,
@@ -502,5 +513,5 @@
  },
  "events": [],
  "cams": null,
- "fetchedAt": "2026-12-17T18:43:50.828Z"
+ "fetchedAt": "2026-12-18T20:29:36.215Z"
 }
