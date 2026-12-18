@@ -304,10 +304,14 @@ function liftHours(r, rep, key) {
   return { open: hhmm(r.hours.open), close: hhmm(r.hours.close), sure: false };
 }
 // closed for skiing on this day?
+// Hasn't opened for the season and hasn't said when: closed, no lifts or trails, nothing scheduled
+const preseason = (rep) => !!rep && !rep.reopen && rep.resortStatus === 'closed' && /^0\//.test(rep.openLifts || '') && /^0\//.test(rep.openTrails || '')
+  && !(rep.lifts || []).some((l) => /open|scheduled|hold/.test(l.status));
 function closedOn(rep, key) {
   if (!rep) return null;
   const t = today();
   const none = /^0\//.test(rep.openLifts || '');
+  if (preseason(rep)) return { until: null, why: 'Not open for the season yet', season: true };
   if (rep.reopen && key < rep.reopen.key && rep.reopen.key > t && (none || rep.resortStatus === 'closed')) return { until: rep.reopen.key };
   if (key === t && rep.updatedKey === t) {
     if (rep.resortStatus === 'closed') return { until: null, why: 'Closed today' };
@@ -512,13 +516,19 @@ function renderAnswer() {
   const rep = D().report;
   const reopen = rep && rep.reopen && days.some((d) => d.closed && d.closed.until) ? rep.reopen : null;
   const closedNote = reopen ? `<p class="closed-note"><b>${esc(r.name)} is closed until ${esc(dayName(reopen.key, 9).wk)}, ${esc(dayName(reopen.key, 9).date)}.</b> ${esc(reopen.said)}</p>`
-    : days[0] && days[0].closed && days[0].closed.why ? `<p class="closed-note"><b>${esc(r.name)}: ${esc(days[0].closed.why.toLowerCase())}.</b> See its report below.</p>` : '';
+    : days[0] && days[0].closed && days[0].closed.why && !days[0].closed.season ? `<p class="closed-note"><b>${esc(r.name)}: ${esc(days[0].closed.why.toLowerCase())}.</b> See its report below.</p>` : '';
   const best = bestOf(days);
+  const blind = !r.report;   // a mountain whose lift status we can't read
+  const check = r.links.terrain || r.links.report;
+  const stale = rep && rep.updatedKey && rep.updatedKey < today() ? `<p class="also">${esc(r.name)}'s own report was last updated ${esc(dayName(rep.updatedKey, 9).wk)}, ${esc(dayName(rep.updatedKey, 9).date)}.</p>` : '';
+  const seasonNote = days[0] && days[0].closed && days[0].closed.season ? `<p class="closed-note"><b>${esc(r.name)} hasn't opened for the season yet</b> and hasn't said when it will.</p>` : '';
   let head, cls, sub = '', why = [];
-  if (!best) { head = 'Not in the next ten days.'; cls = 'skip'; }
+  if (!best && days.length && days.every((d) => d.closed && d.closed.season)) { head = 'Not open yet.'; cls = 'skip'; }
+  else if (!best) { head = 'Not in the next ten days.'; cls = 'skip'; }
   else {
     const when = best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : best.i < 7 ? best.name.wk : `${best.name.wk}, ${best.name.date}`;
-    if (best.level === 0) { head = best.i <= 1 ? `Yes, go ${when}.` : `Go ${when}.`; cls = 'go'; }
+    if (blind && best.level < 2) { head = `${best.level === 0 ? 'Good' : 'Fair'} weather ${when}.`; cls = best.level === 0 ? 'go' : 'maybe'; }
+    else if (best.level === 0) { head = best.i <= 1 ? `Yes, go ${when}.` : `Go ${when}.`; cls = 'go'; }
     else if (best.level === 1) { head = `Maybe ${when}.`; cls = 'maybe'; }
     else { head = 'Not in the next ten days.'; cls = 'skip'; }
     if (best.level < 2) {
@@ -537,7 +547,10 @@ function renderAnswer() {
     ${why.length ? `<ul class="why">${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<p class="also">Also good: ${esc(others.join(', '))}</p>` : ''}
     ${today0 && today0.late && !today0.closed ? `<p class="also">Too late to drive up today: it's about ${dur(state.trip.route.total)}.</p>` : ''}
-    ${closedNote}
+    ${closedNote}${seasonNote}
+    ${blind ? `<p class="closed-note warn"><b>We can't see whether ${esc(r.name)} is open.</b> Its owner, Vail, doesn't let other sites read its lift status, so this is the weather only. Closures and power cuts won't show here.</p>` : ''}
+    ${stale}
+    <p class="check"><a href="${esc(check)}" target="_blank" rel="noopener">Check ${esc(r.name)}'s own site before you head out ↗</a></p>
     <div class="answer-actions">
       ${best ? `<button type="button" class="btn btn-primary" data-pick="${best.key}" data-trip="1">Plan ${best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : esc(best.name.wk)}</button>` : ''}
       <a class="btn btn-ghost" href="#mountain">${r.report ? 'Trails &amp; snowmaking' : 'Trails &amp; lifts'}</a>
@@ -577,11 +590,11 @@ function renderSheet() {
     let snow = null;
     if (s.at) { snow = 0; for (let h = now; h < now + 72; h++) { const x = s.at(h); if (x) snow += x.snow; } }
     const b = s.best;
-    const pill = s.closedAll ? `<span class="pill late">Closed${s.reopen ? ' till ' + esc(dayName(s.reopen, 9).short) : ''}</span>`
-      : b ? `<span class="pill ${LEVEL[b.level].cls}">${LEVEL[b.level].word} ${esc(b.i === 0 ? 'today' : b.i === 1 ? 'tmrw' : b.name.short)}</span>` : s.at ? '<span class="pill late">–</span>' : '<span class="pill late">…</span>';
+    const pill = s.preseason ? '<span class="pill late">Not open yet</span>' : s.closedAll ? `<span class="pill late">Closed${s.reopen ? ' till ' + esc(dayName(s.reopen, 9).short) : ''}</span>`
+      : b ? `<span class="pill ${LEVEL[b.level].cls}">${LEVEL[b.level].word} ${esc(b.i === 0 ? 'today' : b.i === 1 ? 'tmrw' : b.name.short)}${r.report ? '' : '?'}</span>` : s.at ? '<span class="pill late">–</span>' : '<span class="pill late">…</span>';
     const mine = onPass(r);
     return `<button type="button" class="row ${r.id === state.resort ? 'on' : ''}" role="option" aria-selected="${r.id === state.resort}" data-resort="${r.id}">
-      <span class="row-main"><b>${esc(r.name)}</b><small>${esc(r.town)} · ${dur(route.total)}${route.exact ? '' : ' (est.)'}</small>
+      <span class="row-main"><b>${esc(r.name)}</b><small>${esc(r.town)} · ${dur(route.total)}${route.exact ? '' : ' (est.)'}${r.report ? '' : ' · lift status unknown'}</small>
         <small class="passes">${mine.length ? `<span class="tag pass on">On your ${esc(mine.join(' & '))}</span>` : `<span class="tag pass">${esc(r.passNote)}</span>`}</small></span>
       <span class="snow">${snow != null && snow >= 0.1 ? `${inch(snow)}<small>snow, 3 days</small>` : snow != null ? '<small>no snow, 3 days</small>' : ''}</span>
       ${pill}
@@ -875,7 +888,7 @@ function loadList() {
       const days = [];
       for (let k = 0; k < DAYS; k++) days.push(summarizeDay(r, d, addDays(today(), k), k, null));
       const live = days.filter(Boolean);
-      state.list[r.id] = { at, best: bestOf(live), closedAll: live.length && live.every((x) => x.closed || x.late), reopen: rep && rep.reopen ? rep.reopen.key : null };
+      state.list[r.id] = { at, best: bestOf(live), closedAll: live.length && live.every((x) => x.closed || x.late), preseason: preseason(rep), reopen: rep && rep.reopen ? rep.reopen.key : null };
     });
     if (state.sheet) renderSheet();
   });

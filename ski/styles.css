@@ -180,6 +180,9 @@ section + section, .alerts + section { margin-top: var(--s5); }
 /* ---------- added: closed note, events, trip planner, the mountain ---------- */
 .closed-note { margin-top: var(--s4); background: rgba(255, 255, 255, .10); border-left: 3px solid #ffbdbd; border-radius: 6px; padding: var(--s3) var(--s4); font-size: var(--t-sm); color: var(--p-100); }
 .closed-note b { color: #fff; }
+.closed-note.warn { border-left-color: #f7c948; }
+.answer .check { margin-top: var(--s3); font-size: var(--t-sm); }
+.answer .check a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
 .closed-note.light { background: var(--g-50); color: var(--g-700); border-left-color: var(--g-300); }
 .d-ev { font-size: 11px; font-weight: 600; color: var(--p-600); min-height: 16px; }
 .day.trip { background: var(--p-50); }
