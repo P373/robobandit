@@ -263,13 +263,17 @@ const House = (() => {
     // Or (side "west") the same building, square to the house the same way, slid over to stand on its own west of the
     // house past a breezeway (breezewayFt) and pushed forwardFt north of the house's north wall; its doors are then on
     // its west side (its east side faces the breezeway), onto a parking court reached by a lane past its north end.
+    // Or (at "west") the first one simply slid west, not turned, to the house's west end: still north of the house,
+    // doors still facing east, so house and garage make an L with the parking in its crook; outFt is how far its west
+    // wall stands past the house's (negative: in from it).
     // It's drawn in its own frame, doors on its +x wall and its length along z; the west one is turned end for end.
     const Ga = D.garage, gWest = Ga.side === 'west', gOff = f(Ga.offsetFt || 0);
+    const gDx = !gWest && Ga.at === 'west' ? -L / 2 - f(Ga.outFt || 0) - (L / 2 - f(Ga.widthFt) + gOff) : 0;   // (the slide, in x)
     const gx0 = gWest ? -f(Ga.widthFt) / 2 : L / 2 - f(Ga.widthFt) + gOff, gx1 = gWest ? f(Ga.widthFt) / 2 : L / 2 + gOff;
     const gz0 = gWest ? -f(Ga.depthFt) / 2 : -W / 2 - f(Ga.depthFt), gz1 = gWest ? f(Ga.depthFt) / 2 : -W / 2 + 0.3, gzE = gWest ? gz1 : -W / 2;
     const gxE = -L / 2 - f(Ga.breezewayFt ?? 10), gzN = -W / 2 - f(Ga.forwardFt ?? 10);   // (the west one's east wall and north wall, in the house frame)
     const gOx = gxE - (gx1 - gx0) / 2, gOz = gzN + (gz1 - gz0) / 2;
-    const gH = (a, b) => (gWest ? [gOx - a, gOz - b] : [a, b]);   // garage frame -> house frame
+    const gH = (a, b) => (gWest ? [gOx - a, gOz - b] : [a + gDx, b]);   // garage frame -> house frame
     const gRect = ([a0, b0, a1, b1]) => { const p = gH(a0, b0), q = gH(a1, b1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; };
     const gg = new THREE.Group(), gMain = g; g = gg;
     const gE = f(Ga.eaveFt), gp = Ga.pitch / 12, gw = gx1 - gx0, gR = gE + gw / 2 * gp, gxc = (gx0 + gx1) / 2, wt = 0.2;
@@ -289,7 +293,7 @@ const House = (() => {
       r.position.set(gxc + s2 * (u0 + u1) / 2, gR - (u0 + u1) / 2 * gp + 0.06, (z0 + z1) / 2); r.rotation.z = -s2 * Math.atan(gp); g.add(r);
     };
     for (const s2 of [-1, 1]) {
-      const run = gw / 2 + ov, past = s2 > 0 && !gWest ? Math.max(0, Math.min(run, L / 2 + rk - gxc)) : run;
+      const hxc = gxc + gDx, run = gw / 2 + ov, past = gWest ? run : Math.max(0, Math.min(run, s2 > 0 ? L / 2 + rk - hxc : hxc + L / 2 + rk));
       if (past > 0) slab(s2, 0, past, rz0, rz1);
       if (past < run) slab(s2, past, run, rz0, gz1 + ov * 0.6);
       box(0.04, 0.2, rz1 - rz0, M.frame, gxc + s2 * (gw / 2 + ov), gE - ov * gp - 0.04, (rz0 + Math.min(rz1, gz1 + rk)) / 2);
@@ -326,7 +330,7 @@ const House = (() => {
     box(ix1 - ix0, gE - gFloor, 0.02, M.drywall, (ix0 + ix1) / 2, (gE + gFloor) / 2, iz0 + 0.01);
     box(ix1 - ix0, gE - gFloor, 0.02, M.drywall, (ix0 + ix1) / 2, (gE + gFloor) / 2, iz1 - 0.01);
     // the door into the house (or, for the west one, out its back wall to the breezeway), with a step
-    const mx = ix0 + f(4), bzL = gOz - (-W / 2 + f(Ga.breezeFromNorthFt ?? 1.5) + f(Ga.breezewayWidthFt ?? 10) / 2);
+    const mx = gDx < 0 ? ix1 - f(5) : ix0 + f(4), bzL = gOz - (-W / 2 + f(Ga.breezeFromNorthFt ?? 1.5) + f(Ga.breezewayWidthFt ?? 10) / 2);
     if (!gWest) {
       box(f(3), f(6.8), 0.05, M.wood, mx, f(3.4), iz1 - 0.04);
       box(f(3.3), f(7), 0.03, M.frame, mx, f(3.45), iz1 - 0.02);
@@ -352,7 +356,7 @@ const House = (() => {
     const gDoorRects = [gRect([ix1 - 0.6, doorZ(openI) - dw / 2, gx1 + 0.6, doorZ(openI) + dw / 2])];   // (the open door's bay)
     if (gWest) gDoorRects.push(gRect([gx0 - 0.8, bzL - f(1.8), ix0 + 0.6, bzL + f(1.8)]));         // (and the door to the breezeway)
     g = gMain; g.add(gg);
-    if (gWest) { gg.rotation.y = Math.PI; gg.position.set(gOx, 0, gOz); }
+    if (gWest) { gg.rotation.y = Math.PI; gg.position.set(gOx, 0, gOz); } else gg.position.x = gDx;
 
     // ---- the breezeway (west garage only): a covered way from the garage's side door to a glass door in the house's
     // west wall, open at the sides on slim posts, under a low gable roof between the two buildings' end walls
@@ -388,7 +392,7 @@ const House = (() => {
     if (gWest) {
       const gxW = gxE - (gx1 - gx0), cx0 = gxW - f(D.pad.depthFt), lz1 = gzN - 0.6, lz0 = lz1 - f(D.pad.laneFt ?? 14);
       parts.pads = [[cx0, lz0, -L / 2 + f(D.pad.laneEastFt ?? 8), lz1], [cx0, lz0, gxW, gzN + (gz1 - gz0)]];
-    } else parts.pads = [[gx1, gz0, gx1 + f(D.pad.widthFt), gz0 + f(D.pad.depthFt)]];
+    } else parts.pads = [[gx1 + gDx, gz0, gx1 + gDx + f(D.pad.widthFt), gz0 + f(D.pad.depthFt)]];
     parts.pad = parts.pads[0];
     parts.ridge = R;
     g.userData = parts;

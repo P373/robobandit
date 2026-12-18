@@ -111,14 +111,22 @@ const Site = (() => {
     // ---- the driveway: a smooth curve through the planned points, from the edge of the street to the pad east of the
     // garage, flaring out to a wide opening where it meets the street
     // (with a loop, design.driveway.loop: a ring of laneFt round a planted island islandFt across, in front of the porch;
-    // the drive is cut short where it nears the loop and runs into it, aimed at its center)
+    // the drive is cut short where it nears the loop and runs into it, aimed at its center; centerFt [east, north] of the
+    // house's middle puts it somewhere else than straight out from the porch)
     const LP = D.driveway.loop, loop = LP ? (() => {
       const lane = f2(LP.laneFt ?? 12), Ri = f2(LP.islandFt ?? 40) / 2, Rc = Ri + lane / 2, Ro = Ri + lane, pf = U.porchFront;
-      const c = toWorld(pf[0], pf[1] - Ro), r = { lane, Ri, Rc, Ro, c };
+      const c = LP.centerFt ? toWorld(f2(LP.centerFt[0]), -f2(LP.centerFt[1])) : toWorld(pf[0], pf[1] - Ro), r = { lane, Ri, Rc, Ro, c };
       return r;
     })() : null;
     Site.loop = loop;
     let dpts = S.driveway.slice();
+    // (design.driveway.toPad: the planned line stops where the first plan's pad was; carry it on to this plan's pad,
+    // coming in square to the garage doors)
+    if (D.driveway.toPad) {
+      const [x0, z0, x1, z1] = U.pad, zm = (z0 + z1) / 2, lead = toWorld(x1 + 13, zm), lead2 = toWorld(x1 + 5, zm);
+      while (dpts.length > 2 && Math.hypot(dpts[dpts.length - 1][0] - lead[0], dpts[dpts.length - 1][1] - lead[1]) < 24) dpts.pop();
+      dpts.push(lead, lead2, toWorld((x0 + x1) / 2, zm));
+    }
     if (loop) {
       while (dpts.length > 2 && Math.hypot(dpts[dpts.length - 1][0] - loop.c[0], dpts[dpts.length - 1][1] - loop.c[1]) < loop.Rc + 10) dpts.pop();
       const [lx, lz] = dpts[dpts.length - 1], d = Math.hypot(lx - loop.c[0], lz - loop.c[1]);
@@ -166,7 +174,7 @@ const Site = (() => {
     {
       // where the drive reaches the pad: where it crosses into it, or (if it stops short) its end
       let sIn = path.len; for (let s2 = 0; s2 <= path.len; s2 += 0.25) if (inPad(...at(s2))) { sIn = s2; break; }
-      if (sIn > 4 && !loop) {
+      if (sIn > 4 && !loop && !D.driveway.toPad) {
         // the pad's edge nearest that point, and its two corners, sorted to the drive's left (+) and right (-) sides
         const [pa2, pb2] = toHouse(...at(sIn)), [x0, z0, x1, z1] = padHouse;
         const edges = [[[x1, z0], [x1, z1]], [[x0, z0], [x0, z1]], [[x0, z1], [x1, z1]], [[x0, z0], [x1, z0]]];
@@ -197,6 +205,9 @@ const Site = (() => {
       { box: [hx - 45, hz - 45, hx + 45, hz + 45], reach: 22, slope: 0.4,
         dist: (x, z) => { const [a, b] = toHouse(x, z); return Math.min(...houseBoxes.map(r => rectDist(r, a, b))) - 3; }, target: () => padY },
     ];
+    // (and the drive's own surface once more, so where it runs close past the house the house's level doesn't stand
+    // up through it)
+    if (D.driveway.toPad) graders.push({ ...graders[0], reach: 0 });
     if (loop) graders.push({ box: [loop.c[0] - loop.Ro - 25, loop.c[1] - loop.Ro - 25, loop.c[0] + loop.Ro + 25, loop.c[1] + loop.Ro + 25], reach: 22, slope: 0.4,
       dist: (x, z) => { const d = Math.hypot(x - loop.c[0], z - loop.c[1]); return d < loop.Rc ? -1 : d - loop.Rc - loop.lane / 2 - 0.8; }, target: () => padY });
     Site.graders = graders;
@@ -236,7 +247,20 @@ const Site = (() => {
       if (run2.length > 1) drive.add(ribbon(run2, 0.3, edgeMat, { lift: 0.07 }));
     }
     for (const r of U.pads) {   // (square to the house, so they turn with it)
-      const c = toWorld((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), geo = new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]); geo.rotateX(-Math.PI / 2);
+      const c = toWorld((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+      // its outline, walked round in steps; where a loop's island reaches into it, the edge follows the island's curb
+      // instead (pushed out to it from the island's middle), so the island stays planted
+      const hw = (r[2] - r[0]) / 2, hd = (r[3] - r[1]) / 2, outline = [];
+      const isl = loop && (() => { const [a2, b2] = toHouse(...loop.c); return [a2 - (r[0] + r[2]) / 2, b2 - (r[1] + r[3]) / 2, loop.Ri - 0.15]; })();
+      for (const [x0, z0, x1, z1] of [[-hw, -hd, hw, -hd], [hw, -hd, hw, hd], [hw, hd, -hw, hd], [-hw, hd, -hw, -hd]]) {
+        const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25));
+        for (let i = 0; i < n; i++) {
+          let x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n;
+          if (isl) { const dx = x - isl[0], dz = z - isl[1], d = Math.hypot(dx, dz); if (d < isl[2]) { x = isl[0] + dx / d * isl[2]; z = isl[1] + dz / d * isl[2]; } }
+          outline.push(new THREE.Vector2(x, -z));
+        }
+      }
+      const geo = new THREE.ShapeGeometry(new THREE.Shape(outline)); geo.rotateX(-Math.PI / 2);
       pad = new THREE.Mesh(geo, asphaltMat); pad.position.set(c[0], padY + 0.06, c[1]); pad.rotation.y = rot; pad.receiveShadow = true; drive.add(pad);
     }
     const walkGeo = new THREE.PlaneGeometry(1.5, 3); walkGeo.rotateX(-Math.PI / 2);   // flagstone walk from the pad to the porch

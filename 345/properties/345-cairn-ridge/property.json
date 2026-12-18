@@ -103,18 +103,17 @@
       "points": [[73.5, -13.8], [65.4, -7.1], [55.7, -0.5], [46.0, 6.5], [36.3, 13.7], [26.6, 20.3], [16.9, 24.6], [7.3, 26.8], [-2.4, 28.7], [-10.1, 32.4], [-15.0, 37.2], [-17.9, 41.6], [-19.7, 44.8]]
     },
     "options": {
-      "east": {"label": "A: garage at the east end, attached", "note": "The first concept: a three-car garage attached at the house's east end, doors facing east onto a pad at the end of the drive, the front door under a porch on the east gable.", "changes": {}},
-      "west": {
-        "label": "B: garage west past a breezeway, arrival loop",
-        "note": "The same garage, square to the house the same way, slid over to stand 10 ft west of the house, joined by an open breezeway, and pushed 10 ft north of the house's front wall so the two are offset. Its doors are on its west side, onto a parking court reached by a lane past its north end. The drive ends in a loop round a 40 ft planted island in front of a gabled entry porch in the middle of the north wall, so you arrive at the front door rather than at garage doors.",
+      "loopNorth": {
+        "label": "C1: garage at the west end, 40 ft loop (chosen)",
+        "note": "Option B2's garage (slid 10 ft past the west end, doors east, parking in the L). A ring of drive round a 40 ft planted island just north-east of the parking court: swing round it and pull up at the garage.",
         "changes": {
-          "garage": {"side": "west", "breezewayFt": 10, "breezewayWidthFt": 10, "breezeFromNorthFt": 1.5, "forwardFt": 10, "offsetFt": 0},
-          "porch": {"side": "north", "widthFt": 16, "depthFt": 8, "eaveFt": 9},
-          "pad": {"depthFt": 30, "laneFt": 14, "laneEastFt": 8},
-          "driveway": {"loop": {"laneFt": 12, "islandFt": 40}},
-          "windows": {"N": [[4, 8], [12, 17], [45, 50], [54, 58]], "W": [[5, 8.5, 0, 8.2], [18, 23], [24.5, 28]]}
+          "garage": {"at": "west", "outFt": 10, "offsetFt": 0},
+          "pad": {"widthFt": 24},
+          "driveway": {"loop": {"laneFt": 12, "islandFt": 40, "centerFt": [10, 58]}},
+          "windows": {"N": [[19, 22.5], [29, 32], [40, 43], [52, 56]]}
         }
-      }
+      },
+      "east": {"label": "A: garage at the east end, attached", "note": "The first concept: a three-car garage attached at the house's east end, doors facing east onto a pad at the end of the drive, the front door under a porch on the east gable.", "changes": {}}
     },
     "colors": {
       "shingle": "#8f8a82",

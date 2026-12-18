@@ -58,6 +58,7 @@
     g.putImageData(d, 0, 0); g.filter = 'blur(1.5px)'; g.drawImage(c, 0, 0);   // (a soft edge to the woods)
     return { c, box: [x0, z0, x0 + n, z0 + n] };
   })();
+  const today = Astro.easternToday();   // (up here: the clearing's sun-hours timer can fire while the cars load)
   const clearTrees = () => {
     const on = Site.house.visible && Site.graded;
     Hood.setClearing(on ? (x, z) => Site.clears(x, z) : null); if (typeof sunHoursSoon === 'function') sunHoursSoon();
@@ -146,7 +147,6 @@
   }
 
   // ---- sun: date and time (Eastern), with presets for the solstices and equinox
-  const today = Astro.easternToday();
   $('sDate').value = store.get('date') || today.date;
   $('sTime').value = store.get('time') || 600;
   const presets = { 'Dec 21': '-12-21', 'Mar 20': '-03-20', 'Jun 21': '-06-21', 'Today': null };
