@@ -49,6 +49,52 @@
     "season": 12,
     "h24": 12
    }
+  },
+  "2026-12-18": {
+   "lifts": "4/19",
+   "trails": "27/144",
+   "open": [
+    "Cascades",
+    "Upper Sunday Punch",
+    "Jim's Whim",
+    "T2",
+    "Ecstasy",
+    "Jungle Road",
+    "Lazy River",
+    "Sunday Punch",
+    "Tourist Trap",
+    "Broadway",
+    "Easy Street",
+    "Lower Lazy River",
+    "Sundance",
+    "Outta Here",
+    "Aludra",
+    "Lights Out",
+    "Sirius",
+    "Upper Risky Business",
+    "Lower Downdraft",
+    "Cyclone",
+    "State Fair",
+    "Boots Off",
+    "Boots On",
+    "Kansas",
+    "Lollapalooza",
+    "Roundabout",
+    "Rogue Angel"
+   ],
+   "liftsOpen": [
+    "Locke Mountain Triple #4",
+    "Barker 6 #1",
+    "Lower Sundance Surface Lift #16",
+    "Spruce Peak Triple #8"
+   ],
+   "snowmaking": [],
+   "reopen": null,
+   "snow": {
+    "base": 0,
+    "season": 12,
+    "h24": 0
+   }
   }
  }
 }
