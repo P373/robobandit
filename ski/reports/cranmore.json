@@ -56,25 +56,25 @@
    "name": "Giant Swing",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "5:00pm - 9:00pm"
+   "hours": "12:00pm - 9:00pm"
   },
   {
    "name": "Mountain Coaster",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "5:00pm - 9:00pm"
+   "hours": "10:00am - 9:00pm"
   },
   {
    "name": "Soaring Eagle",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "5:00pm - 9:00pm"
+   "hours": "10:00am - 9:00pm"
   },
   {
    "name": "Tubing Park",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "5:00pm - 9:00pm"
+   "hours": "10:00am - 9:00pm"
   }
  ],
  "trails": [
@@ -633,18 +633,6 @@
  },
  "events": [
   {
-   "date": "2026-12-18",
-   "time": "16:30",
-   "title": "Cocoa & Cookies with Santa",
-   "url": "https://cranmore.com/events/cocoa-cookies-with-santa"
-  },
-  {
-   "date": "2026-12-18",
-   "time": "17:00",
-   "title": "Arctic Lights Tubing®: Holiday Spectacular",
-   "url": "https://cranmore.com/events/arctic-lights-tubing-holiday-spectacular"
-  },
-  {
    "date": "2026-12-19",
    "time": "16:30",
    "title": "Cocoa & Cookies with Santa",
@@ -919,6 +907,18 @@
    "time": null,
    "title": "Passholder Early Lift Load",
    "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-01-30",
+   "time": "13:00",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-01-31",
+   "time": "08:00",
+   "title": "Uphill Series",
+   "url": "https://cranmore.com/events/uphill-series-2"
   }
  ],
  "cams": {
@@ -1007,5 +1007,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-18T20:29:35.337Z"
+ "fetchedAt": "2026-12-19T07:50:17.009Z"
 }
