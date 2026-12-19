@@ -3,23 +3,22 @@
  "name": "Cranmore",
  "source": "https://cranmore.com/snow-report",
  "kind": "cranmore",
- "updated": "Dec 17, 2026",
- "updatedKey": "2026-12-17",
- "report": "While it was great to wake up to some new snow and cooler temperatures from Mother Nature, this month has been a challenge with warmer than normal temperatures and rain. In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season.\n\nAt this time, we feel our efforts are best spent rebuilding our snowpack, resurfacing the South Slope, building towards Schneider Pitch and Artist Falls from the summit and solidifying our beginner area for the upcoming vacation week.\n\nThe good news is that the next several nights look promising for snowmaking. Our team is prepared to maximize every available window.\n\nOur Tubing Park and Mountain Adventure Parks will be open as scheduled this weekend:\n\nFriday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.\n\nWe know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes!",
+ "updated": "Dec 19, 2026",
+ "updatedKey": "2026-12-19",
+ "report": "Our focus continues to be on maximizing every available snowmaking window as we prepare to reopen for skiing and riding on Wednesday, December 23, when we plan to begin daily operations for the season.\n\nDecember has certainly been a challenging month, with unseasonably warm temperatures and rain making it difficult to build and maintain our snowpack. Our mountain operations team remains focused on resurfacing the South Slope, building toward opening Schneider Pitch and Artist Falls from the summit, and solidifying our beginner area for the upcoming vacation week.\n\nWhile we're looking forward to taking advantage of the snowmaking weather over the next several days, we are also closely monitoring another potential warm-up and rain event on Christmas Eve. Between now and then, our team will be maximizing snowmaking efforts at every opportunity. Stay tuned to the snow report for the most up-to-date information on terrain availability and resort operations.\n\nIn the meantime, there's still plenty of fun to be had at Cranmore! Our Tubing Park and Mountain Adventure Park are open this weekend:\n\nWe know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is committed to making the most of every opportunity Mother Nature gives us, and we're looking forward to welcoming everyone back to the slopes!",
  "paragraphs": [
-  "While it was great to wake up to some new snow and cooler temperatures from Mother Nature, this month has been a challenge with warmer than normal temperatures and rain. In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season.",
-  "At this time, we feel our efforts are best spent rebuilding our snowpack, resurfacing the South Slope, building towards Schneider Pitch and Artist Falls from the summit and solidifying our beginner area for the upcoming vacation week.",
-  "The good news is that the next several nights look promising for snowmaking. Our team is prepared to maximize every available window.",
-  "Our Tubing Park and Mountain Adventure Parks will be open as scheduled this weekend:",
-  "Friday evening for our first themed Arctic Lights Tubing® night of the season – the Holiday Spectacular! Enjoy tubing under the lights with festive music, holiday decorations, and seasonal food and drink specials inside Artist Falls Lodge. Advance ticket purchases are encouraged, as space is limited.",
-  "We know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes!"
+  "Our focus continues to be on maximizing every available snowmaking window as we prepare to reopen for skiing and riding on Wednesday, December 23, when we plan to begin daily operations for the season.",
+  "December has certainly been a challenging month, with unseasonably warm temperatures and rain making it difficult to build and maintain our snowpack. Our mountain operations team remains focused on resurfacing the South Slope, building toward opening Schneider Pitch and Artist Falls from the summit, and solidifying our beginner area for the upcoming vacation week.",
+  "While we're looking forward to taking advantage of the snowmaking weather over the next several days, we are also closely monitoring another potential warm-up and rain event on Christmas Eve. Between now and then, our team will be maximizing snowmaking efforts at every opportunity. Stay tuned to the snow report for the most up-to-date information on terrain availability and resort operations.",
+  "In the meantime, there's still plenty of fun to be had at Cranmore! Our Tubing Park and Mountain Adventure Park are open this weekend:",
+  "We know this isn't the start to the winter season any of us had hoped for, and we sincerely appreciate everyone's continued patience and understanding. Our mountain operations team is committed to making the most of every opportunity Mother Nature gives us, and we're looking forward to welcoming everyone back to the slopes!"
  ],
  "openLifts": "0/7",
  "openTrails": "0/62",
  "nightTrails": "0",
  "reopen": {
   "key": "2026-12-23",
-  "said": "In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season."
+  "said": "Our focus continues to be on maximizing every available snowmaking window as we prepare to reopen for skiing and riding on Wednesday, December 23, when we plan to begin daily operations for the season."
  },
  "lifts": [
   {
@@ -625,10 +624,10 @@
    "beginner area"
   ],
   "said": [
-   "In an effort to preserve our snow pack and capitalize on snowmaking weather, we have decided to push back our opening for skiing and riding to Wednesday, December 23, when we will begin daily operation for the season.",
-   "At this time, we feel our efforts are best spent rebuilding our snowpack, resurfacing the South Slope, building towards Schneider Pitch and Artist Falls from the summit and solidifying our beginner area for the upcoming vacation week.",
-   "The good news is that the next several nights look promising for snowmaking.",
-   "Our mountain operations team is eager to get back to making snow, and we're looking forward to welcoming everyone back to the slopes!"
+   "Our focus continues to be on maximizing every available snowmaking window as we prepare to reopen for skiing and riding on Wednesday, December 23, when we plan to begin daily operations for the season.",
+   "Our mountain operations team remains focused on resurfacing the South Slope, building toward opening Schneider Pitch and Artist Falls from the summit, and solidifying our beginner area for the upcoming vacation week.",
+   "While we're looking forward to taking advantage of the snowmaking weather over the next several days, we are also closely monitoring another potential warm-up and rain event on Christmas Eve.",
+   "Between now and then, our team will be maximizing snowmaking efforts at every opportunity."
   ]
  },
  "events": [
@@ -1007,5 +1006,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-19T07:50:17.009Z"
+ "fetchedAt": "2026-12-19T14:05:41.932Z"
 }
