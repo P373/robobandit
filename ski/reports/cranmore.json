@@ -933,7 +933,7 @@
     "to": "2026-12-25",
     "open": "09:00",
     "close": "16:00",
-    "label": "Friday, Dec. 23 - Christmas Day"
+    "label": "Wednesday, Dec. 23 - Christmas Day"
    },
    {
     "from": "2026-12-24",
@@ -1006,5 +1006,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-19T14:05:41.932Z"
+ "fetchedAt": "2026-12-19T18:22:01.274Z"
 }

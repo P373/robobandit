@@ -106,16 +106,18 @@
   },
   "2026-12-19": {
    "lifts": "7/19",
-   "trails": "30/144",
+   "trails": "34/144",
    "open": [
     "Cascades",
     "Upper Sunday Punch",
     "Jim's Whim",
     "T2",
+    "Three Mile Trail",
     "Ecstasy",
     "Jungle Road",
     "Lazy River",
     "Lower Upper Cut",
+    "Sluice",
     "Sunday Punch",
     "Tourist Trap",
     "Broadway",
@@ -134,10 +136,12 @@
     "State Fair",
     "Boots Off",
     "Boots On",
+    "Grand Avenue",
     "Kansas",
     "Lollapalooza",
     "Roundabout",
-    "Rogue Angel"
+    "Rogue Angel",
+    "Blind Ambition"
    ],
    "liftsOpen": [
     "Locke Mountain Triple #4",
@@ -148,7 +152,14 @@
     "Spruce Peak Triple #8",
     "Jordan 8 Lift #14"
    ],
-   "snowmaking": [],
+   "snowmaking": [
+    "Roadrunner",
+    "Heat's On",
+    "Jibe",
+    "Broadway",
+    "Cyclone",
+    "State Fair"
+   ],
    "reopen": null,
    "snow": {
     "base": 0,
