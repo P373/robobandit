@@ -55,25 +55,25 @@
    "name": "Giant Swing",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "12:00pm - 9:00pm"
+   "hours": "10:00am - 6:00pm"
   },
   {
    "name": "Mountain Coaster",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "10:00am - 9:00pm"
+   "hours": "10:00am - 6:00pm"
   },
   {
    "name": "Soaring Eagle",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "10:00am - 9:00pm"
+   "hours": "10:00am - 6:00pm"
   },
   {
    "name": "Tubing Park",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "10:00am - 9:00pm"
+   "hours": "10:00am - 6:00pm"
   }
  ],
  "trails": [
@@ -632,12 +632,6 @@
  },
  "events": [
   {
-   "date": "2026-12-19",
-   "time": "16:30",
-   "title": "Cocoa & Cookies with Santa",
-   "url": "https://cranmore.com/events/cocoa-cookies-with-santa"
-  },
-  {
    "date": "2026-12-26",
    "time": null,
    "title": "Passholder Early Lift Load",
@@ -918,6 +912,12 @@
    "time": "08:00",
    "title": "Uphill Series",
    "url": "https://cranmore.com/events/uphill-series-2"
+  },
+  {
+   "date": "2027-02-02",
+   "time": "10:00",
+   "title": "Mountain Meister Race Clinic",
+   "url": "https://cranmore.com/events/mountain-meister-race-clinic"
   }
  ],
  "cams": {
@@ -1006,5 +1006,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-19T18:22:01.274Z"
+ "fetchedAt": "2026-12-20T12:03:27.053Z"
 }
