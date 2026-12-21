@@ -228,6 +228,70 @@
     "season": 12,
     "h24": 0
    }
+  },
+  "2026-12-21": {
+   "lifts": "7/19",
+   "trails": "34/144",
+   "open": [
+    "Cascades",
+    "Upper Sunday Punch",
+    "Jim's Whim",
+    "T2",
+    "Upper Cut",
+    "Three Mile Trail",
+    "Ecstasy",
+    "Jungle Road",
+    "Lazy River",
+    "Sluice",
+    "Sunday Punch",
+    "Tourist Trap",
+    "Broadway",
+    "Easy Street",
+    "Lower Lazy River",
+    "Sundance",
+    "Outta Here",
+    "Aludra",
+    "Lights Out",
+    "Sirius",
+    "American Express",
+    "Lower Risky Business",
+    "Upper Risky Business",
+    "Lower Downdraft",
+    "Cyclone",
+    "State Fair",
+    "Boots Off",
+    "Boots On",
+    "Grand Avenue",
+    "Kansas",
+    "Lollapalooza",
+    "Roundabout",
+    "Rogue Angel",
+    "Blind Ambition"
+   ],
+   "liftsOpen": [
+    "Locke Mountain Triple #4",
+    "Barker 6 #1",
+    "Chondola #7",
+    "South Ridge Express #2",
+    "Lower Sundance Surface Lift #16",
+    "Spruce Peak Triple #8",
+    "Jordan 8 Lift #14"
+   ],
+   "snowmaking": [
+    "Roadrunner",
+    "Heat's On",
+    "Jibe",
+    "Broadway",
+    "Lollapalooza",
+    "White Cap",
+    "Jordan"
+   ],
+   "reopen": null,
+   "snow": {
+    "base": 20,
+    "season": 18,
+    "h24": 6
+   }
   }
  }
 }

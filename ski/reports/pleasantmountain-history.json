@@ -37,6 +37,30 @@
     "season": 3,
     "h24": 0
    }
+  },
+  "2026-12-21": {
+   "lifts": "0/6",
+   "trails": "0/44",
+   "open": [],
+   "liftsOpen": [],
+   "snowmaking": [
+    "Rabbit Run",
+    "Lil' Pine",
+    "The Main",
+    "Jack Spratt",
+    "East Slope",
+    "The Crossover",
+    "Sunset Blvd",
+    "The Horn",
+    "Pine Slope",
+    "Parmalee's"
+   ],
+   "reopen": null,
+   "snow": {
+    "base": 7,
+    "season": 7,
+    "h24": 4
+   }
   }
  }
 }
