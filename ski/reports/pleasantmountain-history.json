@@ -61,6 +61,19 @@
     "season": 7,
     "h24": 4
    }
+  },
+  "2026-12-22": {
+   "lifts": "0/6",
+   "trails": "0/44",
+   "open": [],
+   "liftsOpen": [],
+   "snowmaking": [],
+   "reopen": "2026-12-26",
+   "snow": {
+    "base": 7,
+    "season": 7,
+    "h24": 4
+   }
   }
  }
 }
