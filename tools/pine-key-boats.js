@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bakes EBITDA Hero's boats into the 3D models Pine Key uses (pine-key/assets/boats/<kind>.glb).
+// Bakes EBITDA Hero's boats into the 3D models Pine Key uses (beercan/assets/boats/<kind>.glb).
 //   node tools/pine-key-boats.js <path to an ebitdahero checkout> <folder with node_modules/three and esbuild>
 // Each file holds a few paint jobs (v0, v1 ...) that share one shape. A boat is flattened to a handful of meshes so a
 // bay full of them draws quickly: hull (textured), paint (vertex colors), steel (vertex colors, metal), glass; and per
@@ -7,7 +7,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const [EH, MODS] = process.argv.slice(2).map(p => path.resolve(p)), OUT = path.join(__dirname, '../pine-key/assets/boats');
+const [EH, MODS] = process.argv.slice(2).map(p => path.resolve(p)), OUT = path.join(__dirname, '../beercan/assets/boats');
 const PAINTS = { runabout: ['#1d3f73', '#2a7a9a', '#8a1c1c'], bowrider: ['#1d4f9a', '#1e1e22', '#b0202a'], pontoon: ['#2a3a4a', '#7a2a22', '#8a7a5c'], cruiser: ['#1d2f5a', '#1e1e22'],
   sailboat: ['#1d2f5a', '#2a7a7a'], jetski: ['#c8302a', '#1d6fb0'], paddleboard: ['#e0522a', '#2a8aa8'], kayak: ['#e07a1a', '#1d8a9a'] };
 

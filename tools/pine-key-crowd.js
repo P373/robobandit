@@ -3,12 +3,12 @@
 // each simplified to about 1,500 triangles, with every frame of a few animations written out as positions, so the
 // graphics card can animate hundreds at once with no skeletons.
 //   node tools/pine-key-crowd.js <path to an ebitdahero checkout> <folder with node_modules/meshoptimizer>
-// → pine-key/assets/people/crowd.json (the layout) and crowd.bin (per person: index u16, region u8, shade u8, then per
+// → beercan/assets/people/crowd.json (the layout) and crowd.bin (per person: index u16, region u8, shade u8, then per
 //   frame int16 positions (mm) and int8 normals).
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const [EH, MODS] = process.argv.slice(2).map(p => path.resolve(p)), OUT = path.join(__dirname, '../pine-key/assets/people');
+const [EH, MODS] = process.argv.slice(2).map(p => path.resolve(p)), OUT = path.join(__dirname, '../beercan/assets/people');
 const FRAMES = 14, REGION = { skin: 0, top: 1, bottom: 2, hair: 3, dark: 4 };
 const PEOPLE = {
   m1: { o: { sex: 'm', hairStyle: 'short', outfit: 'tee' }, bare: true, clips: ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop', 'Swim_Idle_Loop'] },
