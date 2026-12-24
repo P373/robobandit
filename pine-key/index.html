@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pine Key: explore the plan</title>
+<meta name="claude:search" content="A 3D game world of Pine Key (Beer Can Island) in Tampa Bay built from its concept renderings. Drive boats, a jet ski and a four-wheeler, walk the dock and boardwalk, climb the lookout, ride the water slide and fly to each rendering's viewpoint. Works with keyboard, touch or a game controller.">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="brand"><b>Pine Key</b><span>Beer Can Island, Tampa Bay</span></header>
+<nav id="bar">
+  <button id="bViews" aria-expanded="false" aria-controls="menu">Views</button>
+  <button id="bBoats" aria-expanded="false" aria-controls="menu">Rides</button>
+  <button id="bMore" aria-expanded="false" aria-controls="menu">More</button>
+</nav>
+<div id="menu" hidden></div>
+<div id="found" hidden></div>
+<div id="card" role="status" hidden></div>
+<button id="prompt" hidden></button>
+<div id="dash" hidden><div id="speed"><b>0</b><span>mph</span></div><div id="ride"></div></div>
+<canvas id="map" width="300" height="300" aria-label="Map" hidden></canvas>
+<div id="touch" hidden>
+  <div id="stick" hidden><i></i></div>
+  <button data-t="brake">Back</button><button data-t="boost">Boost</button><button data-t="go">Go</button><button data-t="jump">Jump</button><button data-t="use">Off</button>
+</div>
+
+<section id="start" hidden>
+  <h1>Pine Key</h1>
+  <p>The plan for Beer Can Island, built from the renderings so you can get in and look around.</p>
+  <div class="go"><button id="sBoat">Take the helm</button><button id="sWalk">Walk the beach</button><button id="sFly">Just look around</button></div>
+  <p id="keys"></p>
+</section>
+<div id="loading"><p id="loadText">Loading</p><div><i id="loadBar"></i></div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/files.js"></script>
+<script src="src/plan.js"></script>
+<script src="src/world.js"></script>
+<script src="src/input.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/build.js"></script>
+<script src="src/nature.js"></script>
+<script src="src/cam.js"></script>
+<script src="src/faces.js"></script>
+<script src="src/humans.js"></script>
+<script src="src/crowd.js"></script>
+<script src="src/boats.js"></script>
+<script src="src/player.js"></script>
+<script src="src/atv.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

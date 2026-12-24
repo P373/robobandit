@@ -1,0 +1,2 @@
+Boat models: from EBITDA Hero, used here by its owner's permission. Not licensed for reuse elsewhere.
+Baked by tools/pine-key-boats.js.
