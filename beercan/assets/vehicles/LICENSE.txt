@@ -1,0 +1,9 @@
+atv.glb: 'ATV from game "PURE"' by barking_dogo, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/atv-from-game-pure-f2e454611ebd4151b9d7aa31815c35e4
+Changed: simplified, leveled, scaled, split into turning parts and its textures made smaller (tools/pine-key-atv.js).
+The credit must stay visible to players: it is in the game's More panel.
+
+heli.glb: "Robinson R66 Helicopter" by GAMICO, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+https://sketchfab.com/3d-models/robinson-r66-helicopter-3d-model-090a588b9f484aa2998a4f52c165d3ec
+Changed: scaled, leveled, split into body and two rotors, textures made smaller (tools/pine-key-heli.js).
+This credit is in the More panel too.

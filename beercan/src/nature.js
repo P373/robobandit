@@ -71,10 +71,16 @@ const Nature = (() => {
   function tuft() { const c = []; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, x = new V3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5), y = new V3(0, 0.95, 0), p = new V3(0, -0.05, 0); c.push([[p.clone().sub(x), p.clone().add(x), p.clone().add(x).add(y), p.clone().sub(x).add(y)], new V3(0, 1, 0)]); } return cardGeo(c); }
 
   const D = new THREE.Object3D(), C = new THREE.Color();
-  function plant(list, parts, { cast = true } = {}) {   // parts: [geometry, material, color fn]; list: [x, y, z, ry, sx, sy]
+  // Planted in squares, so what's behind you or far off isn't drawn: far, how many meters away the smaller things are
+  // still worth drawing (stretched when you're up high looking down)
+  const plots = [], rocky = [], PLOT = 44;
+  function plant(all, parts, opt = {}) { const by = new Map(); for (const e of all) { const k = Math.floor(e[0] / PLOT) + ',' + Math.floor(e[2] / PLOT); if (!by.has(k)) by.set(k, []); by.get(k).push(e); } let base = 0; for (const list of by.values()) { plantOne(list, parts, opt, base); base += list.length; } }
+  let detail = 1;
+  function update(cam) { const c = cam.position, up = Math.max(0, c.y - 8) * 1.5; for (const p of plots) p.I.visible = Math.hypot(p.x - c.x, p.z - c.z) < p.far * detail + up; for (const r of rocky) { r.I.visible = Math.hypot(r.x - c.x, r.z - c.z, c.y) < 75; r.F.visible = !r.I.visible; } }
+  function plantOne(list, parts, { cast = true, far = 0 }, base) {   // parts: [geometry, material, color fn]; list: [x, y, z, ry, sx, sy]
     for (const [geo, mat, tint] of parts) {
-      const I = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, ry, sx, sy], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(sx, sy, sx); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (tint) I.setColorAt(i, tint(i, C)); });
-      I.castShadow = cast; I.receiveShadow = true; I.frustumCulled = false; World.scene.add(I);
+      const I = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, ry, sx, sy], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(sx, sy, sx); D.updateMatrix(); I.setMatrixAt(i, D.matrix); if (tint) I.setColorAt(i, tint(i + base, C)); });
+      I.castShadow = cast; I.receiveShadow = true; I.computeBoundingSphere(); World.scene.add(I); if (far) plots.push({ I, x: I.boundingSphere.center.x, z: I.boundingSphere.center.z, far: far + I.boundingSphere.radius });
     }
   }
   function scatter(polys, gap, tries, rand, ok) { const out = [], g = new Map(); for (let t = 0; t < tries; t++) { const P = polys[Math.floor(rand() * polys.length)], xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0); if (!Plan.inside(P, x, z) || !ok(x, z)) continue; const i = Math.floor(x / gap), j = Math.floor(z / gap); let hit = false; for (let a = -1; a < 2 && !hit; a++) for (let b = -1; b < 2; b++) for (const q of g.get(key(i + a, j + b)) || []) if (Math.hypot(q[0] - x, q[1] - z) < gap) hit = true; if (hit) continue; const k = key(i, j); if (!g.has(k)) g.set(k, []); g.get(k).push([x, z]); out.push([x, z]); } return out; }
@@ -98,15 +104,15 @@ const Nature = (() => {
     kinds.forEach(([T, , wm, lm, tint], i) => plant(lists[i], [[T.wood, wm], [T.leaves, lm, tint]]));
     // understory, thickest at the woods' edge, and sea oats on the dunes
     const under = scatter([Plan.WOODS, Plan.THICKET, Plan.FRONT], 1.7, low ? 2500 : 6000, R, clear(1.5)).filter(([x, z]) => R() < (Plan.signed(Plan.WOODS, x, z) > -7 ? 0.75 : 0.3));
-    plant(under.map(([x, z]) => { const s = 0.7 + R() * 1.1; return [x, Plan.heightAt(x, z) - 0.1, z, R() * TAU, s, s * (0.8 + R() * 0.5)]; }), [[bush(31), foliage(leafTex, 0.3, 1.6, 0.05), greens('#66763c', '#8f9355')]]);
+    plant(under.map(([x, z]) => { const s = 0.7 + R() * 1.1; return [x, Plan.heightAt(x, z) - 0.1, z, R() * TAU, s, s * (0.8 + R() * 0.5)]; }), [[bush(31), foliage(leafTex, 0.3, 1.6, 0.05), greens('#66763c', '#8f9355')]], { far: 170 });
     const oats = scatter([Plan.SHORE], 1.3, low ? 5000 : 14000, R, (x, z) => { const h = Plan.heightAt(x, z), w = Plan.signed(Plan.WOODS, x, z); return h > 0.75 && w > -2 && !Build.near(x, z, 1) && Plan.fbm(x / 9, z / 9 + 12) > (w < 9 ? 0.45 : 0.66); });
-    plant(oats.map(([x, z]) => { const s = 0.6 + R() * 0.7; return [x, Plan.heightAt(x, z), z, R() * TAU, s, s]; }), [[tuft(), foliage(grassTex, 0.1, 1, 0.09), greens('#93985a', '#c0b47c')]], { cast: false });
+    plant(oats.map(([x, z]) => { const s = 0.6 + R() * 0.7; return [x, Plan.heightAt(x, z), z, R() * TAU, s, s]; }), [[tuft(), foliage(grassTex, 0.1, 1, 0.09), greens('#93985a', '#c0b47c')]], { cast: false, far: 85 });
     rocks(R); logs(R);
   }
 
   // rubble: rough blocks heaped along each traced line, thicker at the middle; the dock's slope is flat slabs
-  function boulder(s0, flat) {
-    seed = s0; const g = new THREE.IcosahedronGeometry(1, World.lowPower ? 0 : 1), P = g.attributes.position, v = new V3(), cuts = [...Array(9)].map(() => [new V3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 0.55 + rnd() * 0.25]);
+  function boulder(s0, flat, detail = World.lowPower ? 0 : 1) {
+    seed = s0; const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, v = new V3(), cuts = [...Array(9)].map(() => [new V3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 0.55 + rnd() * 0.25]);
     cuts.push([new V3(0, 1, 0), flat ? 0.42 : 0.62], [new V3(0, -1, 0), 0.5]);
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let t = 1; for (const [n, d] of cuts) { const k = v.dot(n); if (k > 1e-3) t = Math.min(t, d / k); } v.multiplyScalar(t); P.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); return g;
@@ -126,10 +132,11 @@ const Nature = (() => {
     }
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true, envMapIntensity: 0.6 });
     mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;' + World.NOISE).replace('#include <color_fragment>', '#include <color_fragment>\n float rn = fbm(vRW.xz * 2.2 + vRW.y * 3.0); diffuseColor.rgb *= 0.7 + 0.6 * rn; diffuseColor.rgb *= mix(vec3(0.42, 0.4, 0.33), vec3(1.0), smoothstep(-0.05, 0.4, vRW.y + (rn - 0.5) * 0.3));'); };
-    [boulder(17), boulder(5711), boulder(907, true), boulder(33, true)].forEach((g, k) => {
-      const list = lists[k], I = new THREE.InstancedMesh(g, mat, list.length), q = Plan.seeded(k + 5);
-      list.forEach(([x, y, z, s], i) => { D.position.set(x, y, z); if (k > 1) D.rotation.set((q() - 0.5) * 0.4, q() * TAU, (q() - 0.5) * 0.4); else D.rotation.set(q() * TAU, q() * TAU, q() * TAU); D.scale.set(s * (0.85 + q() * 0.4), s * (0.7 + q() * 0.4), s * (0.85 + q() * 0.4)); D.updateMatrix(); I.setMatrixAt(i, D.matrix); I.setColorAt(i, C.set(q() < 0.2 ? '#a79b8a' : '#8f8a82').multiplyScalar(0.75 + q() * 0.45)); });
-      I.castShadow = I.receiveShadow = true; I.frustumCulled = false; World.scene.add(I);
+    [[17, false], [5711, false], [907, true], [33, true]].forEach(([sd, slab], k) => {
+      const g = boulder(sd, slab), g0 = World.lowPower ? null : boulder(sd, slab, 0);   // (and one with fewer faces, for far off)
+      const q = Plan.seeded(k + 5), by = new Map(); for (const e of lists[k]) { const c = Math.floor(e[0] / 70) + ',' + Math.floor(e[2] / 70); if (!by.has(c)) by.set(c, []); by.get(c).push(e); }
+      for (const list of by.values()) { const I = new THREE.InstancedMesh(g, mat, list.length); list.forEach(([x, y, z, s], i) => { D.position.set(x, y, z); if (k > 1) D.rotation.set((q() - 0.5) * 0.4, q() * TAU, (q() - 0.5) * 0.4); else D.rotation.set(q() * TAU, q() * TAU, q() * TAU); D.scale.set(s * (0.85 + q() * 0.4), s * (0.7 + q() * 0.4), s * (0.85 + q() * 0.4)); D.updateMatrix(); I.setMatrixAt(i, D.matrix); I.setColorAt(i, C.set(q() < 0.2 ? '#a79b8a' : '#8f8a82').multiplyScalar(0.75 + q() * 0.45)); });
+      I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); World.scene.add(I); if (g0) { const F = new THREE.InstancedMesh(g0, mat, list.length); F.instanceMatrix = I.instanceMatrix; F.instanceColor = I.instanceColor; F.receiveShadow = true; F.boundingSphere = I.boundingSphere; F.visible = false; World.scene.add(F); rocky.push({ I, F, x: I.boundingSphere.center.x, z: I.boundingSphere.center.z }); } }
     });
   }
   function logs(R) {
@@ -140,5 +147,5 @@ const Nature = (() => {
   }
   // the nearest trunk within r (plus its own girth) of (x, z): how to push out of it
   function trunkNear(x, z, r) { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let best = null; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const t of hash.get(key(i + a, j + b)) || []) { const d = Math.hypot(x - t.x, z - t.z) - t.r - r; if (d < 0 && (!best || d < best.d)) best = { d, x: t.x, z: t.z }; } return best; }
-  return { build, trunkNear, canvasTex, bark, get trees() { return trunks.length; } };
+  return { build, update, set detail(k) { detail = k; }, trunkNear, canvasTex, bark, get trees() { return trunks.length; } };
 })();

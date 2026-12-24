@@ -4,11 +4,13 @@
 
 const Cam = (() => {
   const cam = World.camera, o = { target: new THREE.Vector3(12, 2, 6), yaw: -0.7, pitch: 0.42, dist: 230 };
-  let fly = null, mode = 'orbit', follow = null, idle = 0, shook = 0, spin = false; const ease = { yaw: 0, pitch: 0, px: 0, pz: 0 };
+  let near = 230, fly = null, mode = 'orbit', follow = null, idle = 0, shook = 0, spin = false; const ease = { yaw: 0, pitch: 0, px: 0, pz: 0 };
   const dir = (yaw, pitch) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   function place() {
     const d = dir(o.yaw, o.pitch); cam.position.copy(o.target).addScaledVector(d, -o.dist);
     const g = Math.max(World.heightAt(cam.position.x, cam.position.z), 0) + 0.7; if (cam.position.y < g) cam.position.y = g;
+    // nothing between you and the camera: under a beach umbrella it comes in closer, rather than looking through the thatch
+    if (follow && o.dist < 30) { let free = o.dist; for (const s of Build.shades) { if (Math.hypot(s.x - o.target.x, s.z - o.target.z) > o.dist + s.r) continue; for (let q = 0.9; q < free; q += 0.2) { const k = q / o.dist, x = o.target.x + (cam.position.x - o.target.x) * k, y = o.target.y + (cam.position.y - o.target.y) * k, z = o.target.z + (cam.position.z - o.target.z) * k, r = Math.hypot(x - s.x, z - s.z); if (r < s.r + 0.15 && y > s.low - 0.15 && y < s.low + (s.top - s.low) * (1 - r / (s.r + 0.15)) + 0.2) { free = q - 0.25; break; } } } near += (free - near) * (free < near ? 0.5 : 0.06); near = Math.min(near, o.dist); if (near < o.dist - 0.01) { cam.position.lerpVectors(o.target, cam.position, Math.max(0.7, near) / o.dist); } } else near = o.dist;
     cam.lookAt(o.target); if (shook > 0) { cam.position.x += (Math.random() - 0.5) * shook * 0.4; cam.position.y += (Math.random() - 0.5) * shook * 0.4; }
   }
   const toOrbit = v => { const e = new THREE.Vector3(...v.eye), l = new THREE.Vector3(...v.look), d = l.clone().sub(e), dist = d.length(); d.normalize(); return { target: l, yaw: Math.atan2(d.x, -d.z), pitch: Math.asin(-d.y), dist }; };

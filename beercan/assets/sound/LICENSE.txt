@@ -1,0 +1,5 @@
+These recordings are CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/), taken from the npm
+package game-sound-effects 0.2 (https://www.npmjs.com/package/game-sound-effects) and re-encoded:
+  footsteps, blows, thud, crash and clank: Kenney (https://kenney.nl), Impact Sounds
+  waves, gulls, crowd, laughs, splashes, helicopter, swing, wreck: OpenGameArt authors (https://opengameart.org)
+Everything else you hear is made by src/sound.js.

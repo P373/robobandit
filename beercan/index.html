@@ -5,15 +5,15 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Pine Key: explore the plan</title>
-<meta name="claude:search" content="A 3D game world of Pine Key (Beer Can Island) in Tampa Bay built from its concept renderings. Drive boats, a jet ski and a four-wheeler, walk the dock and boardwalk, climb the lookout, ride the water slide and fly to each rendering's viewpoint. Works with keyboard, touch or a game controller.">
-<link rel="stylesheet" href="src/style.css?v=20261128-2011">
+<meta name="claude:search" content="A 3D game world of Pine Key (Beer Can Island) in Tampa Bay built from its concept renderings. Drive boats, a jet ski and a four-wheeler, fly a helicopter, talk to people or fight them, walk the dock and boardwalk, climb the lookout, ride the water slide and fly to each rendering's viewpoint. Works with keyboard, touch or a game controller.">
+<link rel="stylesheet" href="src/style.css?v=20261224-1904">
 </head>
 <body>
 <canvas id="view"></canvas>
 
 <header id="brand"><b>Pine Key</b><span>Beer Can Island, Tampa Bay</span></header>
 <nav id="bar">
-  <button id="bViews" aria-expanded="false" aria-controls="menu">Views</button>
+  <button id="bPlaces" aria-expanded="false" aria-controls="menu">Places</button>
   <button id="bBoats" aria-expanded="false" aria-controls="menu">Rides</button>
   <button id="bMore" aria-expanded="false" aria-controls="menu">More</button>
 </nav>
@@ -21,11 +21,13 @@
 <div id="found" hidden></div>
 <div id="card" role="status" hidden></div>
 <button id="prompt" hidden></button>
+<button id="back" hidden></button>
+<div id="bout" hidden><div><b>You</b><span id="hpYou"></span></div><div><b id="foe"></b><span id="hpFoe"></span></div></div>
 <div id="dash" hidden><div id="speed"><b>0</b><span>mph</span></div><div id="ride"></div></div>
 <canvas id="map" width="300" height="300" aria-label="Map" hidden></canvas>
 <div id="touch" hidden>
   <div id="stick" hidden><i></i></div>
-  <button data-t="brake">Back</button><button data-t="boost">Boost</button><button data-t="go">Go</button><button data-t="jump">Jump</button><button data-t="use">Off</button>
+  <button data-t="brake">Back</button><button data-t="boost">Boost</button><button data-t="go">Go</button><button data-t="jump">Jump</button><button data-t="punch">Punch</button><button data-t="kick">Kick</button><button data-t="use">Off</button>
 </div>
 
 <section id="start" hidden>
@@ -37,20 +39,22 @@
 <div id="loading"><p id="loadText">Loading</p><div><i id="loadBar"></i></div></div>
 
 <script src="vendor/three.min.js"></script>
-<script src="src/files.js?v=20261128-2011"></script>
-<script src="src/plan.js?v=20261128-2011"></script>
-<script src="src/world.js?v=20261128-2011"></script>
-<script src="src/input.js?v=20261128-2011"></script>
-<script src="src/sound.js?v=20261128-2011"></script>
-<script src="src/build.js?v=20261128-2011"></script>
-<script src="src/nature.js?v=20261128-2011"></script>
-<script src="src/cam.js?v=20261128-2011"></script>
-<script src="src/faces.js?v=20261128-2011"></script>
-<script src="src/humans.js?v=20261128-2011"></script>
-<script src="src/crowd.js?v=20261128-2011"></script>
-<script src="src/boats.js?v=20261128-2011"></script>
-<script src="src/player.js?v=20261128-2011"></script>
-<script src="src/atv.js?v=20261128-2011"></script>
-<script src="src/main.js?v=20261128-2011"></script>
+<script src="src/files.js?v=20261224-1904"></script>
+<script src="src/plan.js?v=20261224-1904"></script>
+<script src="src/world.js?v=20261224-1904"></script>
+<script src="src/input.js?v=20261224-1904"></script>
+<script src="src/sound.js?v=20261224-1904"></script>
+<script src="src/build.js?v=20261224-1904"></script>
+<script src="src/nature.js?v=20261224-1904"></script>
+<script src="src/cam.js?v=20261224-1904"></script>
+<script src="src/faces.js?v=20261224-1904"></script>
+<script src="src/humans.js?v=20261224-1904"></script>
+<script src="src/talk.js?v=20261224-1904"></script>
+<script src="src/crowd.js?v=20261224-1904"></script>
+<script src="src/boats.js?v=20261224-1904"></script>
+<script src="src/player.js?v=20261224-1904"></script>
+<script src="src/atv.js?v=20261224-1904"></script>
+<script src="src/heli.js?v=20261224-1904"></script>
+<script src="src/main.js?v=20261224-1904"></script>
 </body>
 </html>

@@ -95,6 +95,7 @@ const Input = (() => {
       moveX: Math.max(-1, Math.min(1, mx)), moveZ: Math.max(-1, Math.min(1, mz)),
       turn: (k('KeyX') ? 1 : 0) - (k('KeyZ') ? 1 : 0), lookX: pad.rx, lookY: pad.ry,
       zoom: (k('Minus') ? 1 : 0) - (k('Equal') ? 1 : 0) + pad.lt - pad.rt,
+      fore: Math.max(-1, Math.min(1, -mz)), lift: Math.max(k('Space') ? 1 : 0, pad.rt, touch.go ? 1 : 0) - Math.max(k('ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight') ? 1 : 0, pad.lt, touch.brake ? 1 : 0), surge: pad.held.has(2) || touch.boost,   // (flying: tilt, climb, go faster)
       run: k('ShiftLeft', 'ShiftRight') || pad.held.has(2) || touch.boost, jump: k('Space') || pad.held.has(0) || touch.jump, horn: k('KeyH') || pad.held.has(10),
       // driving: go, brake (and reverse once stopped), steer, handbrake
       throttle: Math.max(k('KeyW') ? 1 : 0, pad.rt, touch.go ? 1 : 0), brake: Math.max(k('KeyS') ? 1 : 0, pad.lt, touch.brake ? 1 : 0),

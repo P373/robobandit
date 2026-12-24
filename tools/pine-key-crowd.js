@@ -10,11 +10,12 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const [EH, MODS] = process.argv.slice(2).map(p => path.resolve(p)), OUT = path.join(__dirname, '../beercan/assets/people');
 const FRAMES = 14, REGION = { skin: 0, top: 1, bottom: 2, hair: 3, dark: 4 };
+const DRY = ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Punch_Jab', 'Punch_Cross', 'Hit_Head', 'Hit_Chest', 'Death01'];   // (the last five play once)
 const PEOPLE = {
-  m1: { o: { sex: 'm', hairStyle: 'short', outfit: 'tee' }, bare: true, clips: ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop', 'Swim_Idle_Loop'] },
-  m2: { o: { sex: 'm', hairStyle: 'buzz', beard: 'full', outfit: 'tee' }, clips: ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop'] },
-  f1: { o: { sex: 'f', hairStyle: 'long', outfit: 'tee' }, tank: true, clips: ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop', 'Swim_Idle_Loop'] },
-  f2: { o: { sex: 'f', hairStyle: 'bun', outfit: 'tee' }, clips: ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop'] },
+  m1: { o: { sex: 'm', hairStyle: 'short', outfit: 'tee' }, bare: true, clips: [...DRY, 'Swim_Idle_Loop'] },
+  m2: { o: { sex: 'm', hairStyle: 'buzz', beard: 'full', outfit: 'tee' }, clips: DRY },
+  f1: { o: { sex: 'f', hairStyle: 'long', outfit: 'tee' }, tank: true, clips: [...DRY, 'Swim_Idle_Loop'] },
+  f2: { o: { sex: 'f', hairStyle: 'bun', outfit: 'tee' }, clips: DRY },
 };
 (async () => {
   const { MeshoptSimplifier } = await import(path.join(MODS, 'node_modules/meshoptimizer/index.js')); await MeshoptSimplifier.ready;

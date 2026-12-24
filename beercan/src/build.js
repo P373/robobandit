@@ -131,16 +131,16 @@ const Build = (() => {
     decks.push({ c: [x, z], r, y0: y }); keepOut.push({ a: [x, z], b: [x, z], r: r + 1.5 });
   }
   // thatched umbrellas and loungers on the swimming beach, cloth ones to the north, and the round tiki hut
-  const spots = [];
+  const spots = [], shades = [];
   function umbrellas() {
     const th = batch(std({ map: thatch, side: THREE.DoubleSide })), loung = batch(std({ color: '#efe9dc' }));
     const cloth = ['#e8e2d2', '#4f86a8', '#c9523c', '#6e9c84'].map(c => batch(std({ color: c, side: THREE.DoubleSide }))), at = [[1000, 545], [1012, 572], [992, 583], [978, 592], [952, 602], [990, 598], [1020, 520], [1008, 500], [1022, 480], [1012, 455], [1024, 548], [935, 603]].map(p => [...m(p), 1]), at2 = [[782, 231], [788, 224], [794, 220], [826, 226], [831, 232], [820, 240], [783, 243], [998, 470], [1026, 500], [1006, 528]].map(p => [...m(p), 0]);
     for (const [x, z, t] of [...at, ...at2]) {
-      const y = G(x, z), h = t ? 2.5 : 2.1, r = t ? 1.7 : 1.25; woodB.pole(x, y - 0.3, y + h + 0.3, z, t ? 0.07 : 0.03); solids.push({ c: [x, z], r: 0.15 }); keepOut.push({ a: [x, z], b: [x, z], r: 1.5 });
+      const y = G(x, z), h = t ? 2.5 : 2.1, r = t ? 1.7 : 1.25; woodB.pole(x, y - 0.3, y + h + 0.3, z, t ? 0.07 : 0.03); solids.push({ c: [x, z], r: 0.15 }); keepOut.push({ a: [x, z], b: [x, z], r: 1.5 }); shades.push({ x, z, r, low: y + h + (t ? -0.225 : -0.15), top: y + h + (t ? 0.725 : 0.35) });
       const g = new THREE.ConeGeometry(r, t ? 0.95 : 0.5, t ? 14 : 8, 1, true), B = t ? th : cloth[Math.floor(R() * 4)]; B.add(g, B.mk(x, y + h + (t ? 0.25 : 0.1), z, R() * 3), (a, b, c) => [Math.atan2(a, c) * 2, b * 1.4]);
       for (const s of [-1, 1]) { const ry = R() * 0.5 - 0.9, c = Math.cos(ry), q = Math.sin(ry), px = x + s * 0.75 * c, pz = z - s * 0.75 * q; loung.box(px, y + 0.3, pz, 0.6, 0.07, 1.3, ry); loung.box(px - 0.85 * q, y + 0.5, pz - 0.85 * c, 0.6, 0.07, 0.75, ry, 0.7); for (const k of [-0.5, 0.5]) loung.box(px + k * q, y + 0.13, pz + k * c, 0.5, 0.26, 0.05, ry); spots.push([px, pz, ry]); }
     }
-    const [x, z] = PLACES.tiki, y = G(x, z), g = new THREE.ConeGeometry(3.6, 2, 20, 1, true); th.add(g, th.mk(x, y + 3.5, z), (a, b, c) => [Math.atan2(a, c) * 4, b * 1.2]); keepOut.push({ a: [x, z], b: [x, z], r: 3.6 });
+    const [x, z] = PLACES.tiki, y = G(x, z), g = new THREE.ConeGeometry(3.6, 2, 20, 1, true); th.add(g, th.mk(x, y + 3.5, z), (a, b, c) => [Math.atan2(a, c) * 4, b * 1.2]); keepOut.push({ a: [x, z], b: [x, z], r: 3.6 }); shades.push({ x, z, r: 3.6, low: y + 2.5, top: y + 4.5 });
     for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, px = x + Math.cos(a) * 2.7, pz = z + Math.sin(a) * 2.7; woodB.pole(px, y - 0.3, y + 2.8, pz, 0.09); solids.push({ c: [px, pz], r: 0.15 }); }
     const bar = new THREE.CylinderGeometry(1.7, 1.7, 1.05, 20, 1, true); woodB.add(bar, woodB.mk(x, y + 0.52, z)); const lid = new THREE.CylinderGeometry(1.9, 1.9, 0.07, 20); woodB.add(lid, woodB.mk(x, y + 1.07, z)); solids.push({ c: [x, z], r: 1.9 });
     th.done(); loung.done(); cloth.forEach(b => b.done());
@@ -151,13 +151,43 @@ const Build = (() => {
     const lathe = (p, c, o) => new THREE.InstancedMesh(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 18), std({ color: c, roughness: 0.4, ...o }), Plan.BUOYS.length);
     buoyI = [lathe([[0, -0.5], [0.55, -0.4], [0.62, 0], [0.55, 0.25], [0.3, 0.45], [0.27, 1.65], [0, 1.66]], '#f2f1ea'), lathe([[0.3, 1.6], [0.31, 1.95], [0.16, 2.12], [0, 2.14]], '#efb21a'), lathe([[0.295, 1.15], [0.295, 1.3]], '#e0702a')];
     for (const I of buoyI) { I.castShadow = true; I.frustumCulled = false; World.scene.add(I); }
-    for (const p of Plan.BUOYS) solids.push({ c: p, r: 0.6, water: 1 });
+    floats = Plan.BUOYS.map(([x, z], i) => ({ hx: x, hz: z, x, z, vx: 0, vz: 0, tx: 0, tz: 0, wx: 0, wz: 0, y: 0, vy: 0, turn: i, vt: 0, quiet: 0 }));
     posts = Plan.POSTS; const P = batch(std({ color: '#e9e6dc' })), Q = batch(std({ color: '#d0582a' })); for (const [x, z] of posts) { P.pole(x, heightAt(x, z) - 0.5, 1.5, z, 0.09); Q.pole(x, 1.5, 1.8, z, 0.1); solids.push({ c: [x, z], r: 0.15 }); } P.done(); Q.done();
   }
   function yWalk() { const B = batch(std({ color: '#d8d0c2', roughness: 0.95 })); for (const r of ROCKS) if (r.path) { const [a, b] = r.pts, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]); B.box((a[0] + b[0]) / 2, 0.85, (a[1] + b[1]) / 2, 1.7, 1.7, L - 1, ry); decks.push({ a, ux: (b[0] - a[0]) / L, uz: (b[1] - a[1]) / L, L, hw: 0.95, y0: 1.7, y1: 1.7 }); } B.done(); }
 
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = new V3(1, 1, 1), pv = new V3();
-  function update() { const t = World.time.value; Plan.BUOYS.forEach(([x, z], i) => { M.compose(pv.set(x, World.waveAt(x, z), z), Q.setFromEuler(E.set(Math.sin(t * 1.1 + i) * 0.08, i, Math.cos(t * 0.9 + i * 2) * 0.08)), one); for (const I of buoyI) I.setMatrixAt(i, M); }); for (const I of buoyI) I.instanceMatrix.needsUpdate = true; }
+  // Each buoy floats on a chain: struck, it's shoved off and laid over, ducks under, then rolls upright, rocking, and
+  // drifts back over its anchor. tx, tz: how far it's tipped toward +x and +z; y: how far it's lifted off its waterline.
+  let floats = [];
+  function update(dt) {
+    const t = World.time.value, n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
+    floats.forEach((b, i) => {
+      const e = 0.6, w0 = World.waveAt(b.x, b.z), sx = (World.waveAt(b.x + e, b.z) - w0) / e, sz = (World.waveAt(b.x, b.z + e) - w0) / e;
+      for (let k = 0; k < n; k++) {
+        const dx = b.hx - b.x, dz = b.hz - b.z, d = Math.hypot(dx, dz), pull = d > 1.6 ? 1.1 + (d - 1.6) * 5.5 : d * 0.32, drag = 1.15 + 0.5 * Math.hypot(b.vx, b.vz);   // (slack chain, then taut)
+        b.vx += ((d ? dx / d : 0) * pull - b.vx * drag) * h; b.vz += ((d ? dz / d : 0) * pull - b.vz * drag) * h; b.x += b.vx * h; b.z += b.vz * h;
+        b.wx += (-(b.tx - (sx * 1.2 + Math.sin(t * 1.1 + i) * 0.06)) * 8.5 - b.wx * 1.15 + b.vx * 0.9) * h; b.wz += (-(b.tz - (sz * 1.2 + Math.cos(t * 0.9 + i * 2) * 0.06)) * 8.5 - b.wz * 1.15 + b.vz * 0.9) * h; b.tx += b.wx * h; b.tz += b.wz * h;
+        const over = Math.hypot(b.tx, b.tz); if (over > 1.25) { b.tx *= 1.25 / over; b.tz *= 1.25 / over; b.wx *= -0.3; b.wz *= -0.3; }
+        b.vy += (-b.y * 19 - b.vy * 2.1) * h; b.y += b.vy * h; b.vt *= 1 - 0.9 * h; b.turn += b.vt * h;
+      }
+      b.quiet -= dt; const over = Math.hypot(b.tx, b.tz); Q.setFromAxisAngle(pv.set(over ? b.tz / over : 1, 0, over ? -b.tx / over : 0), over); M.compose(pv.set(b.x, w0 + b.y - over * 0.12, b.z), Q.multiply(Q2.setFromAxisAngle(UP, b.turn)), one); for (const I of buoyI) I.setMatrixAt(i, M);
+    }); for (const I of buoyI) I.instanceMatrix.needsUpdate = true;
+  }
+  const Q2 = new THREE.Quaternion(), UP = new V3(0, 1, 0);
+  // a hull (or a swimmer) at (x, z) against the buoys: shoves any it touches, rocks the ones it passes; how hard it hit
+  function nudge(o, x, z, dt) {
+    let hard = 0; const fx = Math.sin(o.h), fz = -Math.cos(o.h), half = Math.max(0, (o.len - o.wid) / 2), r = o.wid * 0.46 + 0.55;
+    for (const b of floats) {
+      const dx = b.x - x, dz = b.z - z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue; const u = Math.max(-half, Math.min(half, dx * fx + dz * fz)); let ax = dx - fx * u, az = dz - fz * u, d = Math.hypot(ax, az); if (d < 0.01) { ax = -fz; az = fx; d = 1; } ax /= d; az /= d;
+      const into = (o.vx - b.vx) * ax + (o.vz - b.vz) * az, sp = Math.hypot(o.vx, o.vz);
+      if (d < r) {
+        b.x += ax * (r - d) + 0; b.z += az * (r - d); if (into > 0) { const j = into * 1.25; b.vx += ax * j + o.vx * 0.12; b.vz += az * j + o.vz * 0.12; const kick = Math.min(7, into * 0.75); b.wx += ax * kick; b.wz += az * kick; b.vy -= Math.min(4.2, into * 0.42); b.vt += (Math.random() - 0.5) * into * 0.9; if (into > 1.2) { hard = Math.max(hard, into); if (b.quiet <= 0) { b.quiet = 0.35; Sound.clunk(b.x, b.z, Math.min(1, into / 10)); Boats.splash(b.x, 0.15, b.z, Math.min(26, 5 + into * 2 | 0), 0.9); } } }
+        else { b.wx += o.vx * 0.5 * dt; b.wz += o.vz * 0.5 * dt; }   // (scraping along the side)
+      } else if (d < 9 && sp > 3) { const k = (1 - d / 9) * Math.min(1, sp / 12) * dt * 2.6 * Math.sin(World.time.value * 3.1 + b.hx); b.wx += ax * k; b.wz += az * k; b.vy += k * 1.6; }   // (her wash)
+    }
+    return hard;
+  }
 
   // the highest floor at (x, z) that someone at height y can be on: a deck, a stair, the rocks, or the sand
   function floorAt(x, z, y = 1e9, step = 0.55) {
@@ -181,5 +211,5 @@ const Build = (() => {
     return { x, z, hit };
   }
   const near = (x, z, pad) => keepOut.some(k => Plan.segDist(x, z, k.a, k.b) < k.r + pad);
-  return { build, update, floorAt, push, near, slide, spots, batch, std };
+  return { build, update, nudge, shades, floorAt, push, near, get floats() { return floats; }, slide, spots, batch, std };
 })();

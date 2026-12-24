@@ -1,5 +1,5 @@
 // Binary files (terrain heights, 3D models) by fetch. Where a host won't serve a file type (a Claude artifact serves
-// no .bin or .glb), tools/artifact.py ships each one as <name>.txt, base64 text, and this falls back to that.
+// no .bin or .glb), the copy published there has each one as <name>.txt, base64 text, and this falls back to that.
 'use strict';
 
 const Files = {

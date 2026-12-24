@@ -504,11 +504,12 @@ const Humans = (() => {
     for (const r of u.rig) { r.b.quaternion.copy(r.clipQ); r.b.position.copy(r.clipP); }
     for (const f of u.fingers) f.b.quaternion.copy(f.clip);
     const s = u.manual ? 0 : u.gait || 0;
-    if (u.pose) play(g, u.pose);
-    else if (s < 0.25) play(g, 'Idle_Loop');
-    else if (s < 2.3) play(g, 'Walk_Loop', 0.25, s / 1.35);
-    else if (s < 4.6) play(g, 'Jog_Fwd_Loop', 0.25, s / 3.3);
-    else play(g, 'Sprint_Loop', 0.25, s / 6);
+    if (u.scrub) { play(g, u.scrub.name, 0.09, 0); const a = u.acts[u.scrub.name]; a.time = Math.max(0, Math.min(0.999, u.scrub.k)) * a.getClip().duration; }   // (a motion held at one moment of it: k, 0 to 1)
+    else if (u.pose) play(g, u.pose);
+    else if (s < 0.2) play(g, 'Idle_Loop', 0.18);
+    else if (s < 2.1) play(g, 'Walk_Loop', 0.18, Math.max(0.8, s / 1.35));   // (never slower than people really step, or it looks like slow motion)
+    else if (s < 5) play(g, 'Jog_Fwd_Loop', 0.18, Math.max(1, s / 3.3));
+    else play(g, 'Sprint_Loop', 0.18, Math.max(1, s / 6));
     // Special gameplay poses need a still standing base, rather than a fading stride underneath them.
     if (u.manual && !u.pose && !u.manualLast) { for (const a of Object.values(u.acts)) if (a !== u.acts.Idle_Loop) a.stop(); u.acts.Idle_Loop.reset().stopFading().setEffectiveWeight(1).play(); }
     u.manualLast = !!(u.manual && !u.pose);

@@ -6,7 +6,7 @@ const World = (() => {
   const lowPower = (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer: coarse)').matches;
   const canvas = document.getElementById('view');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.5 : 2));
+  
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.25, 20000), time = { value: 0 };
@@ -77,7 +77,7 @@ const World = (() => {
   }
   let boxSize = 0;
   function aimSun(focus, reach) {   // the shadow box follows what you look at, wider from higher up
-    const size = reach > 150 ? 190 : reach > 60 ? 110 : 55, c = sun.shadow.camera;
+    const size = reach > 150 ? 190 : reach > 60 ? 110 : 55, c = sun.shadow.camera; sun.shadow.normalBias = size * 0.001;
     if (size !== boxSize) { boxSize = size; c.left = c.bottom = -size; c.right = c.top = size; c.updateProjectionMatrix(); }
     const snap = size / 40; sun.target.position.set(Math.round(focus.x / snap) * snap, 0, Math.round(focus.z / snap) * snap);
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 400);
@@ -189,7 +189,15 @@ const World = (() => {
     const s = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); s.frustumCulled = false; scene.add(s);
   })();
 
+  // ---- keeping it smooth: when frames run long, ask less of the machine, a step at a time (and remember, so the next
+  // visit starts near there). Sharpness goes first, then how often shadows are redrawn, then the grass far off.
+  const LEVELS = [[1, 2, 1], [0.8, 2, 0.9], [0.68, 2, 0.8], [0.56, 2, 0.6], [0.45, 3, 0.4]], full = Math.min(devicePixelRatio, lowPower ? 1.5 : 1.75); let level = 0, frames = 0, spent = 0, tick = 0;
+  try { level = Math.max(0, Math.min(3, (+localStorage.getItem('pk.level') || 0) - 1)); } catch (e) { /* private mode */ }
+  function apply() { renderer.setPixelRatio(Math.max(0.6, full * LEVELS[level][0])); resize(); Nature.detail = LEVELS[level][2]; for (const I of Crowd.meshes) I.castShadow = !lowPower && level < 3; }
+  function pace(raw) { if (raw > 0.4) return; spent += raw; if (++frames < 30) return; const avg = spent / frames; frames = spent = 0; if (avg > 0.0215 && level < LEVELS.length - 1) { level++; apply(); try { localStorage.setItem('pk.level', level); } catch (e) { /* private mode */ } } }
+  renderer.shadowMap.autoUpdate = false;
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize);
-  return { scene, camera, renderer, sun, sunDir, time, lowPower, buildGround, water, TIMES, NOISE, setTime, aimSun, resize, waveAt, heightAt: Plan.heightAt, get timeKey() { return timeKey; }, render() { renderer.render(scene, camera); } };
+  // In render: three counts a frame before drawing shadows and skips skins it thinks it has done: without the frame++ a frame with no shadows would draw the body a step behind its hair
+  return { pace, apply, get level() { return level; }, scene, camera, renderer, sun, sunDir, time, lowPower, buildGround, water, TIMES, NOISE, setTime, aimSun, resize, waveAt, heightAt: Plan.heightAt, get timeKey() { return timeKey; }, render() { if (tick++ % LEVELS[level][1] === 0) renderer.shadowMap.needsUpdate = true; Nature.update(camera); renderer.info.render.frame++; renderer.render(scene, camera); } };
 })();
