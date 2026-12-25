@@ -37,7 +37,7 @@ h2 { font-size: var(--t-xl); font-weight: 700; letter-spacing: -.01em; }
 h3 { font-size: var(--t-lg); font-weight: 700; }
 h4 { font-size: var(--t-sm); font-weight: 600; color: var(--g-600); display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
 .muted { color: var(--g-500); font-weight: 400; }
-.wrap { max-width: 980px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s8); padding-left: max(var(--s4), env(safe-area-inset-left)); padding-right: max(var(--s4), env(safe-area-inset-right)); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s8); padding-left: max(var(--s4), env(safe-area-inset-left)); padding-right: max(var(--s4), env(safe-area-inset-right)); }
 section + section, .alerts + section { margin-top: var(--s5); }
 .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-md); padding: var(--s5); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s4); margin-bottom: var(--s3); }
@@ -320,3 +320,15 @@ section + section, .alerts + section { margin-top: var(--s5); }
 .why-btn { border: 0; font: inherit; display: inline-flex; align-items: center; gap: 6px; }
 .why-q { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .08); font-size: 11px; font-weight: 800; }
 .why-link { margin-top: var(--s2); border: 0; background: none; padding: 0; font: inherit; font-size: var(--t-sm); color: var(--p-100); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+
+/* Wide screens: the day's hours and the snow on the left, the mountain beside them, the trip across the bottom */
+.board { margin-top: var(--s5); display: grid; gap: var(--s5); }
+.board section + section, .board .col + section { margin-top: 0; }
+.board .col { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
+@media (min-width: 1180px) {
+  .board { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+  .board > #trip { grid-column: 1 / -1; }
+  .board .facts, .board .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 6 facts: two even rows */
+  .board #day .hours { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }   /* the whole lift day in one row */
+  .answer .closed-note, .answer .check { max-width: 860px; }
+}
