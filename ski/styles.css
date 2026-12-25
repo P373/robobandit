@@ -309,10 +309,16 @@ section + section, .alerts + section { margin-top: var(--s5); }
 .why-list li { display: grid; grid-template-columns: 18px 1fr; gap: var(--s2); line-height: 1.4; color: var(--g-600); }
 .why-list b { color: var(--g-800); font-weight: 600; }
 .w-mark { font-weight: 800; text-align: center; }
-.w-ok .w-mark { color: var(--g-400); }
+.w-ok .w-mark { color: var(--go-dot); }
+.why-list li.w-skip, .why-list li.w-maybe, .why-list li.w-go { border-radius: 8px; padding: 6px 8px 6px 4px; }
+.why-list li.w-skip { background: var(--skip-bg); color: var(--skip-fg); }
+.why-list li.w-maybe { background: var(--maybe-bg); color: var(--maybe-fg); }
+.why-list li.w-go { background: var(--go-bg); color: var(--go-fg); }
+.why-list li.w-skip b, .why-list li.w-maybe b, .why-list li.w-go b { color: inherit; }
 .w-maybe .w-mark { color: var(--maybe-fg); }
 .w-skip .w-mark { color: var(--skip-fg); }
 .w-go .w-mark { color: var(--go-fg); }
+.w-ok, .w-note { padding: 0 8px 0 4px; }
 .w-note .w-mark { color: var(--g-400); }
 .why-rule { margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--g-100); font-size: var(--t-xs); color: var(--g-500); }
 .why-close { position: absolute; top: var(--s2); right: var(--s2); width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--g-50); color: var(--g-600); font-size: 20px; line-height: 1; cursor: pointer; }

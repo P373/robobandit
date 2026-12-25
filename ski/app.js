@@ -517,7 +517,9 @@ function explain(d) {
   return { lv, why, rows };
 }
 function whyHtml(d) {
-  const e = explain(d), mark = { 0: '✓', 1: '!', 2: '✕', good: '+', note: '·' }, cls = { 0: 'ok', 1: 'maybe', 2: 'skip', good: 'go', note: 'note' };
+  const e = explain(d), rank = { 2: 0, 1: 1, good: 2, 0: 3, note: 4 };
+  e.rows.sort((a, b) => rank[a.lv] - rank[b.lv]);
+  const mark = { 0: '✓', 1: '!', 2: '✕', good: '+', note: '·' }, cls = { 0: 'ok', 1: 'maybe', 2: 'skip', good: 'go', note: 'note' };
   return `<p class="why-head"><span class="pill ${e.lv.cls}">${esc(e.lv.word)}</span> <b>${esc(d.name.wk)}, ${esc(d.name.date)}</b></p>
     <p class="why-sum">${esc(e.why)}</p>
     <ul class="why-list">${e.rows.map((x) => `<li class="w-${cls[x.lv]}"><span class="w-mark" aria-hidden="true">${mark[x.lv]}</span><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></li>`).join('')}</ul>
@@ -695,7 +697,7 @@ function renderStrip() {
     const lv = badge(d);
     const snow = d.snowDay >= 0.1 ? `<span class="d-snow">${inch(d.snowDay)}</span>` : '<span class="d-snow none">–</span>';
     const inTrip = d.key >= state.trip.up && d.key <= state.trip.home;
-    return `<button type="button" class="day ${d.key === state.pick ? 'on' : ''} ${inTrip ? 'trip' : ''} ${d.src === 'gfs' ? 'model' : ''}" data-pick="${d.key}" aria-pressed="${d.key === state.pick}">
+    return `<button type="button" class="day ${d.key === state.pick ? 'on' : ''} ${inTrip ? 'trip' : ''} ${d.src === 'gfs' ? 'model' : ''}" data-pick="${d.key}" data-why-hover="${d.key}" aria-pressed="${d.key === state.pick}">
       <span class="d-name">${esc(d.i < 2 ? d.name.long : d.name.short)}</span>
       <span class="d-date">${esc(d.name.date)}</span>
       ${icon(d.cond.icon)}
@@ -1056,7 +1058,7 @@ function setSheet(open) {
 // The "why" popover: hover with a mouse, tap on a phone
 let whyPinned = false;
 function showWhy(el, pin) {
-  const d = state.days.find((x) => x && x.key === el.getAttribute('data-why'));
+  const d = state.days.find((x) => x && x.key === (el.getAttribute('data-why') || el.getAttribute('data-why-hover')));
   if (!d) return;
   let pop = $('why-pop');
   if (!pop) { pop = document.createElement('div'); pop.id = 'why-pop'; pop.className = 'why-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'What went into this'); document.body.appendChild(pop); }
@@ -1066,18 +1068,18 @@ function showWhy(el, pin) {
   pop.style.width = w + 'px';
   const left = Math.max(8, Math.min(a.left + a.width / 2 - w / 2, window.innerWidth - w - 8));
   const h = pop.offsetHeight, below = a.bottom + 8, above = a.top - h - 8;
-  const top = below + h <= window.innerHeight - 8 || above < 8 ? below : above;
+  const top = el.hasAttribute('data-why-hover') || below + h <= window.innerHeight - 8 || above < 8 ? below : above;   // a day tile: always beneath it
   pop.style.left = left + window.scrollX + 'px'; pop.style.top = Math.max(8, top) + window.scrollY + 'px';
 }
 function hideWhy() { const pop = $('why-pop'); if (pop) pop.hidden = true; whyPinned = false; }
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse' || whyPinned) return;
-  const el = e.target.closest('[data-why]');
+  const el = e.target.closest('[data-why-hover]') || e.target.closest('[data-why]');
   if (el) showWhy(el, false);
 });
 document.addEventListener('pointerout', (e) => {
   if (e.pointerType !== 'mouse' || whyPinned) return;
-  const el = e.target.closest('[data-why]');
+  const el = e.target.closest('[data-why-hover]') || e.target.closest('[data-why]');
   if (el && !el.contains(e.relatedTarget)) hideWhy();
 });
 window.addEventListener('resize', hideWhy);
