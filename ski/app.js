@@ -366,6 +366,9 @@ function summarizeDay(r, d, key, i, trip) {
   for (let h = from; h < to; h++) ski.push(at(hourOf(key, h)));
   for (let h = 0; h < 24; h++) all.push(at(hourOf(key, h)));
   for (let h = from - 48; h < from; h++) before.push(at(hourOf(key, h)));   // the 48 hours before first chair: the fresh snow
+  const recent = [];
+  for (let h = from - 72; h < from; h++) recent.push(at(hourOf(key, h)));   // the 3 days before: rain or a thaw since
+  const rk = recent.filter(Boolean);
   const known = ski.filter(Boolean);
   if (!known.length) return null;
   const day = {
@@ -376,6 +379,7 @@ function summarizeDay(r, d, key, i, trip) {
     rainSki: sum(ski, (x) => x.rain), iceDay: sum(all, (x) => x.ice),
     gust: max(ski, (x) => x.gust), wind: max(ski, (x) => x.wind), sky: skyAvg(ski),
     src: known.filter((x) => x.src === 'nws').length >= known.length / 2 ? 'nws' : 'gfs',
+    recent: rk.length >= 36 ? { rain: sum(rk, (x) => x.rain + x.ice), snow: sum(rk, (x) => x.snow), warm: max(rk, (x) => x.temp), thaw: rk.filter((x) => x.temp >= 45).length } : null,
     making: snowmakingHours(at, key), closed: closedOn(d.report, key), events: eventsOn(d.report, key), text: '',
   };
   day.surface = surface(at, key, day.fresh);
@@ -434,6 +438,16 @@ function isBusy(d) {
   return '';
 }
 
+// The 3 days before first chair: heavy rain or a long thaw without fresh snow since spoils the snow
+function recentCheck(d) {
+  const x = d.recent;
+  if (!x) return null;
+  const covered = d.fresh >= 2;
+  if (!covered && x.rain >= 1.5 && x.warm >= 50) return { lv: 2, word: `Heavy, warm rain in the last 3 days (${inch(x.rain)}, up to ${r0(x.warm)}°): thin, washed-out cover` };
+  if (!covered && x.rain >= 0.25) return { lv: 1, word: `Rain in the last 3 days (${inch(x.rain)}): snow likely wet or firm` };
+  if (!covered && x.thaw >= 12) return { lv: 1, word: `A thaw in the last 3 days (${x.thaw} hours above 45°, up to ${r0(x.warm)}°): soft, then firm` };
+  return { lv: 0, word: '' };
+}
 function judge(d, trip) {
   const bad = [], good = [];
   const g = r0(d.gust), f = r0(d.feelsMin);
@@ -446,6 +460,8 @@ function judge(d, trip) {
   else if (f <= 0) bad.push([1, `Feels like ${f}° up top`]);
   if (d.tempSki >= 46) bad.push([1, `Warm (${r0(d.tempSki)}°): slushy`]);
   if (d.surface) bad.push([d.surface.lv, d.surface.word]);
+  const rc = recentCheck(d);
+  if (rc && rc.lv && !(d.surface && rc.lv === 1)) bad.push([rc.lv, rc.word]);
   if (d.drive) {
     const dl = Math.max(d.drive.up.lv, d.drive.home.lv);
     if (dl) bad.push([dl, dl === 2 ? 'Rough drive' : 'Some snow on the drive']);
@@ -482,6 +498,11 @@ function explain(d) {
   add(f <= -15 ? 2 : f <= 0 ? 1 : 0, 'Cold', `Feels like ${f}° at its coldest up top. ${f <= -15 ? 'Frostbite weather' : f <= 0 ? 'Bundle up' : 'Fine'} (skip at −15°, a look at 0°).`);
   add(d.tempSki >= 46 ? 1 : 0, 'Warmth', `${r0(d.tempSki)}° at the base at its warmest. ${d.tempSki >= 46 ? 'Soft, slushy snow' : 'Snow should hold up'} (a look at 46°).`);
   add(d.surface ? d.surface.lv : 0, 'Surface', d.surface ? d.surface.word + '.' : 'No rain-then-freeze in the last few days.');
+  const rc = recentCheck(d);
+  if (rc) {
+    const x = d.recent, parts = [x.rain >= 0.05 ? `${inch(x.rain)} rain` : 'no rain', x.snow >= 0.1 ? `${inch(x.snow)} snow` : 'no snow', `up to ${r0(x.warm)}°`];
+    add(rc.lv, 'Last 3 days', `${parts.join(', ')}.${rc.lv ? ' ' + rc.word.replace(/^[^:]*: /, '').replace(/^./, (c) => c.toUpperCase()) + '.' : d.fresh >= 2 && x.rain >= 0.25 ? ' Fresh snow since covers it.' : ' Nothing that spoils the snow.'} (Skip after 1.5″ of rain above 50°; a look after 0.25″ of rain or 12 hours above 45°, unless 2″ of snow fell since.)`);
+  }
   if (d.drive) {
     const dl = Math.max(d.drive.up.lv, d.drive.home.lv);
     add(dl, 'Drive', dl === 2 ? 'Snow or ice on the roads: a rough drive.' : dl === 1 ? 'Some snow on the drive.' : `Clear roads expected both ways, leaving ${shortTime(Math.max(4 * 60, d.lifts.open - state.trip.route.total))}.`);
@@ -944,7 +965,7 @@ function renderAnswerLoading() {
 function loadList() {
   const pts = RESORTS.map((r) => r.summit);
   return Promise.all([
-    gfsPoints('summits', pts, 0),
+    gfsPoints('summits', pts, 3),
     Promise.all(RESORTS.map((r) => nwsPoint(r.summit, false))),
     Promise.all(RESORTS.map((r) => (state.data[r.id] && state.data[r.id].report ? Promise.resolve({ value: state.data[r.id].report }) : loadReport(r)))),
   ]).then((res) => {
