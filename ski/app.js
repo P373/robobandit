@@ -607,8 +607,34 @@ function renderSheet() {
   <p class="sheet-note">Snow is the next 3 days at the summit; the best day counts the mountain's weather and whether it's open, not yet the drive.</p>`;
 }
 
+// The week behind us: what fell and how cold it got, from the model's record of those days (GFS)
+const PAST = 7;
+function pastDay(at, key, n) {
+  const all = [], ski = [];
+  for (let h = 0; h < 24; h++) all.push(at(hourOf(key, h)));
+  for (let h = 9; h < 16; h++) ski.push(at(hourOf(key, h)));
+  if (all.filter(Boolean).length < 12) return null;
+  const d = { key, ago: n, name: dayName(key, -n), hi: max(all, (x) => x.temp), lo: min(all, (x) => x.temp),
+    snowDay: sum(all, (x) => x.snow), snowSki: sum(ski, (x) => x.snow), rainDay: sum(all, (x) => x.rain), rainSki: sum(all, (x) => x.rain),
+    iceDay: sum(all, (x) => x.ice), sky: skyAvg(ski) };
+  d.cond = condition(d);
+  return d;
+}
 function renderStrip() {
-  $('days').innerHTML = state.days.map((d) => {
+  const at = mountainAt(D()), td = today(), past = [];
+  for (let n = PAST; n >= 1; n--) past.push(pastDay(at, addDays(td, -n), n));
+  const shown = past.filter(Boolean);
+  const pastHtml = shown.map((d, j) => {
+    const wet = [d.snowDay >= 0.1 ? `<span class="d-snow">${inch(d.snowDay)} snow</span>` : '', d.rainDay + d.iceDay >= 0.05 ? `<span class="d-rain">${inch(d.rainDay + d.iceDay)} ${d.iceDay >= 0.05 ? 'ice' : 'rain'}</span>` : ''].filter(Boolean).join('');
+    return `<div class="day past${j === shown.length - 1 ? ' last' : ''}" role="listitem" title="${esc(d.name.wk)}, ${esc(d.name.date)}: ${esc(d.cond.word)}">
+      <span class="d-name">${esc(d.ago === 1 ? 'Yesterday' : d.name.short)}</span>
+      <span class="d-date">${esc(d.name.date)}</span>
+      ${icon(d.cond.icon)}
+      <span class="d-temp"><b>${r0(d.hi)}°</b> ${r0(d.lo)}°</span>
+      ${wet || '<span class="d-snow none">dry</span>'}
+    </div>`;
+  }).join('');
+  $('days').innerHTML = pastHtml + state.days.map((d) => {
     if (!d) return '';
     const lv = badge(d);
     const snow = d.snowDay >= 0.1 ? `<span class="d-snow">${inch(d.snowDay)}</span>` : '<span class="d-snow none">–</span>';
@@ -623,6 +649,9 @@ function renderStrip() {
       ${d.events.length ? `<span class="d-ev" title="${esc(d.events.map((e) => e.title).join(', '))}">${d.events.length} event${d.events.length > 1 ? 's' : ''}</span>` : '<span class="d-ev none"></span>'}
     </button>`;
   }).join('');
+  // start at today: the past week is a scroll to the left (only the first time, so a tap doesn't jump)
+  const box = $('days'), now = box.querySelector('.day:not(.past)');
+  if (now && box.dataset.at !== state.resort) { box.dataset.at = state.resort; box.scrollLeft += now.getBoundingClientRect().left - box.getBoundingClientRect().left - 4; }
 }
 
 function renderDay() {
@@ -901,7 +930,7 @@ function loadResort(r) {
   return Promise.all([
     nwsPoint(r.base, true),
     nwsPoint(r.summit, false),
-    gfsPoints('resort:' + routeKey, [r.summit, r.base].concat(rpts), 3),   // one request: summit, base and the drive
+    gfsPoints('resort:' + routeKey, [r.summit, r.base].concat(rpts), 7),   // one request: summit, base and the drive
     Promise.all(rpts.map((p) => nwsPoint(p, false))),
     loadAlerts(r, [{ name: r.name, lat: r.base.lat, lon: r.base.lon }].concat(rpts.filter((p) => !p.approx && p.min > 0))),
     loadObs(r.obs.id),
