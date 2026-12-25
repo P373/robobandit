@@ -649,9 +649,13 @@ function renderStrip() {
       ${d.events.length ? `<span class="d-ev" title="${esc(d.events.map((e) => e.title).join(', '))}">${d.events.length} event${d.events.length > 1 ? 's' : ''}</span>` : '<span class="d-ev none"></span>'}
     </button>`;
   }).join('');
-  // start at today: the past week is a scroll to the left (only the first time, so a tap doesn't jump)
-  const box = $('days'), now = box.querySelector('.day:not(.past)');
-  if (now && box.dataset.at !== state.resort) { box.dataset.at = state.resort; box.scrollLeft += now.getBoundingClientRect().left - box.getBoundingClientRect().left - 4; }
+    // open with yesterday in full and half of the day before showing, so it's plain there's more to the left
+  const box = $('days'), pastEls = box.querySelectorAll('.day.past'), now = box.querySelector('.day:not(.past)');
+  if (now && box.dataset.at !== state.resort) {
+    box.dataset.at = state.resort;
+    const edge = pastEls.length >= 2 ? pastEls[pastEls.length - 2].getBoundingClientRect() : null;
+    box.scrollLeft += edge ? edge.left + edge.width / 2 - box.getBoundingClientRect().left : now.getBoundingClientRect().left - box.getBoundingClientRect().left - 4;
+  }
 }
 
 function renderDay() {
