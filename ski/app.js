@@ -1057,6 +1057,7 @@ function render() {
     $('answer').innerHTML = `<p class="q">Should we go skiing at</p>${pickerHtml(r)}<h1>No forecast right now.</h1><p class="answer-date">The weather services didn't answer. Try again in a few minutes.</p>`;
   } else renderAnswer();
   renderSheet();
+  renderScene();
   renderStrip();
   renderDay();
   renderTrip();
@@ -1066,6 +1067,59 @@ function render() {
   renderCams();
   renderAlerts();
   renderStatus();
+}
+
+// ---------- the scene: the picked day, drawn ----------
+function sceneFor(day) {
+  const d = D(), rep = d.report, r = R();
+  const p = { seed: 3 };
+  const pre = day.iceDay > 0.01 ? 'freezing rain' : day.rainSki > 0.05 && day.snowSki > 0.3 ? 'mix' : day.rainSki > 0.05 ? 'rain' : day.snowSki >= 4 ? 'heavy snow' : day.snowSki >= 0.3 ? 'light snow' : 'none';
+  p.precip = pre;
+  const cloud = day.sky == null ? 50 : day.sky;
+  const fresh = (day.fresh || 0) + (day.snowSki || 0);
+  if (/fog/i.test(day.text || '')) p.sky = 'fog';
+  else if (day.snowSki >= 4 || day.rainSki >= 0.3 || pre === 'freezing rain') p.sky = 'storm';
+  else if (pre !== 'none' || cloud >= 75) p.sky = 'overcast';
+  else if (cloud >= 45) p.sky = 'partly';
+  else p.sky = fresh >= 3 || cloud < 15 ? 'bluebird' : 'clear';
+  p.wind = day.gust >= 40 ? 'strong' : day.gust >= 22 ? 'breezy' : 'calm';
+  p.temp = day.tempSki >= 45 ? 'warm' : day.tempSki >= 36 ? 'mild' : day.feelsMin <= -5 ? 'arctic' : 'cold';
+  // depth: the mountain's reported base, else the weather model's snow on the ground
+  let depth = null, depthWord;
+  if (rep && rep.snow && rep.snow.base != null) { depth = rep.snow.base; depthWord = `${r0(depth)}″ base`; }
+  else if (d.season && d.season.depth != null) { depth = d.season.depth; depthWord = `about ${r0(depth)}″ on the ground (model)`; }
+  if (depth != null && day.i > 0) depth += day.fresh || 0;
+  // cover: open trails out of all
+  const ot = rep && /^(\d+)\/(\d+)/.exec(rep.openTrails || '');
+  const making = !!(rep && rep.snowmaking && (rep.snowmaking.trails.length || rep.snowmaking.areas.length));
+  let cover, trailWord = '';
+  if (ot && +ot[2] > 0) {
+    cover = ot[1] / ot[2];
+    trailWord = `${ot[1]} of ${ot[2]} trails open`;
+    if (+ot[1] === 0 && (depth == null || depth > 0)) { cover = 0.2; p.making = true; trailWord += (rep.snowmaking && rep.snowmaking.said.length) || making ? ', making snow' : ''; }
+  } else cover = depth == null ? 0.8 : depth >= 12 ? 0.9 : depth > 0 ? 0.5 : 0;
+  if (making || (cover < 0.5 && day.making >= 6)) p.making = true;
+  if (depth == null) depth = cover > 0 ? 10 + cover * 20 : 0;
+  p.depth = depth; p.cover = cover; p.fresh = fresh;
+  const rc = day.recent || {};
+  p.surface = fresh >= 3 ? 'powder' : day.surface ? 'ice' : day.tempSki >= 40 && (day.rainSki > 0 || rc.thaw >= 6) ? 'slush' : rc.rain >= 0.5 && cover < 0.6 ? 'bare' : 'groomed';
+  p.drips = day.tempSki >= 42 || (rc.rain >= 0.5 && day.tempSki >= 34);
+  p.seed = 3 + (day.i % 5);
+  const cap = [day.i === 0 ? 'Today' : `${day.name.wk} ${day.name.date}`, depthWord || 'base not reported', trailWord].filter(Boolean).join(' · ');
+  return { p, cap };
+}
+const quietMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let sceneSig = '';
+function renderScene() {
+  const el = $('scene'); if (!el || !window.skiScene) return;
+  const day = state.days && state.days.find((x) => x && x.key === state.pick);
+  if (!day) return;
+  const { p, cap } = sceneFor(day);
+  const narrow = innerWidth <= 700;
+  const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
+  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { moving: !quietMotion(), align: narrow ? 'xMaxYMid' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
+  $('scene-cap').textContent = cap;
+  $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp;
 }
 function renderAnswerLoading() {
   $('answer').className = 'answer';
@@ -1229,7 +1283,7 @@ document.addEventListener('click', (e) => {
   const key = b.getAttribute('data-pick');
   if (state.trip.up === state.trip.home) { state.trip.up = key; state.trip.home = key; }   // a day trip follows the day you pick
   state.pick = key;
-  renderStrip(); renderDay(); renderTrip(); renderHome();
+  renderScene(); renderStrip(); renderDay(); renderTrip(); renderHome();
   if (b.getAttribute('data-trip')) $('trip').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideWhy(); if (e.key === 'Escape' && state.sheet) { setSheet(false); const b = $('pick'); if (b) b.focus(); } });
@@ -1241,7 +1295,7 @@ document.addEventListener('change', (e) => {
   else if (id === 'trip-back') t.back = +e.target.value;
   else return;
   savePrefs(); fixTrip();
-  renderStrip(); renderDay(); renderTrip(); renderHome();
+  renderScene(); renderStrip(); renderDay(); renderTrip(); renderHome();
 });
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'home-form') return;
@@ -1270,6 +1324,9 @@ function share() {
 }
 
 if ('IntersectionObserver' in window) new IntersectionObserver((es) => { $('mini').classList.toggle('show', !es[0].isIntersecting && !!D().loadedAt); }, { rootMargin: '-40px 0px 0px 0px' }).observe($('answer'));
+let sceneT;
+addEventListener('resize', () => { clearTimeout(sceneT); sceneT = setTimeout(renderScene, 200); });
+if (window.matchMedia) { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', renderScene); }
 const start = new URL(location.href).searchParams.get('m');
 show(RESORTS.some((r) => r.id === start) ? start : RESORTS[0].id, { keepUrl: true });
 setInterval(() => { const d = state.data[state.resort]; if (d) d.stale = true; state.listLoaded = false; show(state.resort, { keepUrl: true }); }, 30 * 60 * 1000);

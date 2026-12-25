@@ -479,3 +479,22 @@ button.crow:hover { background: var(--g-50); }
   .cnote { grid-column: 2 / 4; font-size: var(--t-xs); color: var(--g-500); }
   .side { gap: 4px; }
 }
+
+/* ---------- the hero: the picked day, drawn, with the answer over it ---------- */
+.hero { position: relative; min-height: clamp(560px, 48vw, 720px); padding: var(--s6); border-radius: 18px; box-shadow: var(--shadow-lg); background: #3f86d0; }
+.scene { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; }
+.scene svg { display: block; width: 100%; height: 100%; }
+.hero .answer-wrap { position: relative; z-index: 2; max-width: 620px; }
+.hero .answer { background: rgba(16, 42, 67, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 12px 40px rgba(16, 42, 67, .3); }
+.hero .answer::after { display: none; }
+.hero .answer .before { background: rgba(255, 255, 255, .08); }
+.scene-cap { position: absolute; z-index: 1; left: var(--s6); bottom: var(--s4); margin: 0; padding: 6px 12px; border-radius: 999px;
+  background: rgba(16, 42, 67, .72); color: #fff; font-size: var(--t-xs); font-weight: 600; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.scene-cap:empty { display: none; }
+@media (max-width: 700px) {
+  .hero { min-height: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  .scene { bottom: auto; height: 300px; border-radius: 16px; }
+  .hero .answer-wrap { max-width: none; padding-top: 210px; }
+  .hero .answer { background: rgba(16, 42, 67, .9); }
+  .scene-cap { left: var(--s3); right: var(--s3); top: 146px; bottom: auto; font-size: 11px; width: fit-content; }
+}
