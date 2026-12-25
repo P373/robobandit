@@ -299,3 +299,24 @@ section + section, .alerts + section { margin-top: var(--s5); }
   .pick { font-size: var(--t-xl); }
   .sheet .row { padding: var(--s3) var(--s2); }
 }
+
+/* the "why" popover */
+.why-pop { position: absolute; z-index: 40; background: #fff; color: var(--g-800); border-radius: 12px; box-shadow: var(--shadow-lg), 0 0 0 1px rgba(16, 42, 67, .06); padding: var(--s4); font-size: var(--t-sm); text-align: left; }
+.why-pop[hidden] { display: none; }
+.why-head { display: flex; align-items: center; gap: var(--s2); padding-right: var(--s5); }
+.why-sum { margin-top: var(--s2); color: var(--g-700); }
+.why-list { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); }
+.why-list li { display: grid; grid-template-columns: 18px 1fr; gap: var(--s2); line-height: 1.4; color: var(--g-600); }
+.why-list b { color: var(--g-800); font-weight: 600; }
+.w-mark { font-weight: 800; text-align: center; }
+.w-ok .w-mark { color: var(--g-400); }
+.w-maybe .w-mark { color: var(--maybe-fg); }
+.w-skip .w-mark { color: var(--skip-fg); }
+.w-go .w-mark { color: var(--go-fg); }
+.w-note .w-mark { color: var(--g-400); }
+.why-rule { margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--g-100); font-size: var(--t-xs); color: var(--g-500); }
+.why-close { position: absolute; top: var(--s2); right: var(--s2); width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--g-50); color: var(--g-600); font-size: 20px; line-height: 1; cursor: pointer; }
+[data-why] { cursor: help; }
+.why-btn { border: 0; font: inherit; display: inline-flex; align-items: center; gap: 6px; }
+.why-q { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .08); font-size: 11px; font-weight: 800; }
+.why-link { margin-top: var(--s2); border: 0; background: none; padding: 0; font: inherit; font-size: var(--t-sm); color: var(--p-100); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }

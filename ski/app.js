@@ -468,6 +468,40 @@ function judge(d, trip) {
     + Math.min(30, d.fresh * 4) + (d.cond.icon === 'sun' ? 8 : d.cond.icon === 'partly' ? 4 : 0)
     - (d.busy ? 6 : 0) - (d.src === 'gfs' ? 6 : 0) - d.i * 0.5;
 }
+// What went into a day's verdict, check by check, in the same thresholds judge() uses
+function explain(d) {
+  const r = R(), rows = [], g = r0(d.gust), f = r0(d.feelsMin), hrs = `${shortTime(d.lifts.open)}–${shortTime(Math.min(d.lifts.close, 16 * 60))}`;
+  const add = (lv, label, text) => rows.push({ lv, label, text });   // lv: 0 fine, 1 worth a look, 2 deal-breaker, 'good' a plus
+  if (d.closed) add(2, 'Open?', d.closed.until ? `${r.name} says it's closed until ${shortDate(d.closed.until)}.` : `${r.name}: ${(d.closed.why || 'closed').toLowerCase()}.`);
+  else if (!r.report) add(1, 'Open?', `Unknown: Vail doesn't let other sites read ${r.name}'s lift status. Check its site.`);
+  else add(0, 'Open?', `Nothing in ${r.name}'s report says it's closed.`);
+  if (d.late) add(2, 'Time', `Too late to drive up: it's about ${dur(state.trip.route.total)} and lifts stop at ${shortTime(d.lifts.close)}.`);
+  add(d.iceDay > 0.01 ? 2 : d.rainSki >= 0.1 ? 2 : d.rainSki >= 0.02 ? 1 : 0, 'Rain',
+    d.iceDay > 0.01 ? `Freezing rain (${inch(d.iceDay)}).` : d.rainSki >= 0.02 ? `${inch(d.rainSki)} while lifts run (${hrs}). Skip at 0.1″, a look at 0.02″.` : `Dry while lifts run (${hrs}).`);
+  add(g >= 45 ? 2 : g >= 32 ? 1 : 0, 'Wind', `Gusts to ${g} mph at the summit. ${g >= 45 ? 'Lifts may stop' : g >= 32 ? 'Top lifts may go on hold' : 'Fine for lifts'} (skip at 45, a look at 32).`);
+  add(f <= -15 ? 2 : f <= 0 ? 1 : 0, 'Cold', `Feels like ${f}° at its coldest up top. ${f <= -15 ? 'Frostbite weather' : f <= 0 ? 'Bundle up' : 'Fine'} (skip at −15°, a look at 0°).`);
+  add(d.tempSki >= 46 ? 1 : 0, 'Warmth', `${r0(d.tempSki)}° at the base at its warmest. ${d.tempSki >= 46 ? 'Soft, slushy snow' : 'Snow should hold up'} (a look at 46°).`);
+  add(d.surface ? d.surface.lv : 0, 'Surface', d.surface ? d.surface.word + '.' : 'No rain-then-freeze in the last few days.');
+  if (d.drive) {
+    const dl = Math.max(d.drive.up.lv, d.drive.home.lv);
+    add(dl, 'Drive', dl === 2 ? 'Snow or ice on the roads: a rough drive.' : dl === 1 ? 'Some snow on the drive.' : `Clear roads expected both ways, leaving ${shortTime(Math.max(4 * 60, d.lifts.open - state.trip.route.total))}.`);
+  }
+  if (d.fresh >= 2) add('good', 'Fresh snow', `${inch(d.fresh)} in the 48 hours before first chair.`);
+  if (d.cond.icon === 'sun') add('good', 'Sun', 'Sunny while you ski.');
+  if (d.busy) add('note', 'Crowds', `${d.busy}. Doesn't change the verdict, but counts when picking the best day.`);
+  add('note', 'Forecast', d.src === 'nws' ? 'National Weather Service, for the summit and base.' : 'NOAA\'s GFS model: this far out it\'s a rougher guess.');
+  const lv = badge(d), worst = rows.filter((x) => typeof x.lv === 'number' && x.lv > 0).sort((a, b) => b.lv - a.lv);
+  const why = d.closed ? 'The mountain says it\'s closed.' : d.late ? 'It\'s too late to get there today.'
+    : !worst.length ? 'Nothing against it.' : worst[0].lv === 2 ? `A deal-breaker: ${worst[0].label.toLowerCase()}.` : `Worth a look: ${worst.map((x) => x.label.toLowerCase()).join(', ')}.`;
+  return { lv, why, rows };
+}
+function whyHtml(d) {
+  const e = explain(d), mark = { 0: '✓', 1: '!', 2: '✕', good: '+', note: '·' }, cls = { 0: 'ok', 1: 'maybe', 2: 'skip', good: 'go', note: 'note' };
+  return `<p class="why-head"><span class="pill ${e.lv.cls}">${esc(e.lv.word)}</span> <b>${esc(d.name.wk)}, ${esc(d.name.date)}</b></p>
+    <p class="why-sum">${esc(e.why)}</p>
+    <ul class="why-list">${e.rows.map((x) => `<li class="w-${cls[x.lv]}"><span class="w-mark" aria-hidden="true">${mark[x.lv]}</span><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></li>`).join('')}</ul>
+    <p class="why-rule">Go: nothing against it. Maybe: something worth a look. Skip: a deal-breaker.</p>`;
+}
 const LEVEL = [{ cls: 'go', word: 'Go' }, { cls: 'maybe', word: 'Maybe' }, { cls: 'skip', word: 'Skip' }];
 function badge(d) {
   if (d.closed) return { cls: 'late', word: 'Closed' };
@@ -544,6 +578,7 @@ function renderAnswer() {
     ${pickerHtml(r)}
     <h1>${esc(head)}</h1>
     ${sub ? `<p class="answer-date">${sub}</p>` : ''}
+    ${best ? `<button type="button" class="why-link" data-why="${best.key}" aria-haspopup="dialog">What went into this?</button>` : ''}
     ${why.length ? `<ul class="why">${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<p class="also">Also good: ${esc(others.join(', '))}</p>` : ''}
     ${today0 && today0.late && !today0.closed ? `<p class="also">Too late to drive up today: it's about ${dur(state.trip.route.total)}.</p>` : ''}
@@ -645,7 +680,7 @@ function renderStrip() {
       ${icon(d.cond.icon)}
       <span class="d-temp"><b>${r0(d.hi)}°</b> ${r0(d.lo)}°</span>
       ${snow}
-      <span class="pill ${lv.cls}">${lv.word}</span>
+      <span class="pill ${lv.cls}" data-why="${d.key}">${lv.word}</span>
       ${d.events.length ? `<span class="d-ev" title="${esc(d.events.map((e) => e.title).join(', '))}">${d.events.length} event${d.events.length > 1 ? 's' : ''}</span>` : '<span class="d-ev none"></span>'}
     </button>`;
   }).join('');
@@ -680,7 +715,7 @@ function renderDay() {
         <h2>${esc(d.name.long)} <span class="muted">${esc(d.i < 2 ? d.name.wk + ', ' : '')}${esc(d.name.date)}</span></h2>
         <p class="day-text">${esc(d.text || d.cond.word)}${d.busy ? ` · <span class="muted">${esc(d.busy)}</span>` : ''}</p>
       </div>
-      <span class="pill lg ${lv.cls}">${lv.word}</span>
+      <button type="button" class="pill lg ${lv.cls} why-btn" data-why="${d.key}" aria-haspopup="dialog" title="What went into this">${lv.word}<span class="why-q" aria-hidden="true">?</span></button>
     </header>
     ${d.closed ? `<p class="closed-note light">${esc(r.name)} says it's ${d.closed.until ? `closed for skiing until ${esc(shortDate(d.closed.until))}` : esc((d.closed.why || 'closed').toLowerCase())}.</p>` : ''}
     ${d.bad.length || d.good.length ? `<ul class="reasons">${d.bad.map((b) => `<li class="r-${b[0] === 2 ? 'skip' : 'maybe'}">${esc(b[1])}</li>`).join('')}${d.good.map((g) => `<li class="r-go">${esc(g)}</li>`).join('')}</ul>` : ''}
@@ -997,8 +1032,44 @@ function setSheet(open) {
   if (open && !state.listLoaded) { state.listLoaded = true; loadList(); }
 }
 
+// The "why" popover: hover with a mouse, tap on a phone
+let whyPinned = false;
+function showWhy(el, pin) {
+  const d = state.days.find((x) => x && x.key === el.getAttribute('data-why'));
+  if (!d) return;
+  let pop = $('why-pop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'why-pop'; pop.className = 'why-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'What went into this'); document.body.appendChild(pop); }
+  pop.innerHTML = whyHtml(d) + (pin ? '<button type="button" class="why-close" data-why-close aria-label="Close">×</button>' : '');
+  pop.dataset.key = d.key; pop.hidden = false; whyPinned = !!pin;
+  const a = el.getBoundingClientRect(), w = Math.min(340, window.innerWidth - 16);
+  pop.style.width = w + 'px';
+  const left = Math.max(8, Math.min(a.left + a.width / 2 - w / 2, window.innerWidth - w - 8));
+  const h = pop.offsetHeight, below = a.bottom + 8, above = a.top - h - 8;
+  const top = below + h <= window.innerHeight - 8 || above < 8 ? below : above;
+  pop.style.left = left + window.scrollX + 'px'; pop.style.top = Math.max(8, top) + window.scrollY + 'px';
+}
+function hideWhy() { const pop = $('why-pop'); if (pop) pop.hidden = true; whyPinned = false; }
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse' || whyPinned) return;
+  const el = e.target.closest('[data-why]');
+  if (el) showWhy(el, false);
+});
+document.addEventListener('pointerout', (e) => {
+  if (e.pointerType !== 'mouse' || whyPinned) return;
+  const el = e.target.closest('[data-why]');
+  if (el && !el.contains(e.relatedTarget)) hideWhy();
+});
+window.addEventListener('resize', hideWhy);
+
 document.addEventListener('click', (e) => {
   const t = e.target;
+  const whyEl = t.closest('[data-why]'), pop = $('why-pop');
+  if (t.closest('[data-why-close]')) { hideWhy(); return; }
+  if (whyEl) {
+    const same = pop && !pop.hidden && whyPinned && pop.dataset.key === whyEl.getAttribute('data-why');
+    if (same) hideWhy(); else requestAnimationFrame(() => { const now = document.querySelector(`[data-why="${whyEl.getAttribute('data-why')}"]${whyEl.classList.contains('why-link') ? '.why-link' : whyEl.classList.contains('lg') ? '.lg' : ':not(.lg):not(.why-link)'}`); showWhy(now || whyEl, true); });
+    if (!whyEl.closest('[data-pick]')) return;   // a pill on a day card also picks that day
+  } else if (pop && !pop.hidden && !t.closest('#why-pop')) hideWhy();
   if (t.closest('#pick')) { setSheet(!state.sheet); return; }
   const row = t.closest('[data-resort]');
   if (row) { setSheet(false); show(row.getAttribute('data-resort')); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -1021,7 +1092,7 @@ document.addEventListener('click', (e) => {
   renderStrip(); renderDay(); renderTrip();
   if (b.getAttribute('data-trip')) $('trip').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sheet) { setSheet(false); const b = $('pick'); if (b) b.focus(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideWhy(); if (e.key === 'Escape' && state.sheet) { setSheet(false); const b = $('pick'); if (b) b.focus(); } });
 document.addEventListener('change', (e) => {
   const id = e.target.id, t = state.trip;
   if (id === 'trip-up') { t.up = e.target.value; if (t.home < t.up) t.home = t.up; state.pick = t.up; }
