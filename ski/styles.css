@@ -480,21 +480,30 @@ button.crow:hover { background: var(--g-50); }
   .side { gap: 4px; }
 }
 
-/* ---------- the hero: the picked day, drawn, with the answer over it ---------- */
-.hero { position: relative; min-height: clamp(560px, 48vw, 720px); padding: var(--s6); border-radius: 18px; box-shadow: var(--shadow-lg); background: #3f86d0; }
-.scene { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; }
+/* ---------- the hero: the picked day, drawn full screen, with the answer over it ---------- */
+html, body { overflow-x: clip; }
+.hero { position: relative; box-sizing: border-box; width: 100vw; margin-left: calc(50% - 50vw); margin-top: calc(-1 * var(--s5)); height: 100vh; height: 100svh; min-height: 620px;
+  padding: var(--s6) max(var(--s5), calc(50vw - 740px + var(--s4))); background: #3f86d0; }
+.scene { position: absolute; inset: 0; overflow: hidden; }
 .scene svg { display: block; width: 100%; height: 100%; }
 .hero .answer-wrap { position: relative; z-index: 2; max-width: 620px; }
 .hero .answer { background: rgba(16, 42, 67, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 12px 40px rgba(16, 42, 67, .3); }
 .hero .answer::after { display: none; }
 .hero .answer .before { background: rgba(255, 255, 255, .08); }
-.scene-cap { position: absolute; z-index: 1; left: var(--s6); bottom: var(--s4); margin: 0; padding: 6px 12px; border-radius: 999px;
+.scene-cap { position: absolute; z-index: 1; left: max(var(--s5), calc(50vw - 740px + var(--s4))); bottom: var(--s5); margin: 0; padding: 6px 12px; border-radius: 999px;
   background: rgba(16, 42, 67, .72); color: #fff; font-size: var(--t-xs); font-weight: 600; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .scene-cap:empty { display: none; }
+.scroll-cue { position: absolute; z-index: 1; left: 50%; bottom: var(--s5); transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .85); color: var(--g-800);
+  font-size: var(--t-sm); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-md); }
+.scroll-cue:hover { background: #fff; }
+.hero + .alerts, .hero + .alerts + section { margin-top: var(--s5); }
 @media (max-width: 700px) {
-  .hero { min-height: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  .scene { bottom: auto; height: 300px; border-radius: 16px; }
-  .hero .answer-wrap { max-width: none; padding-top: 210px; }
-  .hero .answer { background: rgba(16, 42, 67, .9); }
-  .scene-cap { left: var(--s3); right: var(--s3); top: 146px; bottom: auto; font-size: 11px; width: fit-content; }
+  .hero { height: auto; min-height: 100svh; padding: 0 var(--s3) var(--s5); background: var(--g-50, #f5f7fa); }
+  .scene { bottom: auto; height: 72svh; }
+  .scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(rgba(245, 247, 250, 0), #f5f7fa); }
+  .hero .answer-wrap { max-width: none; padding-top: 46svh; }
+  .hero .answer { background: rgba(16, 42, 67, .92); }
+  .scene-cap { left: var(--s3); right: auto; top: calc(var(--s3) + env(safe-area-inset-top)); bottom: auto; font-size: 11px; max-width: calc(100% - 24px); }
+  .scroll-cue { display: none; }
 }
+#week { scroll-margin-top: 64px; }

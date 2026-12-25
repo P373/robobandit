@@ -1105,6 +1105,7 @@ function sceneFor(day) {
   p.surface = fresh >= 3 ? 'powder' : day.surface ? 'ice' : day.tempSki >= 40 && (day.rainSki > 0 || rc.thaw >= 6) ? 'slush' : rc.rain >= 0.5 && cover < 0.6 ? 'bare' : 'groomed';
   p.drips = day.tempSki >= 42 || (rc.rain >= 0.5 && day.tempSki >= 34);
   p.seed = 3 + (day.i % 5);
+  if (r.id === 'cranmore') p.profile = 'cranmore';
   const cap = [day.i === 0 ? 'Today' : `${day.name.wk} ${day.name.date}`, depthWord || 'base not reported', trailWord].filter(Boolean).join(' · ');
   return { p, cap };
 }
@@ -1117,7 +1118,7 @@ function renderScene() {
   const { p, cap } = sceneFor(day);
   const narrow = innerWidth <= 700;
   const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
-  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { moving: !quietMotion(), align: narrow ? 'xMaxYMid' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
+  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
   $('scene-cap').textContent = cap;
   $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp;
 }
