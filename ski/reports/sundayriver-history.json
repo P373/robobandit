@@ -522,6 +522,61 @@
     "season": 20,
     "h24": 0
    }
+  },
+  "2026-12-26": {
+   "lifts": "0/19",
+   "trails": "13/144",
+   "open": [
+    "Cascades",
+    "Upper Sunday Punch",
+    "Jim's Whim",
+    "T2",
+    "Ecstasy",
+    "Lazy River",
+    "Sunday Punch",
+    "Tourist Trap",
+    "Broadway",
+    "Double Dipper",
+    "Easy Street",
+    "Mixing Bowl",
+    "Sundance",
+    "Outta Here",
+    "Aludra",
+    "Lights Out",
+    "Sirius",
+    "Thataway",
+    "American Express",
+    "Upper Risky Business",
+    "Dream Maker",
+    "Second Mile",
+    "Lower Downdraft",
+    "Cyclone",
+    "State Fair",
+    "Boots Off",
+    "Boots On",
+    "Kansas",
+    "Lollapalooza",
+    "Roundabout",
+    "Rogue Angel"
+   ],
+   "liftsOpen": [
+    "Barker 6 #1",
+    "Chondola #7",
+    "South Ridge Express #2",
+    "Lower Sundance Surface Lift #16",
+    "Middle Sundance Surface Lift #17",
+    "Spruce Peak Triple #8",
+    "Aurora Peak Quad #12",
+    "Jordan 8 Lift #14",
+    "Jordan Mountain Double #13"
+   ],
+   "snowmaking": [],
+   "reopen": null,
+   "snow": {
+    "base": 20,
+    "season": 20,
+    "h24": 0
+   }
   }
  }
 }

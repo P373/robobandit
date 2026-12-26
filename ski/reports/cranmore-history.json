@@ -67,6 +67,26 @@
    ],
    "snowmaking": [],
    "reopen": "2026-12-26"
+  },
+  "2026-12-26": {
+   "lifts": "4/7",
+   "trails": "3/62",
+   "open": [
+    "Beginner Basin",
+    "Macaroni",
+    "South Slope"
+   ],
+   "liftsOpen": [
+    "C-More Double",
+    "Flying Carpet",
+    "Magic Carpet",
+    "South Quad"
+   ],
+   "snowmaking": [
+    "Easy Street",
+    "Gibson"
+   ],
+   "reopen": "2027-01-02"
   }
  }
 }
