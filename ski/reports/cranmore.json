@@ -21,8 +21,8 @@
   "Please continue to check our daily snow report for the most up-to-date information on resort operations, snowmaking progress and available terrain.",
   "Merry Christmas, and we look forward to welcoming everyone back to the slopes tomorrow!"
  ],
- "openLifts": "0/7",
- "openTrails": "0/62",
+ "openLifts": "4/7",
+ "openTrails": "3/62",
  "nightTrails": "0",
  "reopen": {
   "key": "2026-12-26",
@@ -31,11 +31,13 @@
  "lifts": [
   {
    "name": "C-More Double",
-   "status": "closed"
+   "status": "open",
+   "hours": "8:30am - 4:00pm"
   },
   {
    "name": "Flying Carpet",
-   "status": "closed"
+   "status": "open",
+   "hours": "8:30am - 4:00pm"
   },
   {
    "name": "Lookout Triple",
@@ -43,7 +45,8 @@
   },
   {
    "name": "Magic Carpet",
-   "status": "closed"
+   "status": "open",
+   "hours": "8:30am - 4:00pm"
   },
   {
    "name": "Schneider Triple",
@@ -55,40 +58,44 @@
   },
   {
    "name": "South Quad",
-   "status": "closed"
+   "status": "open",
+   "hours": "8:30am - 4:00pm"
   }
  ],
  "rides": [
   {
    "name": "Giant Swing",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "10:00am - 8:00pm"
   },
   {
    "name": "Mountain Coaster",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "10:00am - 8:00pm"
   },
   {
    "name": "Soaring Eagle",
-   "status": "closed",
-   "group": "Tubing and Rides"
+   "status": "open",
+   "group": "Tubing and Rides",
+   "hours": "10:00am - 8:00pm"
   },
   {
    "name": "Tubing Park",
    "status": "open",
    "group": "Tubing and Rides",
-   "hours": "12:00pm - 6:00pm"
+   "hours": "9:00am - 9:00pm"
   }
  ],
  "trails": [
   {
    "name": "Beginner Basin",
-   "status": "closed",
+   "status": "open",
    "group": "Beginner",
    "night": false,
    "difficulty": "green",
-   "conditions": null
+   "conditions": "groomed"
   },
   {
    "name": "C-More's Return",
@@ -172,11 +179,11 @@
   },
   {
    "name": "Macaroni",
-   "status": "closed",
+   "status": "open",
    "group": "Beginner",
    "night": false,
    "difficulty": "green",
-   "conditions": null
+   "conditions": "groomed"
   },
   {
    "name": "Outta Luck",
@@ -204,11 +211,11 @@
   },
   {
    "name": "South Slope",
-   "status": "closed",
+   "status": "open",
    "group": "Beginner",
    "night": false,
    "difficulty": "green",
-   "conditions": null
+   "conditions": "groomed"
   },
   {
    "name": "Triple Shot",
@@ -976,5 +983,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-25T19:47:17.217Z"
+ "fetchedAt": "2026-12-26T05:45:34.619Z"
 }

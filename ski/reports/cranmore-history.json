@@ -52,10 +52,19 @@
    "reopen": "2026-12-26"
   },
   "2026-12-25": {
-   "lifts": "0/7",
-   "trails": "0/62",
-   "open": [],
-   "liftsOpen": [],
+   "lifts": "4/7",
+   "trails": "3/62",
+   "open": [
+    "Beginner Basin",
+    "Macaroni",
+    "South Slope"
+   ],
+   "liftsOpen": [
+    "C-More Double",
+    "Flying Carpet",
+    "Magic Carpet",
+    "South Quad"
+   ],
    "snowmaking": [],
    "reopen": "2026-12-26"
   }
