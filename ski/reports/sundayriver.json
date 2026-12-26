@@ -5,7 +5,7 @@
  "kind": "boyne",
  "updated": "Dec 26, 2026",
  "updatedKey": "2026-12-26",
- "updatedAt": "2026-12-26T12:20:14Z",
+ "updatedAt": "2026-12-26T18:42:21Z",
  "report": "Morning Report\n\nLast Updated: 12/26/2026 | 6:34AM\n\nGood morning, Sunday River! Bring on the weekend with a bluebird day and a full mountain to carve around. Last night was properly cold. So cold that our snowmakers pushed over 10,000 gallons of water per minute through the system and blasted flakes to resurface nearly all of our open terrain. They'll keep at it until temps say otherwise. Also out in the cold: an entire fleet of PistenBully operators, dead set on a mission across all 8 peaks. What they pulled off overnight was nothing short of a Christmas miracle. They rebuilt, reshaped and buttoned up every trail in their path, and left fresh corduroy behind them. As for today's lineup, we've got 8 lifts scheduled and about 250 acres of terrain to dive into. Don't be surprised when you see 2 more lifts and more terrain bump those numbers this morning. Last night went so well for our mountain ops team that we're very optimistic about opening Aurora Peak today. And if that wasn't enough, the weather is lining up too. Temps start in the low 20s this morning and climb to a high of 32 this afternoon, with clear, calm skies the whole way. The perfect recipe for a bluebird day. First chair launches at 8AM. Be here for it, spend the whole day lapping, and don't call it at last chair. There's live music at Barker Bar and Foggy Goggle this afternoon to cover all your après needs. Check the full Christmas week calendar for the complete lineup. We'll see you out there! -Team Snow\n\nLast Updated: 12/26/2026 | 6:34AM\n\nGood morning, Sunday River! Bring on the weekend with a bluebird day and a full mountain to carve around. Last night was properly cold. So cold that our snowmakers pushed over 10,000 gallons of water per minute through the system and blasted flakes to resurface nearly all of our open terrain. They'll keep at it until temps say otherwise. Also out in the cold: an entire fleet of PistenBully operators, dead set on a mission across all 8 peaks. What they pulled off overnight was nothing short of a Christmas miracle. They rebuilt, reshaped and buttoned up every trail in their path, and left fresh corduroy behind them. As for today's lineup, we've got 8 lifts scheduled and about 250 acres of terrain to dive into. Don't be surprised when you see 2 more lifts and more terrain bump those numbers this morning. Last night went so well for our mountain ops team that we're very optimistic about opening Aurora Peak today. And if that wasn't enough, the weather is lining up too. Temps start in the low 20s this morning and climb to a high of 32 this afternoon, with clear, calm skies the whole way. The perfect recipe for a bluebird day. First chair launches at 8AM. Be here for it, spend the whole day lapping, and don't call it at last chair. There's live music at Barker Bar and Foggy Goggle this afternoon to cover all your après needs. Check the full Christmas week calendar for the complete lineup. We'll see you out there! -Team Snow",
  "paragraphs": [
   "Morning Report",
@@ -15,12 +15,12 @@
   "Good morning, Sunday River! Bring on the weekend with a bluebird day and a full mountain to carve around. Last night was properly cold. So cold that our snowmakers pushed over 10,000 gallons of water per minute through the system and blasted flakes to resurface nearly all of our open terrain. They'll keep at it until temps say otherwise. Also out in the cold: an entire fleet of PistenBully operators, dead set on a mission across all 8 peaks. What they pulled off overnight was nothing short of a Christmas miracle. They rebuilt, reshaped and buttoned up every trail in their path, and left fresh corduroy behind them. As for today's lineup, we've got 8 lifts scheduled and about 250 acres of terrain to dive into. Don't be surprised when you see 2 more lifts and more terrain bump those numbers this morning. Last night went so well for our mountain ops team that we're very optimistic about opening Aurora Peak today. And if that wasn't enough, the weather is lining up too. Temps start in the low 20s this morning and climb to a high of 32 this afternoon, with clear, calm skies the whole way. The perfect recipe for a bluebird day. First chair launches at 8AM. Be here for it, spend the whole day lapping, and don't call it at last chair. There's live music at Barker Bar and Foggy Goggle this afternoon to cover all your après needs. Check the full Christmas week calendar for the complete lineup. We'll see you out there! -Team Snow"
  ],
  "resortStatus": "open",
- "openLifts": "0/19",
- "openTrails": "13/144",
+ "openLifts": "11/19",
+ "openTrails": "39/144",
  "nightTrails": null,
- "acresOpen": 200,
+ "acresOpen": 240,
  "acresTotal": 884,
- "groomed": 33,
+ "groomed": 23,
  "reopen": null,
  "lifts": [
   {
@@ -31,7 +31,7 @@
   },
   {
    "name": "White Cap Quad #9",
-   "status": "closed",
+   "status": "open",
    "hours": "08:00–16:00",
    "group": "White Cap"
   },
@@ -55,31 +55,31 @@
   },
   {
    "name": "Barker 6 #1",
-   "status": "scheduled",
+   "status": "open",
    "hours": "08:00–15:30",
    "group": "Barker Mountain"
   },
   {
    "name": "Chondola #7",
-   "status": "scheduled",
+   "status": "open",
    "hours": "08:00–18:00",
    "group": "South Ridge"
   },
   {
    "name": "South Ridge Express #2",
-   "status": "scheduled",
+   "status": "open",
    "hours": "08:00–18:00",
    "group": "South Ridge"
   },
   {
    "name": "Lower Sundance Surface Lift #16",
-   "status": "scheduled",
+   "status": "open",
    "hours": "08:00–18:00",
    "group": "South Ridge"
   },
   {
    "name": "Middle Sundance Surface Lift #17",
-   "status": "scheduled",
+   "status": "open",
    "hours": "09:00–16:00",
    "group": "South Ridge"
   },
@@ -97,19 +97,19 @@
   },
   {
    "name": "Spruce Peak Triple #8",
-   "status": "scheduled",
+   "status": "open",
    "hours": "08:00–15:15",
    "group": "Spruce Peak"
   },
   {
    "name": "North Peak Express #6",
-   "status": "closed",
+   "status": "open",
    "hours": "09:00–16:00",
    "group": "North Peak"
   },
   {
    "name": "Aurora Peak Quad #12",
-   "status": "scheduled",
+   "status": "open",
    "hours": "09:00–15:45",
    "group": "Aurora Peak"
   },
@@ -127,13 +127,13 @@
   },
   {
    "name": "Jordan 8 Lift #14",
-   "status": "scheduled",
+   "status": "open",
    "hours": "08:00–15:30",
    "group": "Jordan Bowl"
   },
   {
    "name": "Jordan Mountain Double #13",
-   "status": "scheduled",
+   "status": "open",
    "hours": "09:00–15:45",
    "group": "Jordan Bowl"
   }
@@ -178,7 +178,7 @@
   },
   {
    "name": "Roadrunner",
-   "status": "closed",
+   "status": "open",
    "group": "White Cap",
    "difficulty": "green",
    "night": false,
@@ -223,7 +223,7 @@
   },
   {
    "name": "Heat's On",
-   "status": "closed",
+   "status": "open",
    "group": "White Cap",
    "difficulty": "blue",
    "night": false,
@@ -232,7 +232,7 @@
   },
   {
    "name": "Jibe",
-   "status": "closed",
+   "status": "open",
    "group": "White Cap",
    "difficulty": "blue",
    "night": false,
@@ -268,7 +268,7 @@
   },
   {
    "name": "Starlight",
-   "status": "closed",
+   "status": "open",
    "group": "White Cap",
    "difficulty": "blue",
    "night": false,
@@ -385,7 +385,7 @@
   },
   {
    "name": "Cascades",
-   "status": "scheduled",
+   "status": "open",
    "group": "Locke Mountain",
    "difficulty": "blue",
    "night": false,
@@ -403,11 +403,11 @@
   },
   {
    "name": "Upper Sunday Punch",
-   "status": "scheduled",
+   "status": "open",
    "group": "Locke Mountain",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
@@ -421,7 +421,7 @@
   },
   {
    "name": "Jim's Whim",
-   "status": "scheduled",
+   "status": "open",
    "group": "Locke Mountain",
    "difficulty": "black",
    "night": false,
@@ -457,7 +457,7 @@
   },
   {
    "name": "T2",
-   "status": "scheduled",
+   "status": "open",
    "group": "Locke Mountain",
    "difficulty": "black",
    "night": false,
@@ -493,7 +493,7 @@
   },
   {
    "name": "Ecstasy",
-   "status": "scheduled",
+   "status": "open",
    "group": "Barker Mountain",
    "difficulty": "blue",
    "night": false,
@@ -502,12 +502,12 @@
   },
   {
    "name": "Jungle Road",
-   "status": "closed",
+   "status": "open",
    "group": "Barker Mountain",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
-   "snowmaking": false
+   "conditions": null,
+   "snowmaking": true
   },
   {
    "name": "Lazy River",
@@ -515,7 +515,7 @@
    "group": "Barker Mountain",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
@@ -560,16 +560,16 @@
    "group": "Barker Mountain",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
-   "snowmaking": false
+   "conditions": null,
+   "snowmaking": true
   },
   {
    "name": "Tourist Trap",
-   "status": "scheduled",
+   "status": "open",
    "group": "Barker Mountain",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
@@ -637,7 +637,7 @@
   },
   {
    "name": "Double Dipper",
-   "status": "scheduled",
+   "status": "open",
    "group": "South Ridge",
    "difficulty": "green",
    "night": false,
@@ -664,16 +664,16 @@
   },
   {
    "name": "Lower Lazy River",
-   "status": "closed",
+   "status": "open",
    "group": "South Ridge",
    "difficulty": "green",
    "night": false,
    "conditions": null,
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Mixing Bowl",
-   "status": "open",
+   "status": "closed",
    "group": "South Ridge",
    "difficulty": "green",
    "night": false,
@@ -740,8 +740,8 @@
    "group": "South Ridge",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
-   "snowmaking": false
+   "conditions": null,
+   "snowmaking": true
   },
   {
    "name": "Who-Ville",
@@ -803,7 +803,7 @@
    "group": "Spruce Peak",
    "difficulty": "green",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
@@ -812,8 +812,8 @@
    "group": "Spruce Peak",
    "difficulty": "green",
    "night": false,
-   "conditions": "Groomed",
-   "snowmaking": false
+   "conditions": null,
+   "snowmaking": true
   },
   {
    "name": "Sirius",
@@ -826,7 +826,7 @@
   },
   {
    "name": "Thataway",
-   "status": "scheduled",
+   "status": "open",
    "group": "Spruce Peak",
    "difficulty": "green",
    "night": false,
@@ -835,7 +835,7 @@
   },
   {
    "name": "American Express",
-   "status": "scheduled",
+   "status": "open",
    "group": "Spruce Peak",
    "difficulty": "blue",
    "night": false,
@@ -853,7 +853,7 @@
   },
   {
    "name": "Lower Risky Business",
-   "status": "closed",
+   "status": "open",
    "group": "Spruce Peak",
    "difficulty": "blue",
    "night": false,
@@ -871,11 +871,11 @@
   },
   {
    "name": "Upper Risky Business",
-   "status": "scheduled",
+   "status": "open",
    "group": "Spruce Peak",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
@@ -916,7 +916,7 @@
   },
   {
    "name": "Dream Maker",
-   "status": "scheduled",
+   "status": "open",
    "group": "North Peak",
    "difficulty": "green",
    "night": false,
@@ -1020,7 +1020,7 @@
    "difficulty": "blue",
    "night": false,
    "conditions": "Groomed",
-   "snowmaking": false
+   "snowmaking": true
   },
   {
    "name": "Peak Easy",
@@ -1114,11 +1114,11 @@
   },
   {
    "name": "Borealis",
-   "status": "closed",
+   "status": "open",
    "group": "Aurora Peak",
    "difficulty": "green",
    "night": false,
-   "conditions": null,
+   "conditions": "Groomed",
    "snowmaking": false
   },
   {
@@ -1132,11 +1132,11 @@
   },
   {
    "name": "Northern Lights",
-   "status": "closed",
+   "status": "open",
    "group": "Aurora Peak",
    "difficulty": "blue",
    "night": false,
-   "conditions": null,
+   "conditions": "Groomed",
    "snowmaking": false
   },
   {
@@ -1240,20 +1240,20 @@
   },
   {
    "name": "Cyclone",
-   "status": "scheduled",
+   "status": "open",
    "group": "Oz",
    "difficulty": "green",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
    "name": "State Fair",
-   "status": "scheduled",
+   "status": "open",
    "group": "Oz",
    "difficulty": "green",
    "night": false,
-   "conditions": "Groomed",
+   "conditions": null,
    "snowmaking": false
   },
   {
@@ -1321,7 +1321,7 @@
   },
   {
    "name": "Boots Off",
-   "status": "scheduled",
+   "status": "open",
    "group": "Jordan Bowl",
    "difficulty": "green",
    "night": false,
@@ -1330,7 +1330,7 @@
   },
   {
    "name": "Boots On",
-   "status": "scheduled",
+   "status": "open",
    "group": "Jordan Bowl",
    "difficulty": "green",
    "night": false,
@@ -1352,12 +1352,12 @@
    "group": "Jordan Bowl",
    "difficulty": "green",
    "night": false,
-   "conditions": "Groomed",
-   "snowmaking": false
+   "conditions": null,
+   "snowmaking": true
   },
   {
    "name": "Lollapalooza",
-   "status": "scheduled",
+   "status": "open",
    "group": "Jordan Bowl",
    "difficulty": "green",
    "night": false,
@@ -1366,7 +1366,7 @@
   },
   {
    "name": "Roundabout",
-   "status": "scheduled",
+   "status": "open",
    "group": "Jordan Bowl",
    "difficulty": "green",
    "night": false,
@@ -1393,12 +1393,12 @@
   },
   {
    "name": "Rogue Angel",
-   "status": "scheduled",
+   "status": "open",
    "group": "Jordan Bowl",
    "difficulty": "blue",
    "night": false,
-   "conditions": "Groomed",
-   "snowmaking": false
+   "conditions": null,
+   "snowmaking": true
   },
   {
    "name": "Blind Ambition",
@@ -1492,7 +1492,16 @@
   }
  ],
  "snowmaking": {
-  "trails": [],
+  "trails": [
+   "Jungle Road",
+   "Sunday Punch",
+   "Lower Lazy River",
+   "Outta Here",
+   "Lights Out",
+   "Lower Downdraft",
+   "Kansas",
+   "Rogue Angel"
+  ],
   "areas": [],
   "said": [
    "So cold that our snowmakers pushed over 10,000 gallons of water per minute through the system and blasted flakes to resurface nearly all of our open terrain.",
@@ -1524,5 +1533,5 @@
  },
  "events": [],
  "cams": null,
- "fetchedAt": "2026-12-26T12:54:20.231Z"
+ "fetchedAt": "2026-12-26T18:49:52.829Z"
 }
