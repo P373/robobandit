@@ -87,6 +87,35 @@
     "Gibson"
    ],
    "reopen": "2027-01-02"
+  },
+  "2026-12-27": {
+   "lifts": "5/7",
+   "trails": "7/62",
+   "open": [
+    "Beginner Basin",
+    "Chinstrap",
+    "Macaroni",
+    "South Slope",
+    "Artist Falls",
+    "Jimmy's Run",
+    "Schneider"
+   ],
+   "liftsOpen": [
+    "C-More Double",
+    "Flying Carpet",
+    "Magic Carpet",
+    "Skimobile Express",
+    "South Quad"
+   ],
+   "snowmaking": [
+    "Lower Beginner's Luck",
+    "Snow Train",
+    "Artist Falls",
+    "Jimmy's Run",
+    "Lucky Pitch",
+    "Schneider"
+   ],
+   "reopen": null
   }
  }
 }
