@@ -5,7 +5,7 @@
  "kind": "boyne",
  "updated": "Dec 27, 2026",
  "updatedKey": "2026-12-27",
- "updatedAt": "2026-12-27T18:05:36Z",
+ "updatedAt": "2026-12-27T21:34:19Z",
  "report": "Afternoon Report\n\nLast Updated: 12/27/2026 | 12:52PM\n\nGood afternoon, Sunday River! No Sunday scaries here. We're out enjoying the most open terrain in New England all day, and we've got blue skies as our backdrop. It's great to see everyone enjoying the new features in the temp park over on Locke. If you haven't checked it out yet, head over and do something cool. Most lifts will throw last chair at 3:30PM, so get out and do your exploring before then. After that, South Ridge will be your zone for the evening with Twilight skiing until 6PM. When hunger calls, there's definitely no shortage of options today. Check out the new menu over at Double Brew, which is open until 8PM, get tableside carbonara at Sliders in the Jordan Hotel, or settle into the classic nacho plate and catch the football game at Foggy Goggle. Looking ahead, we're all tracking this storm for tomorrow. As of now, the models are still all over the place, but they all have snow, especially in the higher elevations on the mountain. So even if there's no snow in town, we're expecting quite a lot up here. The timing couldn't be better with our New Year's Eve celebrations on the horizon, and other great events as well. Check the full lineup here . Be back here at 8AM sharp tomorrow for first chair so we can do it all again. We'll see you out there! -Team Snow\n\nLast Updated: 12/27/2026 | 6:37AM\n\nGood morning, Sunday River! The Sunday slate is set, and by our standards, it's a good one. Temps start in the low 20s and climb through the day, peaking in the mid-30s by the afternoon. Last night's cold was the groomers' love language. The crew traversed all 8 peaks, sculpting terrain and laying down fresh corduroy stripes. Nights like that build an optimal snow surface, so if you're on the 8AM first chair, you've got a seriously good surface to dig into. Early birds, go get the worm. As for today, we've got 12 lifts, 39 trails, and nearly 250 acres of terrain to carve up. North Peak Express, Aurora Peak Quad, and Jordan Mountain Double all joined the party yesterday, along with our first Aurora Peak turns of the year. That adds up to the most open terrain in New England. That's a lot of skiable acreage, so go get after it. Good news for park enjoyers: the crew was out last night rebuilding on Locke. They dropped in 2 rails and a 2-tube combo feature. Look before you leap, and give a high five to any park crew member you see. They'll be out there all day keeping it fresh and tidy. Looking ahead, Monday and Tuesday could get interesting. The models are showing nearly 10 inches of snow. It's still too early to say for sure, but we're snow dancing all day to make it happen. Join in. The more people dancing, the better the odds. Add in a stacked week of events , New Year's celebrations included, and this one's shaping up to be a big one. See you out there! -Team Snow",
  "paragraphs": [
   "Afternoon Report",
@@ -15,7 +15,7 @@
   "Good morning, Sunday River! The Sunday slate is set, and by our standards, it's a good one. Temps start in the low 20s and climb through the day, peaking in the mid-30s by the afternoon. Last night's cold was the groomers' love language. The crew traversed all 8 peaks, sculpting terrain and laying down fresh corduroy stripes. Nights like that build an optimal snow surface, so if you're on the 8AM first chair, you've got a seriously good surface to dig into. Early birds, go get the worm. As for today, we've got 12 lifts, 39 trails, and nearly 250 acres of terrain to carve up. North Peak Express, Aurora Peak Quad, and Jordan Mountain Double all joined the party yesterday, along with our first Aurora Peak turns of the year. That adds up to the most open terrain in New England. That's a lot of skiable acreage, so go get after it. Good news for park enjoyers: the crew was out last night rebuilding on Locke. They dropped in 2 rails and a 2-tube combo feature. Look before you leap, and give a high five to any park crew member you see. They'll be out there all day keeping it fresh and tidy. Looking ahead, Monday and Tuesday could get interesting. The models are showing nearly 10 inches of snow. It's still too early to say for sure, but we're snow dancing all day to make it happen. Join in. The more people dancing, the better the odds. Add in a stacked week of events , New Year's celebrations included, and this one's shaping up to be a big one. See you out there! -Team Snow"
  ],
  "resortStatus": "open",
- "openLifts": "12/19",
+ "openLifts": "2/19",
  "openTrails": "39/144",
  "nightTrails": null,
  "acresOpen": 240,
@@ -31,7 +31,7 @@
   },
   {
    "name": "White Cap Quad #9",
-   "status": "open",
+   "status": "scheduled",
    "hours": "08:00–16:00",
    "group": "White Cap"
   },
@@ -43,7 +43,7 @@
   },
   {
    "name": "Locke Mountain Triple #4",
-   "status": "open",
+   "status": "scheduled",
    "hours": "08:00–15:00",
    "group": "Locke Mountain"
   },
@@ -55,7 +55,7 @@
   },
   {
    "name": "Barker 6 #1",
-   "status": "open",
+   "status": "scheduled",
    "hours": "08:00–15:30",
    "group": "Barker Mountain"
   },
@@ -73,13 +73,13 @@
   },
   {
    "name": "Lower Sundance Surface Lift #16",
-   "status": "open",
+   "status": "scheduled",
    "hours": "08:00–18:00",
    "group": "South Ridge"
   },
   {
    "name": "Middle Sundance Surface Lift #17",
-   "status": "open",
+   "status": "scheduled",
    "hours": "09:00–16:00",
    "group": "South Ridge"
   },
@@ -97,19 +97,19 @@
   },
   {
    "name": "Spruce Peak Triple #8",
-   "status": "open",
+   "status": "scheduled",
    "hours": "08:00–15:15",
    "group": "Spruce Peak"
   },
   {
    "name": "North Peak Express #6",
-   "status": "open",
+   "status": "scheduled",
    "hours": "09:00–16:00",
    "group": "North Peak"
   },
   {
    "name": "Aurora Peak Quad #12",
-   "status": "open",
+   "status": "scheduled",
    "hours": "09:00–15:45",
    "group": "Aurora Peak"
   },
@@ -127,13 +127,13 @@
   },
   {
    "name": "Jordan 8 Lift #14",
-   "status": "open",
+   "status": "scheduled",
    "hours": "08:00–15:30",
    "group": "Jordan Bowl"
   },
   {
    "name": "Jordan Mountain Double #13",
-   "status": "open",
+   "status": "scheduled",
    "hours": "09:00–15:45",
    "group": "Jordan Bowl"
   }
@@ -1525,5 +1525,5 @@
  },
  "events": [],
  "cams": null,
- "fetchedAt": "2026-12-27T18:51:09.823Z"
+ "fetchedAt": "2026-12-27T23:47:45.163Z"
 }
