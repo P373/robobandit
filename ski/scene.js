@@ -25,7 +25,10 @@
     const o = (s) => out.push(s);
 
     // sky
-    const sunX = P.profile === 'cranmore' ? 120 : 330, sunY = P.profile === 'cranmore' ? 16 : 50;
+    // terrain relief: Cranmore's face looks west over North Conway, so on the map you look east; the winter sun
+    // crosses the southern sky, which is to the right, low (about 22° at noon in late December)
+    const terrain = P.profile === 'cranmore' && opts.relief === 'terrain';
+    const sunX = P.profile === 'cranmore' ? (terrain ? 338 : 120) : 330, sunY = P.profile === 'cranmore' ? (terrain ? 13 : 16) : 50;
     const skies = { bluebird: ['#1565c0', '#9fd4ff'], clear: ['#3f86d0', '#c3e2fb'], partly: ['#5b93c9', '#d3e4f2'], overcast: ['#8a96a3', '#cfd6dd'], storm: ['#5f6b78', '#a7b1bb'], fog: ['#b7bfc7', '#e4e8eb'], night: ['#08162e', '#2c4470'] };
     let [skyTop, skyBot] = skies[sky] || skies.clear;
     if (temp === 'warm' && /bluebird|clear|partly/.test(sky)) skyBot = '#ffe3bf';
@@ -182,15 +185,19 @@
       const SKY = [[0, 420], [180, 352], [380, 300], [560, 262], [700, 228], [800, 196], [870, 176], [930, 186], [1000, 218], [1080, 262], [1180, 330], [1300, 420], [1420, 520], [1600, 610]];
       const CM = poly([[0, 1400]].concat(SKY, [[1600, 1400]]));
       o(`<defs><linearGradient id="${uid}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.base[0]}"/><stop offset="1" stop-color="${pal.base[1]}"/></linearGradient><clipPath id="${uid}k"><path d="${CM}"/></clipPath>
-<linearGradient id="${uid}sh" x1="0" y1="0" x2="1" y2="0"><stop offset=".55" stop-color="#6f86c0" stop-opacity="0"/><stop offset="1" stop-color="#6f86c0" stop-opacity="${winter && !night ? 0.28 : 0.15}"/></linearGradient></defs>`);
+<linearGradient id="${uid}sh" x1="${terrain ? 1 : 0}" y1="0" x2="${terrain ? 0 : 1}" y2="0"><stop offset=".55" stop-color="#6f86c0" stop-opacity="0"/><stop offset="1" stop-color="#6f86c0" stop-opacity="${winter && !night ? 0.28 : 0.15}"/></linearGradient></defs>`);
       o(`<defs><filter id="${uid}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="${uid}b2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>`);
       o(`<path d="${CM}" fill="url(#${uid}c)"/><g clip-path="url(#${uid}k)">`);
       // relief: shadowed gullies and flanks, lit ridges, the way the map paints them
       const dark = night ? '#1f2244' : !winter ? (warm ? '#3f5a2a' : '#5c4c40') : '#7a5d98', lit = night ? '#9aa3c8' : !winter ? (warm ? '#a7bb73' : '#c9b8a6') : '#fbe9f3';
+      // shading from USGS 3DEP elevation, lit from the south-southwest at the winter sun's height
+      if (terrain) o(`<image href="cranmore-shade.png" x="0" y="0" width="400" height="240" preserveAspectRatio="none" opacity="${night ? 0.5 : winter ? 0.85 : 0.7}"/>`);
+      else {
       [[[870, 200], 120, 40, 0, dark, 0.35], [[560, 520], 150, 46, -32, dark, 0.28], [[1180, 560], 170, 60, 52, dark, 0.32], [[1450, 700], 160, 90, 70, dark, 0.3], [[300, 760], 130, 70, -55, dark, 0.25],
-        [[700, 330], 160, 24, -22, lit, 0.4], [[1060, 380], 150, 22, 38, lit, 0.35], [[420, 620], 120, 26, -40, lit, 0.3], [[200, 520], 100, 22, -28, lit, 0.3]].forEach(([c, rx, ry, rot, col, op]) => {
-        const [x, y] = M(c); o(`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx / 4)}" ry="${f1(ry / 4)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="${col}" opacity="${op}" filter="url(#${uid}b2)"/>`);
-      });
+          [[700, 330], 160, 24, -22, lit, 0.4], [[1060, 380], 150, 22, 38, lit, 0.35], [[420, 620], 120, 26, -40, lit, 0.3], [[200, 520], 100, 22, -28, lit, 0.3]].forEach(([c, rx, ry, rot, col, op]) => {
+          const [x, y] = M(c); o(`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx / 4)}" ry="${f1(ry / 4)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="${col}" opacity="${op}" filter="url(#${uid}b2)"/>`);
+        });
+      }
       // the forest: thousands of small dabs, one path per colour; the summit ridge a touch darker
       const dabs = pal.dots.map(() => []);
       for (let i = 0; i < 3400; i++) {
@@ -313,7 +320,7 @@
         trailEdges.forEach((E) => E.forEach(([q, nx, ny, side], k) => {
           if (k % 2) return;
           // shadows: on the side away from the sun, short strokes cast into the trail
-          if (nx > -0.2 || side < 0) { const len = R(0.8, 2.2); sh.push(`M${f1(q[0])} ${f1(q[1])}l${f1(-nx * len + 0.6)} ${f1(-ny * len + 0.5)}`); }
+          if (terrain ? (nx < 0.2 || side < 0) : (nx > -0.2 || side < 0)) { const len = R(0.8, 2.2); sh.push(`M${f1(q[0])} ${f1(q[1])}l${f1(-nx * len + (terrain ? -0.6 : 0.6))} ${f1(-ny * len + 0.5)}`); }
           // the tree fringe: dabs on the edge and just outside it, some spilling just over it
           for (let m = 0; m < 2; m++) {
             const off = R(-0.5, 1.6), x = q[0] + nx * off + R(-0.6, 0.6), y = q[1] + ny * off + R(-0.6, 0.6);

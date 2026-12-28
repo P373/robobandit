@@ -24,7 +24,7 @@ How hand-painted trail maps are made, and what the ski page's scene (`scene.js`)
 
 ## Next ideas, not yet built
 
-1. **Light from one side for real hillshade.** Derive the shading from elevation (USGS 3DEP, which `elevation.nationalmap.gov` serves) in place of hand-placed ellipses. Shadows would then follow the actual contours.
+1. **Real hillshade: in trial at `/ski/?relief=terrain`.** Shading is computed from USGS 3DEP elevation (`dl/dem.tif`, 600×520 over -71.125..-71.065, 44.033..44.072), lit from azimuth 200° at 22° altitude, the winter noon sun. It is warped onto the map view by a homography fitted to five landmarks (summit hut, Lookout lodge, Schneider bottom, Lookout top area, South Quad bottom), then saved as `cranmore-shade.png`. **Where the sun is:** Cranmore's ski face looks west over North Conway, so the trail map looks east, with north on the left and south on the right. The winter sun crosses the southern sky, so it belongs on the upper right, low; the trial page puts it there and casts tree shadows to the left. The current live page still has the sun on the upper left, as the painted map does.
 2. **Slope-aware tree shadows.** Longer shadows on steep pitches (Ledges, Koessler, Hurricane) and short ones on the beginner slopes, as Niehues does.
 3. **Difficulty colour, kept quiet.** A thin centre line or a small circle, square or diamond at the top of each trail, kept subtle so open/closed stays the main signal.
 4. **Contrast floor for status.** Check that open trails against the forest, and the green and red lift lines against both snow and trees, keep about 3:1 contrast in every weather (fog and night especially).

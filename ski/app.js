@@ -1134,7 +1134,7 @@ function renderScene() {
   const { p, cap } = sceneFor(day);
   const narrow = innerWidth <= 700;
   const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
-  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
+  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { relief: /[?&]relief=terrain/.test(location.search) ? 'terrain' : '', moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
   $('scene-cap').textContent = cap;
   $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp;
 }
