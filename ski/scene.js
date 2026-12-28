@@ -191,7 +191,7 @@
       // relief: shadowed gullies and flanks, lit ridges, the way the map paints them
       const dark = night ? '#1f2244' : !winter ? (warm ? '#3f5a2a' : '#5c4c40') : '#7a5d98', lit = night ? '#9aa3c8' : !winter ? (warm ? '#a7bb73' : '#c9b8a6') : '#fbe9f3';
       // shading from USGS 3DEP elevation, lit from the south-southwest at the winter sun's height
-      if (terrain) o(`<image href="cranmore-shade.png" x="0" y="0" width="400" height="240" preserveAspectRatio="none" opacity="${night ? 0.5 : winter ? 0.85 : 0.7}"/>`);
+      if (terrain) o(`<image href="cranmore-shade.png" x="0" y="0" width="400" height="240" preserveAspectRatio="none" opacity="${night ? 0.3 : winter ? 0.42 : 0.38}"/>`);
       else {
       [[[870, 200], 120, 40, 0, dark, 0.35], [[560, 520], 150, 46, -32, dark, 0.28], [[1180, 560], 170, 60, 52, dark, 0.32], [[1450, 700], 160, 90, 70, dark, 0.3], [[300, 760], 130, 70, -55, dark, 0.25],
           [[700, 330], 160, 24, -22, lit, 0.4], [[1060, 380], 150, 22, 38, lit, 0.35], [[420, 620], 120, 26, -40, lit, 0.3], [[200, 520], 100, 22, -28, lit, 0.3]].forEach(([c, rx, ry, rot, col, op]) => {
