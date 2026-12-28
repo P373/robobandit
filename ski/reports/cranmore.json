@@ -52,7 +52,7 @@
   {
    "name": "Skimobile Express",
    "status": "open",
-   "hours": "12:00pm - 4:00pm"
+   "hours": "8:30am - 4:00pm"
   },
   {
    "name": "South Quad",
@@ -643,18 +643,6 @@
  },
  "events": [
   {
-   "date": "2026-12-27",
-   "time": "13:00",
-   "title": "Cranapalooza",
-   "url": "https://cranmore.com/events/cranapalooza"
-  },
-  {
-   "date": "2026-12-27",
-   "time": "15:00",
-   "title": "Après with Joe Winslow",
-   "url": "https://cranmore.com/events/apres-with-joe-winslow"
-  },
-  {
    "date": "2026-12-28",
    "time": "13:00",
    "title": "Cranapalooza",
@@ -929,6 +917,18 @@
    "time": "17:00",
    "title": "Arctic Lights Tubing®: Y2K Night",
    "url": "https://cranmore.com/events/arctic-lights-tubing-y2k-night"
+  },
+  {
+   "date": "2027-02-06",
+   "time": null,
+   "title": "Passholder Early Lift Load",
+   "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-02-06",
+   "time": "13:00",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
   }
  ],
  "cams": {
@@ -1003,5 +1003,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-27T18:51:09.665Z"
+ "fetchedAt": "2026-12-28T06:13:40.831Z"
 }
