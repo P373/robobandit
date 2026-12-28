@@ -533,3 +533,6 @@ html, body { overflow-x: clip; }
 .pill.lg .ski { width: 15px; height: 15px; }
 .dv .car { width: 14px; height: 14px; }
 @media (max-width: 700px) { .cal-c .c-v { flex-wrap: wrap; } }
+.btn .cam { width: 16px; height: 16px; fill: currentColor; vertical-align: -3px; margin-right: 6px; }
+.answer-actions .btn[href="#cams"]::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff5c5c; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px rgba(255, 92, 92, .25); }
+#cams { scroll-margin-top: 64px; }

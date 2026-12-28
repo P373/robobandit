@@ -558,6 +558,7 @@ function whyHtml(d) {
 const LEVEL = [{ cls: 'go', word: 'Go' }, { cls: 'maybe', word: 'Maybe' }, { cls: 'skip', word: 'Skip' }];
 const CAR = '<svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V16a1 1 0 0 1-1 1h-1v1.5a1 1 0 0 1-2 0V17H7v1.5a1 1 0 0 1-2 0V17H4a1 1 0 0 1-1-1v-3.5A1.5 1.5 0 0 1 4.5 11Zm2.2 0h9.6l-1.2-3.3a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM6.5 15a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm11 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"/></svg>';
 // the drive's own flag, shown beside the skiing verdict only when the roads look iffy
+const CAM = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h10A1.5 1.5 0 0 1 16 7.5v2.2l4.2-2.6a.5.5 0 0 1 .8.4v9a.5.5 0 0 1-.8.4L16 14.3v2.2a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 3 16.5Z"/></svg>';
 const SKI = '<svg class="ski" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4" r="2.2"/><path d="M13.5 8 9.5 11l3.2 3-2 4.5M13.5 8l2.6 3.2 3.2-.8M3 17.5l17.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // the skiing verdict, with a skier so it reads apart from the drive's car
 const skiPill = (lv, extra) => `<span class="pill ${lv.cls}"${extra || ''}>${/^(go|maybe|skip)$/.test(lv.cls) ? SKI : ''}${esc(lv.word)}</span>`;
@@ -648,6 +649,7 @@ function renderAnswer() {
     <div class="answer-actions">
       ${best ? `<button type="button" class="btn btn-primary" data-pick="${best.key}" data-trip="1">Plan ${best.i === 0 ? 'today' : best.i === 1 ? 'tomorrow' : esc(best.name.wk)}</button>` : ''}
       <a class="btn btn-ghost" href="#mountain">${r.report ? 'Trails &amp; snowmaking' : 'Trails &amp; lifts'}</a>
+      ${rep && rep.cams && rep.cams.youtube ? `<a class="btn btn-ghost" href="#cams">${CAM}Live cam</a>` : r.links.cams ? `<a class="btn btn-ghost" href="${esc(r.links.cams)}" target="_blank" rel="noopener">${CAM}Live cams ↗</a>` : ''}
       <button type="button" class="btn btn-ghost" data-share="1">Share</button>
     </div>`;
   $('mini').innerHTML = `<div class="mini-in"><button type="button" class="mini-name" data-mini-pick="1">${esc(r.name)}${CHEVRON}</button>
