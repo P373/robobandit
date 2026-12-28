@@ -324,7 +324,7 @@
         const left = l.at[2] < 0, [tx, ty] = M(l.at), cx = left ? tx - 2.6 : tx + 2.6, cy = ty - 1.8;
         // a chairlift badge, so a lift's name never reads as a trail's
         const badge = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.7" fill="${l.on ? '#2b9a3e' : '#b5706c'}" stroke="#fff" stroke-width=".6"/><path d="M${f1(cx - 1.9)} ${f1(cy - 1.1)} L${f1(cx + 1.9)} ${f1(cy - 1.6)} M${f1(cx)} ${f1(cy - 1.35)} v1.7 M${f1(cx - 1)} ${f1(cy + 0.35)} h2 v-.9" fill="none" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`;
-        o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.2" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)}>${badge}<text x="${f1(left ? tx - 6.2 : tx + 6.2)}" y="${f1(ty)}" text-anchor="${left ? 'end' : 'start'}" fill="${l.on ? '#14532d' : '#7a3b38'}" stroke="rgba(255,255,255,.92)" stroke-width="1.8" paint-order="stroke">${l.label}${l.on ? ' · open' : ' · closed'}</text></g>`);
+        o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.2" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)}>${badge}<text x="${f1(left ? tx - 6.2 : tx + 6.2)}" y="${f1(ty)}" text-anchor="${left ? 'end' : 'start'}" fill="${l.on ? '#14532d' : '#7a3b38'}" stroke="rgba(255,255,255,.92)" stroke-width="1.8" paint-order="stroke">${l.label}<tspan x="${f1(left ? tx - 6.2 : tx + 6.2)}" dy="5" font-size="4.2" font-weight="600">${l.on ? 'Open' : 'Closed'}</tspan></text></g>`);
       });
       o(`<g class="hits" style="cursor:help">${hits.join('')}</g>`);
     }
