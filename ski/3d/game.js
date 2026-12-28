@@ -1,0 +1,509 @@
+// Ski Cranmore in 3D: the real mountain (USGS 3DEP elevation), its forest (one tree for each crown read off the
+// satellite imagery, between OpenStreetMap's trails), its lifts and lodges, and today's trails and lifts from
+// Cranmore's report. Ski or snowboard with an Xbox (or any standard) controller, the keyboard or touch.
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new THREE.Scene();
+  const SKY = new THREE.Color('#a9c9e8');
+  scene.background = SKY;
+  scene.fog = new THREE.Fog(SKY, 250, 1500);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 4000);
+  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+
+  // the winter sun at about noon: low in the south (+z is south here, +x east)
+  scene.add(new THREE.HemisphereLight('#dfe9ff', '#7d84a3', 0.85));
+  const sun = new THREE.DirectionalLight('#fff4e2', 2.6);
+  sun.position.set(-150, 420, 900); scene.add(sun);
+
+  let W, G, HQ, NX, NZ, CELL, HALFX, HALFZ;
+  const heightAt = (x, z) => {
+    let fx = (x + HALFX) / CELL, fz = (z + HALFZ) / CELL;
+    fx = Math.max(0, Math.min(NX - 1.001, fx)); fz = Math.max(0, Math.min(NZ - 1.001, fz));
+    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
+    const a = HQ[k], b = HQ[k + 1], c = HQ[k + NX], d = HQ[k + NX + 1];
+    return ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v) * G.scale;
+  };
+  const normalAt = (x, z) => {
+    const e = 1.5, hx = heightAt(x + e, z) - heightAt(x - e, z), hz = heightAt(x, z + e) - heightAt(x, z - e);
+    return new THREE.Vector3(-hx, 2 * e, -hz).normalize();
+  };
+
+  // ---- the report: what's open today
+  let report = { trails: {}, lifts: {} };
+  fetch('../reports/cranmore.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
+    (j.trails || []).forEach((t) => (report.trails[t.name.toLowerCase()] = t.status));
+    (j.lifts || []).forEach((t) => (report.lifts[t.name.toLowerCase()] = t.status));
+  }).catch(() => {});
+  const status = (kind, name) => report[kind][String(name).toLowerCase()];
+
+  // ---- load the mountain
+  const load = async () => {
+    const [w, hb, tb, tex] = await Promise.all([
+      fetch('data/world.json').then((r) => r.json()),
+      fetch('data/height.bin').then((r) => r.arrayBuffer()),
+      fetch('data/trees.bin').then((r) => r.arrayBuffer()),
+      new Promise((res) => new THREE.TextureLoader().load('data/ground.webp', res)),
+    ]);
+    W = w; G = w.grid; NX = G.nx; NZ = G.nz; CELL = G.cell; HQ = new Uint16Array(hb);
+    HALFX = (NX - 1) * CELL / 2; HALFZ = (NZ - 1) * CELL / 2;
+    buildTerrain(tex); buildTrees(tb); buildLifts(); buildBuildings(); buildEdge();
+  };
+
+  function buildTerrain(tex) {
+    const geo = new THREE.PlaneGeometry((NX - 1) * CELL, (NZ - 1) * CELL, NX - 1, NZ - 1);
+    geo.rotateX(-Math.PI / 2);
+    const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) p.setY(k, HQ[k] * G.scale);
+    geo.computeVertexNormals();
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    // fine snow grain, tiled, over the trail texture
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(150,160,190,${Math.random() * 0.12})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1); }
+    const grain = new THREE.CanvasTexture(c); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.repeat.set(NX / 6, NZ / 6); grain.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshLambertMaterial({ map: tex });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.grain = { value: grain };
+      sh.uniforms.rep = { value: new THREE.Vector2(NX / 6, NZ / 6) };
+      sh.fragmentShader = 'uniform sampler2D grain; uniform vec2 rep;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= texture2D(grain, vMapUv * rep).rgb;');
+    };
+    const mesh = new THREE.Mesh(geo, mat);
+    scene.add(mesh);
+  }
+
+  // the land beyond the data: a plain at the valley floor fading into the fog
+  function buildEdge() {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshLambertMaterial({ color: '#cfd5e3' }));
+    m.rotation.x = -Math.PI / 2; m.position.y = -2; scene.add(m);
+  }
+
+  // ---- trees: instanced, only those near the rider drawn; a hash of all of them for collisions
+  let TX, TZ, TH, TC, TK, TN, treeMeshes, hash = new Map();
+  const HC = 10;
+  const hkey = (i, j) => i * 100003 + j;
+  function buildTrees(buf) {
+    const n = new DataView(buf).getUint32(0, true); TN = n;
+    const xz = new Int16Array(buf, 4, n * 2), h = new Uint8Array(buf, 4 + n * 4, n), c = new Uint8Array(buf, 4 + n * 5, n), k = new Uint8Array(buf, 4 + n * 6, n);
+    TX = new Float32Array(n); TZ = new Float32Array(n); TH = new Float32Array(n); TC = new Float32Array(n); TK = k;
+    for (let i = 0; i < n; i++) {
+      TX[i] = xz[2 * i] / 10; TZ[i] = xz[2 * i + 1] / 10; TH[i] = h[i] / 10; TC[i] = c[i] / 20;
+      const key = hkey(Math.floor(TX[i] / HC), Math.floor(TZ[i] / HC));
+      let a = hash.get(key); if (!a) hash.set(key, (a = [])); a.push(i);
+    }
+    // a conifer: dark spruce tiers with snow on them; a hardwood: a grey trunk and a bare lilac-grey crown
+    // limbs: cylinders from points on the trunk out and up, merged into one geometry (unit tree: 1 tall, crown radius 1)
+    function limbs() {
+      const parts = [], rnd = (() => { let a = 7; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+      const limb = (from, to, r) => {
+        const d = new THREE.Vector3().subVectors(to, from), len = d.length();
+        const c = new THREE.CylinderGeometry(r * 0.6, r, len, 4, 1, true); c.translate(0, len / 2, 0);
+        c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); c.translate(from.x, from.y, from.z);
+        parts.push(c.toNonIndexed());
+      };
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + rnd() * 0.6, y0 = 0.3 + rnd() * 0.25, out = 0.55 + rnd() * 0.35;
+        const p0 = new THREE.Vector3(0, y0, 0), p1 = new THREE.Vector3(Math.cos(a) * out, y0 + 0.35 + rnd() * 0.15, Math.sin(a) * out);
+        limb(p0, p1, 0.035);
+        for (let k = 0; k < 2; k++) { const b = a + (k ? 0.5 : -0.5); limb(p1, new THREE.Vector3(p1.x + Math.cos(b) * 0.3, p1.y + 0.2 + rnd() * 0.1, p1.z + Math.sin(b) * 0.3), 0.018); }
+      }
+      let n = 0; parts.forEach((p) => (n += p.attributes.position.count));
+      const pos = new Float32Array(n * 3); let o = 0;
+      parts.forEach((p) => { pos.set(p.attributes.position.array, o); o += p.attributes.position.array.length; });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+    }
+    const cone = (r0, y0, y1) => { const g = new THREE.ConeGeometry(r0, y1 - y0, 7, 1); g.translate(0, (y0 + y1) / 2, 0); return g; };
+    const MAXI = 26000;
+    const mk = (geo, color, extra) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(Object.assign({ color, flatShading: true }, extra || {})), MAXI); m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
+    treeMeshes = {
+      trunk: mk((() => { const g = new THREE.CylinderGeometry(0.05, 0.09, 1, 5); g.translate(0, 0.5, 0); return g; })(), '#5a4a42'),
+      fir: [mk(cone(1, 0.15, 0.6), '#24412f'), mk(cone(0.78, 0.4, 0.82), '#2a4a36'), mk(cone(0.5, 0.62, 1.02), '#335a40')],
+      firSnow: mk(cone(0.6, 0.55, 0.74), '#f2f5fb'),
+      // a bare hardwood: limbs reaching up and out in a vase, and a faint haze of twigs that gives the woods
+      // their lilac-grey winter colour from a distance
+      crown: mk((() => { const g = new THREE.IcosahedronGeometry(1, 1); g.scale(1, 0.6, 1); g.translate(0, 0.68, 0); return g; })(), '#b9a3b3', { transparent: true, opacity: 0.17, depthWrite: false }),
+      branch: mk(limbs(), '#6a5a58'),
+    };
+  }
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+  let lastTreeAt = null;
+  const TREE_R = 420;
+  function updateTrees(px, pz, force) {
+    if (!force && lastTreeAt && Math.hypot(px - lastTreeAt[0], pz - lastTreeAt[1]) < 35) return;
+    lastTreeAt = [px, pz];
+    const M = treeMeshes; let nf = 0, nh = 0;
+    const r = Math.ceil(TREE_R / HC), ci = Math.floor(px / HC), cj = Math.floor(pz / HC);
+    const set = (mesh, idx, x, y, z, sx, sy, yaw) => { _q.setFromAxisAngle(_up, yaw); _s.set(sx, sy, sx); _p.set(x, y, z); _m.compose(_p, _q, _s); mesh.setMatrixAt(idx, _m); };
+    for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+      if (di * di + dj * dj > r * r) continue;
+      const a = hash.get(hkey(ci + di, cj + dj)); if (!a) continue;
+      for (const i of a) {
+        const x = TX[i], z = TZ[i], y = heightAt(x, z) - 0.2, hgt = TH[i], cr = TC[i], yaw = (i * 2.399) % 6.283;
+        if (TK[i]) {
+          if (nf >= 26000) continue;
+          set(M.trunk, nf + nh, x, y, z, cr * 0.5, hgt, yaw);
+          M.fir.forEach((m) => set(m, nf, x, y, z, cr, hgt, yaw)); set(M.firSnow, nf, x, y + hgt * 0.03, z, cr * 1.02, hgt, yaw + 0.4); nf++;
+        } else {
+          if (nh >= 26000 - nf) continue;
+          set(M.trunk, nf + nh, x, y, z, cr * 0.45, hgt * 0.75, yaw);
+          set(M.crown, nh, x, y, z, cr * 0.95, hgt, yaw); set(M.branch, nh, x, y, z, cr, hgt, yaw + 1); nh++;
+        }
+      }
+    }
+    window.__trees = [nf, nh, TN];
+    M.trunk.count = nf + nh; M.fir.forEach((m) => (m.count = nf)); M.firSnow.count = nf; M.crown.count = nh; M.branch.count = nh;
+    [M.trunk, M.firSnow, M.crown, M.branch, ...M.fir].forEach((m) => (m.instanceMatrix.needsUpdate = true));
+  }
+  // the nearest trunk the rider would hit
+  function treeHit(x, z, rad) {
+    const ci = Math.floor(x / HC), cj = Math.floor(z / HC);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const a = hash.get(hkey(ci + di, cj + dj)); if (!a) continue;
+      for (const i of a) { const dx = TX[i] - x, dz = TZ[i] - z, rr = rad + 0.18 + TC[i] * 0.06; if (dx * dx + dz * dz < rr * rr) return i; }
+    }
+    return -1;
+  }
+
+  // ---- lifts: towers, a cable each way, chairs that move when the lift is open
+  const lifts = [];
+  function buildLifts() {
+    const towerGeo = new THREE.CylinderGeometry(0.25, 0.35, 1, 6); towerGeo.translate(0, 0.5, 0);
+    const towerMat = new THREE.MeshLambertMaterial({ color: '#6b7280' });
+    const chairGeo = (() => { const g = new THREE.BoxGeometry(1.8, 0.12, 0.6); g.translate(0, -2.2, 0); return g; })();
+    const hangerGeo = (() => { const g = new THREE.BoxGeometry(0.06, 2.2, 0.06); g.translate(0, -1.1, 0); return g; })();
+    W.lifts.forEach((L) => {
+      const [a, b] = L.p, carpet = L.k === 'magic_carpet';
+      const ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const st = status('lifts', L.n);
+      const lift = { name: L.n, a: new THREE.Vector3(a[0], ya, a[1]), b: new THREE.Vector3(b[0], yb, b[1]), len, carpet, chairs: [] };
+      lifts.push(lift);
+      if (carpet) {
+        const g = new THREE.BoxGeometry(1.2, 0.25, len); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#2d3748' }));
+        m.position.set((a[0] + b[0]) / 2, (ya + yb) / 2 + 0.1, (a[1] + b[1]) / 2); m.lookAt(b[0], yb + 0.1, b[1]); scene.add(m); return;
+      }
+      const dir = new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
+      const H = 9.5, nT = Math.max(2, Math.round(len / 70));
+      const cable = (off) => {
+        const pts = [];
+        for (let i = 0; i <= nT; i++) { const t = i / nT, x = a[0] + (b[0] - a[0]) * t + side.x * off, z = a[1] + (b[1] - a[1]) * t + side.z * off; pts.push(new THREE.Vector3(x, Math.max(heightAt(x, z), ya + (yb - ya) * t) + H, z)); }
+        return pts;
+      };
+      for (let i = 0; i <= nT; i++) {
+        const t = i / nT, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, gy = heightAt(x, z), top = Math.max(gy, ya + (yb - ya) * t) + H;
+        const m = new THREE.Mesh(towerGeo, towerMat); m.position.set(x, gy, z); m.scale.set(1, top - gy + 0.5, 1); scene.add(m);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, 0.3), towerMat); arm.position.set(x, top + 0.3, z); arm.lookAt(x + side.x, top + 0.3, z + side.z); arm.rotateY(Math.PI / 2); scene.add(arm);
+      }
+      [2.3, -2.3].forEach((off) => { const g = new THREE.BufferGeometry().setFromPoints(cable(off)); scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#1f2933' }))); });
+      lift.up = cable(2.3); lift.down = cable(-2.3);
+      // stations
+      [[a, ya], [b, yb]].forEach(([p, y]) => { const s = new THREE.Mesh(new THREE.BoxGeometry(8, 5, 8), new THREE.MeshLambertMaterial({ color: st === 'closed' ? '#9b6b68' : '#4a6b52' })); s.position.set(p[0], y + 2.5, p[1]); scene.add(s); const r = new THREE.Mesh(new THREE.BoxGeometry(9, 0.6, 9), new THREE.MeshLambertMaterial({ color: '#f4f6fa' })); r.position.set(p[0], y + 5.3, p[1]); scene.add(r); });
+      const chairMat = new THREE.MeshLambertMaterial({ color: '#1f2a44' });
+      const nC = Math.round(len / 28);
+      for (let i = 0; i < nC * 2; i++) { const g = new THREE.Group(); g.add(new THREE.Mesh(hangerGeo, chairMat), new THREE.Mesh(chairGeo, chairMat)); scene.add(g); lift.chairs.push({ g, t: (i % nC) / nC, up: i < nC }); }
+      lift.moving = st !== 'closed';
+    });
+  }
+  const along = (pts, t) => { const f = Math.max(0, Math.min(0.9999, t)) * (pts.length - 1), i = f | 0, u = f - i; return pts[i].clone().lerp(pts[i + 1], u); };
+  function updateChairs(dt) {
+    lifts.forEach((L) => {
+      if (!L.up || !L.moving) return;
+      L.chairs.forEach((c) => {
+        c.t = (c.t + dt * 2.3 / L.len) % 1;
+        const p = along(c.up ? L.up : L.down, c.up ? c.t : 1 - c.t);
+        c.g.position.copy(p); c.g.lookAt(p.x + (L.b.x - L.a.x), p.y, p.z + (L.b.z - L.a.z));
+      });
+    });
+  }
+
+  // ---- lodges and huts from OpenStreetMap's footprints
+  function buildBuildings() {
+    const wall = new THREE.MeshLambertMaterial({ color: '#7b4b2a' }), roof = new THREE.MeshLambertMaterial({ color: '#f4f6fa' });
+    W.buildings.forEach((b) => {
+      const sh = new THREE.Shape(b.p.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const y = Math.min(...b.p.map(([x, z]) => heightAt(x, z)));
+      const h = b.n ? 9 : 6;
+      const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, wall); m.position.y = y - 1; scene.add(m);
+      const r = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.8, bevelEnabled: false }).rotateX(-Math.PI / 2), roof); r.position.y = y - 1 + h; scene.add(r);
+    });
+  }
+
+  // ---- input: the controller (standard mapping, as Xbox pads report), the keyboard, touch
+  const keys = new Set();
+  addEventListener('keydown', (e) => { keys.add(e.code); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+  addEventListener('keyup', (e) => keys.delete(e.code));
+  const touch = { steer: 0, brake: false, jump: false, lift: false };
+  let tId = null, tX0 = 0;
+  canvas.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; tId = t.identifier; tX0 = t.clientX; }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === tId) touch.steer = Math.max(-1, Math.min(1, (t.clientX - tX0) / 90)); }, { passive: true });
+  canvas.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === tId) { tId = null; touch.steer = 0; } }, { passive: true });
+  const hold = (id, k) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch[k] = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => (touch[k] = false))); };
+  hold('t-brake', 'brake'); hold('t-jump', 'jump'); hold('t-lift', 'lift');
+  let padPrev = [], usingPad = false;
+  function readInput() {
+    const k = (...c) => c.some((x) => keys.has(x));
+    const inp = {
+      steer: (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + touch.steer,
+      tuck: k('KeyW', 'ArrowUp') ? 1 : 0, brake: k('KeyS', 'ArrowDown') || touch.brake ? 1 : 0,
+      jump: k('Space') || touch.jump, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'),
+    };
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
+    const g = pads[0];
+    if (g) {
+      const btn = (i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
+      const ax = Math.abs(g.axes[0]) > 0.12 ? g.axes[0] : 0;
+      if (ax || g.buttons.some((b) => b.pressed)) usingPad = true;
+      inp.steer += ax;
+      inp.tuck = Math.max(inp.tuck, g.buttons[7] ? g.buttons[7].value : 0);
+      inp.brake = Math.max(inp.brake, g.buttons[6] ? g.buttons[6].value : 0);
+      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9);
+      inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
+      padPrev = g.buttons.map((b) => b.pressed);
+    }
+    inp.steer = Math.max(-1, Math.min(1, inp.steer));
+    return inp;
+  }
+  const rumble = (pad, ms, mag) => { try { pad && pad.vibrationActuator && pad.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: mag, weakMagnitude: mag }); } catch (e) { /* no rumble */ } };
+
+  // ---- the rider: a skier (two skis, poles) or a snowboarder (board across), leaning into turns
+  const rider = new THREE.Group(); scene.add(rider);
+  let body, sport = 'ski';
+  const jacket = ['#d64545', '#2463c5', '#f0b429', '#2b9a3e'][Math.floor(Math.random() * 4)];
+  function buildRider() {
+    if (body) rider.remove(body);
+    body = new THREE.Group();
+    const M = (c) => new THREE.MeshLambertMaterial({ color: c });
+    const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); return m; };
+    const hips = new THREE.Group(); hips.name = 'hips'; body.add(hips);
+    const pants = '#243b53';
+    hips.add(box(0.36, 0.55, 0.26, jacket, 0, 0.42, 0));                                     // torso
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), M('#f1c9a5')); head.position.set(0, 0.84, 0.02); hips.add(head);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.8), M('#1f2933')); helmet.position.set(0, 0.86, 0.01); hips.add(helmet);
+    hips.add(box(0.24, 0.07, 0.04, '#f0b429', 0, 0.83, 0.15));                                 // goggles
+    hips.add(box(0.1, 0.45, 0.1, jacket, -0.24, 0.42, 0.06), box(0.1, 0.45, 0.1, jacket, 0.24, 0.42, 0.06));   // arms
+    const legs = new THREE.Group(); legs.name = 'legs'; body.add(legs);
+    if (sport === 'ski') {
+      legs.add(box(0.13, 0.6, 0.15, pants, -0.11, 0.3, 0), box(0.13, 0.6, 0.15, pants, 0.11, 0.3, 0));
+      legs.add(box(0.09, 0.035, 1.7, '#e12d39', -0.11, 0.02, 0.05), box(0.09, 0.035, 1.7, '#e12d39', 0.11, 0.02, 0.05));
+      const pole = (x) => { const p = box(0.025, 1.1, 0.025, '#9aa5b1', x, 0.5, 0.2); p.rotation.x = -0.35; return p; };
+      hips.add(pole(-0.32), pole(0.32));
+    } else {
+      legs.add(box(0.14, 0.58, 0.15, pants, 0, 0.3, -0.2), box(0.14, 0.58, 0.15, pants, 0, 0.3, 0.2));
+      const board = box(0.28, 0.04, 1.5, '#2b6cb0', 0, 0.02, 0); legs.add(board);
+      hips.rotation.y = -1.2;   // riding sideways
+    }
+    const seat = new THREE.Group(); seat.name = 'seat';
+    const cm = M('#1f2a44'); const sb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.55), cm); sb.position.set(0, 0.4, 0.05); seat.add(sb);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.08), cm); bk.position.set(0, 0.7, -0.22); seat.add(bk);
+    const hg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.0, 0.06), cm); hg.position.set(0, 1.9, -0.22); seat.add(hg);
+    seat.visible = false; body.add(seat);
+    rider.add(body);
+  }
+
+  // ---- state and physics
+  const P = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0 };
+  const startAtSummit = () => {
+    // the top of Middle, below the summit hut, pointing down the fall line
+    const t = W.trails.find((x) => x.n === 'Middle') || W.trails[0];
+    const [ax, az] = t.p[0];
+    P.pos.set(ax, 0, az); P.pos.y = heightAt(ax, az);
+    const n = normalAt(ax, az); P.head = Math.atan2(n.x, n.z); P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null;
+    updateTrees(P.pos.x, P.pos.z, true);
+  };
+  const g = 9.81;
+  let swapHeld = false, liftHeld = false, jumpHeld = false;
+  function step(dt, inp) {
+    if (inp.swap && !swapHeld) { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); }
+    swapHeld = inp.swap;
+    if (inp.reset) { startAtSummit(); return; }
+    if (P.riding) { rideLift(dt); return; }
+    if (P.crash > 0) {
+      P.crash -= dt; P.vel.multiplyScalar(Math.exp(-3 * dt)); P.pos.addScaledVector(P.vel, dt); P.pos.y = heightAt(P.pos.x, P.pos.z);
+      if (P.crash <= 0) { P.vel.set(0, 0, 0); }
+      return;
+    }
+    const n = normalAt(P.pos.x, P.pos.z);
+    const ski = sport === 'ski';
+    const speed = P.vel.length();
+    // steering: quicker at low speed; a board turns a touch slower but holds its edge
+    const turnRate = (ski ? 2.1 : 1.8) * (0.55 + 0.45 / (1 + speed / 12)) * (1 + inp.brake * 0.6);
+    P.head -= inp.steer * turnRate * dt;
+    P.lean += ((-inp.steer * Math.min(1, speed / 8)) * 0.55 - P.lean) * Math.min(1, dt * 8);
+    P.tuck += (inp.tuck - P.tuck) * Math.min(1, dt * 6);
+    const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
+    const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
+    if (P.air) {
+      P.vy -= g * dt; P.pos.addScaledVector(P.vel, dt); P.pos.y += P.vy * dt;
+      const gy = heightAt(P.pos.x, P.pos.z);
+      if (P.pos.y <= gy) {
+        P.pos.y = gy; P.air = false;
+        // landing: keep the speed along the snow; landing sideways costs speed
+        const v = P.vel.clone().add(new THREE.Vector3(0, P.vy, 0)); v.addScaledVector(n, -v.dot(n));
+        const along = v.dot(fwd); P.vel.copy(fwd).multiplyScalar(along).addScaledVector(v.sub(fwd.clone().multiplyScalar(along)), 0.3);
+        if (inp.pad) rumble(inp.pad, 120, 0.4);
+      }
+    } else {
+      // gravity along the slope, snow friction, air drag
+      const ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
+      P.vel.addScaledVector(ga, dt);
+      P.vel.addScaledVector(n, -P.vel.dot(n));
+      const along = P.vel.dot(fwd);
+      const lat = P.vel.clone().addScaledVector(fwd, -along);
+      // the edges hold: sideways speed bleeds off (a skid), the speed along the skis carries on
+      const grip = (ski ? 7 : 6) + inp.brake * 4;
+      lat.multiplyScalar(Math.exp(-grip * dt));
+      let a2 = along;
+      const mu = 0.045 + inp.brake * 0.55, cd = 0.0042 * (1 - 0.45 * P.tuck);
+      const decel = mu * g * n.y + cd * a2 * a2;
+      a2 = Math.sign(a2) * Math.max(0, Math.abs(a2) - decel * dt);
+      // on the flat, skate (skis) or push (board) to get going
+      if (P.tuck > 0.3 && Math.abs(a2) < 5) a2 += (ski ? 2.2 : 1.4) * P.tuck * dt;
+      P.vel.copy(fwd).multiplyScalar(a2).add(lat);
+      // trees: a trunk stops you; fast, it's a crash
+      const nx = P.pos.x + P.vel.x * dt, nz = P.pos.z + P.vel.z * dt;
+      const hit = treeHit(nx, nz, 0.35);
+      if (hit >= 0) {
+        const sp = P.vel.length();
+        if (sp > 6) { P.crash = 1.6; P.vel.multiplyScalar(-0.15); flash('Tree! 🌲'); if (inp.pad) rumble(inp.pad, 400, 1); }
+        else { P.vel.set(0, 0, 0); if (inp.pad) rumble(inp.pad, 80, 0.3); }
+        return;
+      }
+      P.pos.x = nx; P.pos.z = nz;
+      // terrain dropping away faster than gravity can follow: take off
+      const gy = heightAt(P.pos.x, P.pos.z);
+      const vyGround = (gy - P.pos.y) / dt;
+      P.pos.y = gy;
+      if (inp.jump && !jumpHeld) { P.air = true; P.vy = 4.6 + P.vel.length() * 0.05; P.vel.y = 0; P.pos.y += 0.05; }
+      else if (vyGround < -P.vel.length() * 0.55 - 6) { P.air = true; P.vy = P.vel.y; P.vel.y = 0; }
+    }
+    jumpHeld = inp.jump;
+    // keep to the mapped mountain
+    P.pos.x = Math.max(-HALFX + 5, Math.min(HALFX - 5, P.pos.x)); P.pos.z = Math.max(-HALFZ + 5, Math.min(HALFZ - 5, P.pos.z));
+    // lifts: at a bottom station, ride
+    const near = lifts.find((L) => !L.carpet && L.up && Math.hypot(P.pos.x - L.a.x, P.pos.z - L.a.z) < 22);
+    const pr = $('prompt'), tl = $('t-lift');
+    if (near && P.vel.length() < 6) {
+      const st = status('lifts', near.name), closed = st === 'closed';
+      pr.hidden = false; tl.hidden = closed;
+      pr.textContent = closed ? `${near.name} is closed today` : `${usingPad ? 'Y' : matchMedia('(pointer: coarse)').matches ? 'Ride' : 'E'}: ride the ${near.name}`;
+      if (!closed && inp.lift && !liftHeld) { P.riding = { L: near, t: 0 }; pr.hidden = true; tl.hidden = true; }
+    } else { pr.hidden = true; tl.hidden = true; }
+    liftHeld = inp.lift;
+  }
+  function rideLift(dt) {
+    const R = P.riding, L = R.L;
+    R.t += dt * 40 / L.len;     // a sped-up ride
+    const p = along(L.up, R.t); p.y -= 2.0;
+    P.pos.copy(p); P.head = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z); P.vel.set(0, 0, 0);
+    if (R.t >= 1) {
+      const dir = new THREE.Vector3(L.b.x - L.a.x, 0, L.b.z - L.a.z).normalize();
+      P.pos.set(L.b.x + dir.x * 12, 0, L.b.z + dir.z * 12); P.pos.y = heightAt(P.pos.x, P.pos.z);
+      // face downhill
+      const n = normalAt(P.pos.x, P.pos.z); P.head = Math.atan2(n.x, n.z);
+      P.riding = null; updateTrees(P.pos.x, P.pos.z, true);
+    }
+  }
+  let flashT = 0;
+  const flash = (t) => { const p = $('prompt'); p.textContent = t; p.hidden = false; flashT = 1.2; };
+
+  // ---- the trail you're on (or the woods), and whether it's open
+  const trailAt = (x, z) => {
+    let best = null, bd = 1e9;
+    for (const t of W.trails) {
+      const half = t.g ? 14 : 16;
+      for (let i = 0; i < t.p.length - 1; i++) {
+        const [ax, az] = t.p[i], [bx, bz] = t.p[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+        const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * u, z - az - dz * u);
+        if (d < half && d < bd) { bd = d; best = t; }
+      }
+    }
+    return best;
+  };
+  let hudT = 0, lastTrail = '';
+  function hud(dt) {
+    $('spd').textContent = Math.round(P.vel.length() * 2.237);
+    hudT -= dt; if (flashT > 0 && (flashT -= dt) <= 0) $('prompt').hidden = true;
+    if (hudT > 0) return; hudT = 0.25;
+    $('alt').textContent = `${Math.round((P.pos.y + G.hmin) * 3.281).toLocaleString()} ft`;
+    let html;
+    if (P.riding) html = `On the ${P.riding.L.name}`;
+    else {
+      const t = trailAt(P.pos.x, P.pos.z);
+      if (t) { const st = status('trails', t.n); html = `${t.n}${st ? `<span class="st ${st === 'open' ? 'open' : 'closed'}">${st === 'open' ? 'Open' : 'Closed'}</span>` : ''}`; }
+      else html = 'In the trees';
+    }
+    if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
+    $('hint').textContent = usingPad ? 'Stick steer · RT tuck · LT brake · A jump · Y lift · X ski/board · Start summit' : 'A/D steer · W tuck · S brake · Space jump · E lift · Tab ski/board · R summit';
+  }
+
+  // ---- camera: behind and above, swinging round with your line
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  let camHead = 0;
+  function updateCamera(dt, first) {
+    const sp = P.vel.length();
+    const travel = sp > 2 ? Math.atan2(P.vel.x, P.vel.z) : P.head;
+    let d = travel - camHead; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    camHead += d * Math.min(1, dt * 3);
+    if (first) camHead = travel;
+    const back = 7 + Math.min(4, sp * 0.12), up = 2.8 + Math.min(2, sp * 0.05);
+    const want = new THREE.Vector3(P.pos.x - Math.sin(camHead) * back, 0, P.pos.z - Math.cos(camHead) * back);
+    want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + up);
+    if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
+    const look = P.pos.clone().add(new THREE.Vector3(Math.sin(camHead) * 6, 1.2, Math.cos(camHead) * 6));
+    if (first) camLook.copy(look); else camLook.lerp(look, Math.min(1, dt * 8));
+    camera.fov += ((62 + Math.min(14, sp * 0.4)) - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
+    camera.position.copy(camPos); camera.lookAt(camLook);
+  }
+  function poseRider(dt) {
+    rider.position.copy(P.pos);
+    const n = P.riding ? new THREE.Vector3(0, 1, 0) : normalAt(P.pos.x, P.pos.z);
+    // stand on the slope, facing the way you point, leaning into the turn
+    const f = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head)); f.addScaledVector(n, -f.dot(n)).normalize();
+    const r = new THREE.Vector3().crossVectors(n, f).normalize();
+    const m = new THREE.Matrix4().makeBasis(r, n, f);
+    rider.quaternion.setFromRotationMatrix(m);
+    const hips = body.getObjectByName('hips');
+    hips.position.y = 0.55 - P.tuck * 0.18 - (P.crash > 0 ? 0.4 : 0);
+    hips.rotation.x = 0.15 + P.tuck * 0.45;
+    body.rotation.z = P.crash > 0 ? Math.sin(P.crash * 9) * 1.2 : P.lean;
+    body.getObjectByName('seat').visible = !!P.riding;
+    if (P.riding) { hips.rotation.x = -0.2; hips.position.y = 0.45; }
+  }
+
+  window.cranmore3d = { P, lifts, heightAt };   // for tests
+  // ---- go
+  let started = false, last = performance.now(), first = true;
+  document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.choice').forEach((x) => x.classList.toggle('on', x === b)); sport = b.dataset.sport; }));
+  const go = $('go'); go.disabled = true;
+  const begin = () => { if (go.disabled) return; $('menu').hidden = true; $('hud').hidden = false; buildRider(); startAtSummit(); first = true; started = true; };
+  go.addEventListener('click', begin);
+  load().then(() => {
+    go.disabled = false; $('loading').textContent = 'Ready. Press A on a controller, Enter, or tap the button.';
+    // a view of the mountain behind the menu
+    camera.position.set(-1400, 520, 300); camera.lookAt(0, 250, 0);
+  }).catch((e) => { $('loading').textContent = 'Could not load the mountain: ' + e.message; });
+  addEventListener('keydown', (e) => { if (!started && e.code === 'Enter') begin(); if (started && e.code === 'Escape') { $('menu').hidden = false; started = false; $('hud').hidden = true; } });
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const inp = readInput();
+    if (!started) {
+      if (inp.aNew && !go.disabled) begin();
+      if (inp.pad && inp.swap) { sport = 'board'; document.querySelectorAll('.choice').forEach((x) => x.classList.toggle('on', x.dataset.sport === 'board')); }
+    } else {
+      if (inp.start && P.crash <= 0 && false) startAtSummit();
+      const sub = dt > 0.02 ? 2 : 1;
+      for (let i = 0; i < sub; i++) step(dt / sub, inp);
+      updateTrees(P.pos.x, P.pos.z);
+      poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
+    }
+    if (lifts.length) updateChairs(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
