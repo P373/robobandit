@@ -1,0 +1,5 @@
+snowmobile.glb: "Ski Patrol Snowmobile MEDPOLY" by sixonetwo (evan4129), https://sketchfab.com/3d-models/96eca5d1835441f39eae83cb67f80529
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: textures resized to 1024 px and converted to WebP with glTF-Transform.
+
+The groomer is drawn in code (game.js, catGeometry), after the look of a modern piste groomer.

@@ -295,15 +295,45 @@
     return merge(P);
   }
   function catGeometry() {
-    const P = [], red = '#c8102e', blk = '#1f2933', gry = '#7b8794';
-    [-1.55, 1.55].forEach((x) => { P.push([bx(1.1, 0.9, 4.8, x, 0.45, 0), blk]); for (let k = -2; k <= 2; k++) P.push([cyl(0.38, 0.2, x * 1.08, 0.45, k * 0.95, 'x'), gry]); });   // tracks and wheels
-    P.push([bx(2.4, 0.9, 4.4, 0, 1.25, 0), red]);                                // body
-    P.push([bx(2.2, 1.35, 1.9, 0, 2.35, 0.55), red]);                            // cab
-    P.push([bx(2.24, 0.75, 1.5, 0, 2.5, 0.6), '#a3d5f0']);                       // windows
-    P.push([bx(2.0, 0.12, 0.3, 0, 3.12, 0.9), '#f5c518']);                       // light bar
-    P.push([bx(4.6, 1.0, 0.25, 0, 0.6, 3.1), '#e2e8f0']);                        // the blade in front
-    P.push([bx(0.25, 0.25, 0.9, -0.9, 0.9, 2.6), gry], [bx(0.25, 0.25, 0.9, 0.9, 0.9, 2.6), gry]);
-    P.push([bx(4.4, 0.5, 1.1, 0, 0.35, -3.0), gry], [bx(4.6, 0.08, 0.9, 0, 0.06, -3.9), '#e2e8f0']);   // tiller and finisher
+    // a modern piste groomer, after a PistenBully 600: red body and cab, wide black tracks on road wheels with
+    // grip cleats, a white 12-way blade in front on hydraulic arms, a tiller with a rubber finisher behind,
+    // a glass cab with black pillars, LED lights and an orange beacon
+    const P = [], red = '#d0021b', blk = '#16191d', dk = '#2d3339', gry = '#6b7580', wht = '#eef1f4', glass = '#7fb2cf';
+    const L = 5.0;   // track length
+    [-1, 1].forEach((sd) => {
+      const x = sd * 1.75;
+      P.push([bx(1.25, 0.18, L - 0.5, x, 1.05, 0), blk], [bx(1.25, 0.18, L - 0.5, x, 0.09, 0), blk]);     // the belt, top and bottom
+      [-1, 1].forEach((e) => { const w = new THREE.CylinderGeometry(0.52, 0.52, 1.25, 16); w.rotateZ(Math.PI / 2); w.translate(x, 0.57, e * (L / 2 - 0.25)); P.push([w, blk]); });   // round ends
+      for (let k = 0; k < 22; k++) P.push([bx(1.3, 0.05, 0.07, x, 1.15, -L / 2 + 0.35 + k * 0.205), gry]);   // cleats
+      for (let k = 0; k < 22; k++) P.push([bx(1.3, 0.05, 0.07, x, 0.0, -L / 2 + 0.35 + k * 0.205), gry]);
+      for (let k = 0; k < 6; k++) { const w = cyl(0.36, 0.22, x - sd * 0.05, 0.52, -1.9 + k * 0.76, 'x'); P.push([w, dk]); P.push([cyl(0.16, 0.24, x - sd * 0.05, 0.52, -1.9 + k * 0.76, 'x'), gry]); }   // road wheels
+      P.push([bx(0.12, 0.5, L - 0.8, x - sd * 0.7, 0.6, 0), dk]);                 // inner frame
+    });
+    P.push([bx(2.3, 0.7, 4.3, 0, 1.0, -0.1), dk]);                                // chassis
+    P.push([bx(2.5, 0.75, 2.6, 0, 1.65, -1.0), red]);                             // engine hood behind the cab
+    P.push([bx(2.5, 0.12, 2.6, 0, 2.06, -1.0), '#a80018']);
+    P.push([bx(1.0, 0.55, 0.06, 0, 1.75, -2.31), blk]);                           // grille
+    // the cab: red base, glass all round between black pillars, a red roof with a light bar and beacon
+    P.push([bx(2.3, 0.55, 2.0, 0, 1.6, 1.15), red]);
+    P.push([bx(2.2, 1.25, 1.9, 0, 2.5, 1.15), glass]);
+    [[-1.1, 0.2], [1.1, 0.2], [-1.1, 2.1], [1.1, 2.1]].forEach(([x, z]) => P.push([bx(0.1, 1.3, 0.1, x, 2.5, z), blk]));
+    P.push([bx(2.4, 0.2, 2.15, 0, 3.22, 1.12), red], [bx(2.0, 0.1, 0.25, 0, 3.36, 1.95), blk]);
+    for (let k = -3; k <= 3; k++) P.push([bx(0.18, 0.1, 0.06, k * 0.28, 3.36, 2.09), '#fffbe0']);   // LED bar
+    const bea = new THREE.CylinderGeometry(0.1, 0.12, 0.22, 10); bea.translate(0.75, 3.45, 0.6); P.push([bea, '#ff8a00']);
+    P.push([bx(0.06, 0.6, 0.5, -1.22, 2.4, 1.6), blk], [bx(0.06, 0.6, 0.5, 1.22, 2.4, 1.6), blk]);   // mirrors' arms
+    // the blade: three white plates, angled like a 12-way blade, on arms from the chassis
+    P.push([bx(2.8, 1.25, 0.18, 0, 0.8, 3.5, -0.18), wht]);
+    [-1, 1].forEach((sd) => {
+      const g = new THREE.BoxGeometry(1.5, 1.25, 0.18); g.rotateX(-0.18); g.rotateY(-sd * 0.42); g.translate(sd * 2.05, 0.8, 3.22); P.push([g, wht]);
+      P.push([bx(0.16, 0.16, 1.6, sd * 0.85, 0.8, 2.6), gry]);                    // push arms
+      const h = cyl(0.07, 1.4, sd * 0.55, 1.35, 2.75, 'z'); h.rotateX(0); P.push([h, '#c8cdd2']);   // hydraulic rams
+    });
+    P.push([bx(5.6, 0.08, 0.2, 0, 0.18, 3.55), '#9aa5b1']);                       // cutting edge
+    // the tiller behind: a grey housing on an arm, and a long rubber finisher dragging on the snow
+    P.push([bx(0.4, 0.3, 1.0, 0, 0.85, -2.95), gry]);
+    P.push([bx(4.4, 0.65, 1.0, 0, 0.5, -3.75), '#c9ced3'], [bx(4.4, 0.12, 1.05, 0, 0.86, -3.75), red]);
+    P.push([bx(4.5, 0.04, 1.3, 0, 0.05, -4.85), '#20252b']);
+    [-2.25, 2.25].forEach((x) => P.push([bx(0.12, 0.55, 1.0, x, 0.5, -3.75), gry]));
     return merge(P);
   }
   // groomed corduroy left behind a groomer: strips laid flat on the snow
@@ -314,7 +344,7 @@
     const p = V.pos;
     if (cordLast && Math.hypot(p.x - cordLast.x, p.z - cordLast.z) < 2) return;
     cordLast = p.clone();
-    const back = new THREE.Vector3(Math.sin(V.head), 0, Math.cos(V.head)).multiplyScalar(-4.2);
+    const back = new THREE.Vector3(Math.sin(V.head), 0, Math.cos(V.head)).multiplyScalar(-5.2);
     const g = new THREE.PlaneGeometry(4.6, 2.2); g.rotateX(-Math.PI / 2);
     const m = cord.length >= 600 ? cord.shift() : new THREE.Mesh(g, cordMat);
     const x = p.x + back.x, z = p.z + back.z;
@@ -322,12 +352,23 @@
     const n = normalAt(x, z); m.quaternion.multiplyQuaternions(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), V.head));
     if (!m.parent) scene.add(m); cord.push(m);
   }
+  // the snowmobile: "Ski Patrol Snowmobile MEDPOLY" by sixonetwo (CC BY 4.0)
+  let sledModel = null;
+  const sledReady = new Promise((res) => {
+    if (!THREE.GLTFLoader) return res(null);
+    new THREE.GLTFLoader().load('vehicles/snowmobile.glb', (g) => {
+      const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), k = 3.2 / sz.z;
+      o.scale.setScalar(k); o.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k);
+      sledModel = o; res(o);
+    }, null, (e) => { console.warn('snowmobile', e); res(null); });
+  });
   function buildVehicles() {
     const vmat = new THREE.MeshLambertMaterial({ vertexColors: true }), sg = sledGeometry(), cg = catGeometry();
     const put = (kind, x, z, head) => {
       // nudge onto open snow, clear of trees
       for (let r = 0; r < 60 && treeHit(x, z, kind === 'cat' ? 4 : 2) >= 0; r += 3) { x += 3 * Math.cos(r); z += 3 * Math.sin(r); }
-      const m = new THREE.Mesh(kind === 'cat' ? cg : sg, vmat); scene.add(m);
+      const m = new THREE.Group(); m.add(new THREE.Mesh(kind === 'cat' ? cg : sg, vmat)); scene.add(m);
+      if (kind === 'sled') sledReady.then((o) => { if (o) { m.clear(); m.add(o.clone()); } });
       const V = { kind, mesh: m, pos: new THREE.Vector3(x, heightAt(x, z), z), head, v: 0, name: kind === 'cat' ? 'groomer' : 'snowmobile' };
       vehicles.push(V); placeVehicle(V);
     };
@@ -782,7 +823,7 @@
     const r = new THREE.Vector3().crossVectors(n, f).normalize();
     rider.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
     const riding = !!P.riding || !!P.drive, crash = P.crash > 0;
-    if (P.drive) { const V = P.drive; rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, 0.55, 0).applyQuaternion(V.mesh.quaternion)).add(new THREE.Vector3(-Math.sin(V.head) * 0.45, 0, -Math.cos(V.head) * 0.45)); rider.quaternion.copy(V.mesh.quaternion); }
+    if (P.drive) { const V = P.drive; rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, 0.62, 0).applyQuaternion(V.mesh.quaternion)).add(new THREE.Vector3(-Math.sin(V.head) * 0.35, 0, -Math.cos(V.head) * 0.35)); rider.quaternion.copy(V.mesh.quaternion); }
     body.rotation.z = crash || riding ? 0 : P.lean * (sport === 'board' ? 0.8 : 1);
     body.getObjectByName('seat').visible = !!P.riding;
     body.getObjectByName('gear').position.y = riding ? 0.12 : 0;
