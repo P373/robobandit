@@ -539,3 +539,22 @@ html, body { overflow-x: clip; }
 .answer-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
 .answer .answer-head .why-link { margin: 0; font-size: var(--t-md); }
 .sunt { white-space: nowrap; }
+
+/* ---------- fold the answer card away to see the mountain ---------- */
+.card-toggle { position: absolute; top: 14px; right: 14px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px 6px 9px; font: 600 var(--t-xs) inherit; color: #fff; background: rgba(255, 255, 255, .14); cursor: pointer; }
+.card-toggle:hover { background: rgba(255, 255, 255, .24); }
+.card-toggle .ct-min { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, .2); font-weight: 700; line-height: 1; }
+.hero.card-min #answer, .hero.card-min #sheet { display: none; }
+.hero.card-min .card-toggle { position: static; padding: 10px 16px 10px 12px; font-size: var(--t-sm); background: rgba(16, 42, 67, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(16, 42, 67, .3); }
+.hero.card-min .card-toggle:hover { background: rgba(16, 42, 67, .92); }
+
+/* ---------- lift and trail tooltips in the scene ---------- */
+.scene-tip { position: absolute; z-index: 4; max-width: 260px; padding: 8px 12px; border-radius: 10px; background: rgba(16, 42, 67, .92); color: #fff; font-size: var(--t-xs); line-height: 1.4; box-shadow: 0 8px 24px rgba(16, 42, 67, .3); pointer-events: none; }
+.scene-tip b { font-size: var(--t-sm); }
+.scene-tip .st-kind { color: rgba(255, 255, 255, .7); margin-left: 4px; }
+.scene-tip .st { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-weight: 700; background: rgba(255, 255, 255, .15); }
+.scene-tip .st.go { background: #2b9a3e; } .scene-tip .st.skip { background: #b5706c; }
+.scene-tip small { display: block; margin-top: 3px; color: rgba(255, 255, 255, .75); }
+.scene svg * { pointer-events: none; }
+.scene svg .hits path { pointer-events: stroke; }
+.scene svg g[data-k], .scene svg g[data-k] * { pointer-events: auto; }

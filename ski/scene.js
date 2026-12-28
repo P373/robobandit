@@ -25,7 +25,7 @@
     const o = (s) => out.push(s);
 
     // sky
-    const sunX = P.profile === 'cranmore' ? 140 : 330, sunY = P.profile === 'cranmore' ? 22 : 50;
+    const sunX = P.profile === 'cranmore' ? 120 : 330, sunY = P.profile === 'cranmore' ? 16 : 50;
     const skies = { bluebird: ['#1565c0', '#9fd4ff'], clear: ['#3f86d0', '#c3e2fb'], partly: ['#5b93c9', '#d3e4f2'], overcast: ['#8a96a3', '#cfd6dd'], storm: ['#5f6b78', '#a7b1bb'], fog: ['#b7bfc7', '#e4e8eb'], night: ['#08162e', '#2c4470'] };
     let [skyTop, skyBot] = skies[sky] || skies.clear;
     if (temp === 'warm' && /bluebird|clear|partly/.test(sky)) skyBot = '#ffe3bf';
@@ -63,7 +63,7 @@
     };
     let peakX = 205, peakY = 46;
     if (P.profile === 'cranmore') {
-      peakX = 214; peakY = 60; snowline = 230;
+      peakX = 217; peakY = 34; snowline = 230;
       cranmore();
     } else {
     // far ridge
@@ -146,103 +146,153 @@
     const tint = temp === 'warm' ? ['#ffb347', 0.08] : temp === 'arctic' ? ['#8fc8ff', 0.14] : sky === 'storm' ? ['#4b5563', 0.12] : null;
     if (tint) o(`<rect width="400" height="240" fill="${tint[0]}" opacity="${tint[1]}"/>`);
 
-    // Cranmore as you see it from North Conway village, looking east: Kearsarge North's cone and
-    // fire tower off to the left, Black Cap's higher ridge behind on the right, and Cranmore in front,
-    // a broad hardwood hill with the Meister Hut on top and wide open slopes running down to the base.
+    // Cranmore in the trail map's view: the Meister Hut on top, Cranmore's summit dome and Black Cap
+    // behind, the long blue trails off to the left, the steep cuts down the middle, the wide open lower
+    // slopes and the beginner trails to the right, all through a pink-and-lilac winter hardwood forest.
+    // Points are in trail-map units (1600 × 1250), mapped onto the 400 × 240 scene.
     // Trails and lifts are named, so each can show the report's own open or closed.
     function cranmore() {
-      const winter = temp !== 'warm';
-      const stat = (list) => { const m = {}; (list || []).forEach((x) => { m[String(x.name).toLowerCase()] = x.status; }); return m; };
-      const trailStat = stat(P.trails), liftStat = stat(P.lifts);
-      const haze = night ? '#2e4266' : sky === 'fog' ? '#d3d9de' : /storm|overcast/.test(sky) ? '#97a3b0' : '#9db4cc';
-      const haze2 = night ? '#33476b' : sky === 'fog' ? '#c6cdd4' : /storm|overcast/.test(sky) ? '#86939f' : '#86a0bb';
-      // far left: Kearsarge North, a steep cone with its fire tower
-      o(`<path d="M0 240 L0 96 L22 80 L46 54 L62 38 L70 34 L78 39 L96 58 L122 84 L150 104 L150 240 Z" fill="${haze}"/>`);
-      if (winter) o(`<path d="M52 47 L62 38 L70 34 L78 39 L88 49 L80 51 L72 45 L66 50 L58 49 Z" fill="${night ? '#c8d4e6' : '#f1f6fb'}" opacity="${sky === 'fog' ? 0.5 : 0.85}"/>`);
-      o(`<rect x="68.6" y="28.5" width="2.8" height="6" fill="#52606d"/><path d="M67.6 29 L70 26.4 L72.4 29 Z" fill="#52606d"/>`);
-      // behind on the right: Black Cap and the Green Hills, higher than Cranmore
-      o(`<path d="M190 240 L190 70 L232 58 L262 50 L290 40 L306 36 L322 42 L348 52 L372 50 L400 58 L400 240 Z" fill="${haze2}"/>`);
-      if (winter) o(`<path d="M282 43 L290 40 L306 36 L322 42 L330 46 L318 45 L306 41 L294 45 Z" fill="#eef4fa" opacity="${night ? 0.5 : 0.6}"/>`);
-      // Cranmore's skyline, left to right
-      const RIDGE = [[0, 128], [30, 118], [60, 106], [90, 92], [120, 80], [150, 70], [178, 64], [200, 61], [214, 60], [228, 61], [246, 66], [270, 74], [300, 86], [330, 98], [365, 110], [400, 120]];
-      const ridgeY = (x) => { for (let i = 1; i < RIDGE.length; i++) if (x <= RIDGE[i][0]) { const [x0, y0] = RIDGE[i - 1], [x1, y1] = RIDGE[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return RIDGE[RIDGE.length - 1][1]; };
-      const CM = 'M0 240 L' + RIDGE.map((p) => p.join(' ')).join(' L') + ' L400 240 Z';
-      const snowy = depth >= 18 && cover >= 0.6;
-      const ft = snowy ? (night ? ['#8d8aa0', '#6f6b80'] : ['#ddd9e3', '#c4bdca']) : depth > 0 ? (night ? ['#6b6373', '#544c5c'] : ['#b9a9b2', '#9c8b90']) : temp === 'warm' ? ['#7d8a55', '#5d7a3e'] : ['#8f7f6f', '#7a6f5a'];
-      o(`<defs><linearGradient id="${uid}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ft[0]}"/><stop offset="1" stop-color="${ft[1]}"/></linearGradient><clipPath id="${uid}k"><path d="${CM}"/></clipPath></defs>`);
-      o(`<path d="${CM}" fill="url(#${uid}c)"/><g clip-path="url(#${uid}k)">`);
-      // the bare hardwood forest: a fine grey stubble of trunks, the look of an NH hill in winter
-      const stub = depth > 0 ? (night ? '#4f4858' : '#7d6c76') : temp === 'warm' ? '#4f6a33' : '#5e5140';
-      let tr = '';
-      for (let i = 0; i < 900; i++) { const x = R(0, 400), y = R(ridgeY(x) - 1, 240), h = R(2, 4.5) * (0.7 + (y - 60) / 240); tr += `M${f1(x)} ${f1(y)}v-${f1(h)}`; }
-      o(`<path d="${tr}" stroke="${stub}" stroke-width=".55" opacity="${temp === 'warm' ? 0.5 : 0.55}"/>`);
-      if (depth > 0) { let sp = ''; for (let i = 0; i < Math.min(500, 120 + depth * 10); i++) { const x = R(0, 400), y = R(ridgeY(x), 240); sp += `M${f1(x)} ${f1(y)}h.9`; } o(`<path d="${sp}" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".75"/>`); }
-      // dark spruce stands: the summit cap, the right shoulder and the lower left
-      const spruce = (x0, x1, yTop, y1, n) => { for (let i = 0; i < n; i++) { const x = R(x0, x1), y = R(Math.max(yTop, ridgeY(x) + 3), y1), h = R(3.5, 6.5); o(`<path d="M${f1(x)} ${f1(y - h)} L${f1(x + h * 0.36)} ${f1(y)} L${f1(x - h * 0.36)} ${f1(y)} Z" fill="${treeFill}" opacity=".9"/>`); } };
-      spruce(300, 400, 0, 200, 60); spruce(0, 70, 0, 200, 40); spruce(150, 200, 0, 90, 16);
-      // trails, named: [name, x at the ridge (or a start point), x at the bottom, width, bottom y, a bend]
-      const T = [
-        ['Kandahar', 120, 28, 4.5, 240, -6], ['Rattlesnake', 146, 70, 4, 200, 4], ['Skimeister', 166, 96, 5, 240, -4], ['Arlberg', 184, 128, 5.5, 240, 6],
-        ['North Conway', 198, 156, 4.5, 214, -5], ['Middle', 210, 186, 5, 205, 3], ['The Ledges', 222, 212, 5, 205, -3], ['Koessler', 236, 240, 4.5, 214, 4],
-        ['Hurricane', 250, 262, 5.5, 240, -4], ['Schneider', 268, 300, 5.5, 240, 5], ['East Slope', 292, 340, 5, 240, -6], ['Gibson', 320, 376, 4, 240, 4],
-      ];
-      const LOW = [   // the wide-open lower slopes and runs below the mid lodge
-        ['North Slope', 150, 214, 128, 240, 18], ['South Slope', 196, 205, 236, 240, 20], ['Competition Slope', 170, 200, 160, 240, 10],
-        ['The Alley', 216, 205, 210, 240, 9], ['Lower Arlberg', 128, 200, 106, 240, 6], ['Lower Skimeister', 96, 200, 76, 240, 5],
-        ['Lower Hurricane', 262, 205, 276, 240, 6], ['Lower Schneider', 300, 205, 312, 240, 6], ['Lower East Slope', 340, 205, 354, 240, 5],
-        ['Beginner Basin', 82, 222, 150, 236, 8], ["Upper Beginner's Luck", 236, 214, 290, 226, 4.5], ["Jimmy's Run", 182, 208, 232, 212, 4],
-      ];
-      const known = T.concat(LOW).filter((t) => trailStat[t[0].toLowerCase()]).length;
-      const order = ['South Slope', 'North Slope', 'The Alley', 'Competition Slope', 'Lower Hurricane', 'Hurricane', 'Middle', 'The Ledges', 'Schneider', 'Lower Schneider', 'Arlberg', 'Lower Arlberg', 'Koessler', 'Skimeister', 'Lower Skimeister', 'East Slope', 'Lower East Slope', 'Kandahar', 'North Conway', 'Rattlesnake', 'Gibson', "Jimmy's Run", "Upper Beginner's Luck", 'Beginner Basin'];
-      const nGuess = depth <= 0 || cover <= 0 ? 0 : Math.max(1, Math.round(cover * order.length));
-      const isOpen = (name) => (known ? trailStat[name.toLowerCase()] === 'open' : order.indexOf(name) < nGuess);
-      const closedC = depth > 0 ? (night ? '#7d7487' : '#cfc6cf') : '#a08e6c';
-      const openC = surface === 'ice' ? '#d6e3ee' : surface === 'slush' ? '#ece4d2' : snowFill;
-      const draw = (name, d, w) => {
-        const on = isOpen(name);
-        o(`<path d="${d}" fill="none" stroke="${on ? openC : closedC}" stroke-width="${on ? w : f1(w * 0.8)}" stroke-linecap="round" stroke-linejoin="round" opacity="${on ? 1 : 0.5}"/>`);
-        if (on && surface === 'groomed' && w >= 5 && w <= 6) o(`<path d="${d}" fill="none" stroke="#c9d6e3" stroke-width="${f1(w * 0.4)}" stroke-dasharray="1.2 2.2" opacity=".7"/>`);
+      const M = ([x, y]) => [x / 4, 15 + (y - 80) * 0.177];
+      const line = (pts) => {   // a smooth path through map points
+        const p = pts.map(M);
+        let d = `M${f1(p[0][0])} ${f1(p[0][1])}`;
+        for (let i = 0; i < p.length - 1; i++) {
+          const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+          d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+        }
+        return d;
       };
-      // closed first, so the open ones read on top
-      const all = [];
-      T.forEach(([name, xt, xb, w, yb, bend]) => { const yt = ridgeY(xt) + 1.5, ym = (yt + yb) / 2; all.push([name, `M${xt} ${f1(yt)} C${f1(xt + bend + (xb - xt) * 0.15)} ${f1(yt + (yb - yt) * 0.35)} ${f1((xt + xb) / 2 + bend)} ${f1(ym)} ${f1(xb + bend * 0.3)} ${f1(yb)}`, w]); });
-      LOW.forEach(([name, xt, yt, xb, yb, w]) => all.push([name, `M${xt} ${yt} Q${f1((xt + xb) / 2 + 4)} ${f1((yt + yb) / 2)} ${xb} ${yb}`, w]));
-      all.filter((t) => !isOpen(t[0])).forEach((t) => draw(...t));
-      all.filter((t) => isOpen(t[0])).forEach((t) => draw(...t));
-      if (surface === 'ice') ['M160 120 L176 112', 'M200 170 L216 162', 'M262 150 L276 143'].forEach((d) => o(`<path d="${d}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`));
+      const poly = (pts) => 'M' + pts.map(M).map((p) => `${f1(p[0])} ${f1(p[1])}`).join(' L') + ' Z';
+      const winter = depth > 0, warm = temp === 'warm';
+      const stat = (list) => { const m = {}; (list || []).forEach((x) => { m[String(x.name).toLowerCase()] = x.status; }); return m; };
+      const trailStat = stat(P.trails), liftStat = stat(P.lifts), hits = [];
+      const tip = (k, name, st) => `data-k="${k}" data-n="${name.replace(/"/g, '&quot;')}" data-s="${st || ''}"`;
+      // palette: the map's pink-and-lilac hardwoods in winter, browns when bare, greens in summer
+      const pal = night ? { far: ['#3b4a70', '#31406a'], base: ['#4b4768', '#3d3a5a'], dots: ['#6d6690', '#5b5880', '#7e7aa3', '#9b97bd'], snow: '#c9d3ea', fir: '#173326' }
+        : !winter ? (warm ? { far: ['#9fb3a0', '#8aa58e'], base: ['#6f8a4c', '#5c7a3f'], dots: ['#7d9852', '#5f7f3f', '#8fa65c', '#4f6b36'], snow: '#e9efe4', fir: '#2b4a2f' }
+          : { far: ['#b7b3bd', '#a5a3b2'], base: ['#9a8778', '#857565'], dots: ['#a48f80', '#8c7a6b', '#b29f91', '#7b6e66'], snow: '#ece8e4', fir: '#2c4a35' })
+        : sky === 'fog' ? { far: ['#dfe2e8', '#d5d9e0'], base: ['#d6c9d6', '#c9bccb'], dots: ['#cdb7c9', '#c0b3cc', '#d8c8d6', '#b7c0d4'], snow: '#f3f5f8', fir: '#5d7464' }
+          : { far: ['#e4d3e2', '#c9cbe2'], base: ['#d9b3c8', '#c3a1bf'], dots: ['#e6b9cf', '#c992b5', '#b39bcb', '#94acd3', '#f4e3ee', '#a983ad'], snow: snowFill, fir: '#1f4d3a' };
+      // behind: the far ridges, Cranmore's summit dome and Black Cap on the right
+      o(`<path d="M0 240 L0 46 L30 38 L60 31 L84 28 L104 31 L130 40 L160 50 L160 240 Z" fill="${pal.far[0]}" opacity=".9"/>`);
+      o(`<path d="M220 240 L232 70 L270 50 L300 36 L324 24 L342 17 L360 22 L384 34 L400 40 L400 240 Z" fill="${pal.far[1]}"/>`);
+      { let bd = ''; for (let i = 0; i < 500; i++) { const x = R(228, 400), y = R(18, 140); if (y > 17 + Math.abs(x - 342) * 0.45) bd += `M${f1(x)} ${f1(y)}h0`; } o(`<path d="${bd}" stroke="${pal.dots[1] || '#999'}" stroke-width="1.3" stroke-linecap="round" opacity=".45"/>`); }
+      o(`<path d="M0 34 L40 30 L90 26 L150 29 L220 24 L280 28 L340 25 L400 30 L400 40 L0 44 Z" fill="${night ? '#2a3a5e' : '#aebfd8'}" opacity=".35"/>`);
+      if (winter && !night) o(`<path d="M330 22 L342 17 L360 22 L352 34 L346 52 L340 30 Z M362 26 L376 32 L372 50 L366 38 Z" fill="#fff" opacity=".55"/>`);
+      const SKY = [[0, 420], [180, 352], [380, 300], [560, 262], [700, 228], [800, 196], [870, 176], [930, 186], [1000, 218], [1080, 262], [1180, 330], [1300, 420], [1420, 520], [1600, 610]];
+      const CM = poly([[0, 1400]].concat(SKY, [[1600, 1400]]));
+      o(`<defs><linearGradient id="${uid}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.base[0]}"/><stop offset="1" stop-color="${pal.base[1]}"/></linearGradient><clipPath id="${uid}k"><path d="${CM}"/></clipPath>
+<linearGradient id="${uid}sh" x1="0" y1="0" x2="1" y2="0"><stop offset=".55" stop-color="#6f86c0" stop-opacity="0"/><stop offset="1" stop-color="#6f86c0" stop-opacity="${winter && !night ? 0.28 : 0.15}"/></linearGradient></defs>`);
+      o(`<defs><filter id="${uid}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="${uid}b2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>`);
+      o(`<path d="${CM}" fill="url(#${uid}c)"/><g clip-path="url(#${uid}k)">`);
+      // relief: shadowed gullies and flanks, lit ridges, the way the map paints them
+      const dark = night ? '#1f2244' : !winter ? (warm ? '#3f5a2a' : '#5c4c40') : '#7a5d98', lit = night ? '#9aa3c8' : !winter ? (warm ? '#a7bb73' : '#c9b8a6') : '#fbe9f3';
+      [[[870, 200], 120, 40, 0, dark, 0.35], [[560, 520], 150, 46, -32, dark, 0.28], [[1180, 560], 170, 60, 52, dark, 0.32], [[1450, 700], 160, 90, 70, dark, 0.3], [[300, 760], 130, 70, -55, dark, 0.25],
+        [[700, 330], 160, 24, -22, lit, 0.4], [[1060, 380], 150, 22, 38, lit, 0.35], [[420, 620], 120, 26, -40, lit, 0.3], [[200, 520], 100, 22, -28, lit, 0.3]].forEach(([c, rx, ry, rot, col, op]) => {
+        const [x, y] = M(c); o(`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx / 4)}" ry="${f1(ry / 4)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="${col}" opacity="${op}" filter="url(#${uid}b2)"/>`);
+      });
+      // the forest: thousands of small dabs, one path per colour; the summit ridge a touch darker
+      const dabs = pal.dots.map(() => []);
+      for (let i = 0; i < 3400; i++) {
+        const x = R(0, 400), y = R(14, 240);
+        const k = Math.floor(rnd() * pal.dots.length);
+        dabs[k].push(`M${f1(x)} ${f1(y)}h0`);
+      }
+      dabs.forEach((d, k) => o(`<path d="${d.join('')}" stroke="${pal.dots[k]}" stroke-width="${k % 2 ? 1.5 : 1.9}" stroke-linecap="round" opacity=".9"/>`));
+      if (winter && !night) { let w = ''; for (let i = 0; i < 700; i++) w += `M${f1(R(0, 400))} ${f1(R(20, 240))}h0`; o(`<path d="${w}" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>`); }
+      o(`<rect width="400" height="240" fill="url(#${uid}sh)"/>`);
+      // dark firs low down: the bottom band, the lower left and the lower right
+      const firs = (pts, n) => { const P0 = pts.map(M), xs = P0.map((p) => p[0]), ys = P0.map((p) => p[1]); let t = ''; for (let i = 0; i < n; i++) { const x = R(Math.min(...xs), Math.max(...xs)), y = R(Math.min(...ys), Math.max(...ys)), h = R(2.2, 4.2); t += `M${f1(x)} ${f1(y - h)}l${f1(h * 0.36)} ${f1(h)}h-${f1(h * 0.72)}Z`; } o(`<path d="${t}" fill="${pal.fir}" opacity=".92"/>`); };
+      firs([[0, 1150], [1600, 1260]], 260); firs([[1000, 1040], [1600, 1180]], 140); firs([[170, 900], [330, 1090]], 40); firs([[0, 980], [120, 1150]], 40);
+      // the open snowfields at the bottom and the wide cut under the summit
+      if (winter) {
+        o(`<path d="${poly([[200, 1110], [330, 1030], [470, 920], [570, 780], [670, 670], [790, 660], [880, 720], [890, 870], [850, 1060], [810, 1180], [420, 1200], [210, 1180]])}" fill="${pal.snow}" opacity="${cover > 0.4 ? 0.85 : 0.5}" filter="url(#${uid}b)"/>`);
+      }
+      // trails, named: [name, map points, width]
+      const TR = [
+        ['Kandahar', [[900, 300], [700, 318], [520, 340], [330, 430], [120, 560]], 3], ['Lower Kandahar', [[120, 560], [70, 700], [80, 860], [160, 1080]], 3],
+        ['Rattlesnake', [[890, 306], [680, 350], [520, 410], [380, 490]], 2.6], ['Skimeister', [[880, 312], [660, 395], [500, 480], [350, 600]], 3],
+        ['Lower Skimeister', [[350, 600], [250, 740], [180, 900], [165, 1040]], 3], ['Arlberg', [[870, 322], [720, 420], [600, 480], [480, 570], [420, 660]], 3.2],
+        ['Lower Arlberg', [[420, 660], [320, 760], [210, 860]], 3], ['Evergreen', [[420, 840], [300, 880], [180, 950]], 2.6], ['Bandit', [[330, 520], [390, 640], [440, 790]], 2.6],
+        ['North Conway', [[862, 330], [740, 450], [640, 560], [590, 650]], 3], ['Hurricane', [[872, 322], [790, 440], [690, 560], [570, 680]], 3.6], ['Lower Hurricane', [[570, 680], [490, 760], [440, 850]], 3.2],
+        ['Zip Trail', [[610, 660], [540, 800]], 2.4], ['Middle', [[900, 330], [865, 450], [845, 560], [835, 650]], 3.4], ['The Ledges', [[948, 340], [920, 450], [885, 560], [865, 660]], 3.4],
+        ['Koessler', [[962, 330], [1010, 420], [1060, 550], [1120, 660], [1190, 730]], 3], ['Lower Koessler', [[1190, 730], [1280, 760], [1350, 800]], 2.6],
+        ['Schneider', [[1000, 312], [1100, 400], [1180, 520], [1250, 640], [1300, 720]], 3.2], ['Lower Schneider', [[1380, 600], [1440, 700], [1470, 800]], 3],
+        ['East Slope', [[990, 300], [1150, 362], [1330, 430], [1400, 520]], 3.2], ['Lower East Slope', [[1400, 520], [1440, 650], [1470, 800], [1460, 950]], 3],
+        ['Artist Falls', [[1150, 440], [1220, 560], [1280, 680]], 2.6], ['Gibson', [[1380, 560], [1350, 700], [1330, 830]], 2.6],
+        ["Jimmy's Run", [[900, 770], [1010, 712], [1150, 700]], 2.6], ["Upper Beginner's Luck", [[990, 760], [1150, 820], [1300, 880], [1420, 930]], 2.8],
+        ['Snow Train', [[1060, 800], [1150, 880], [1240, 920]], 2.4], ['Outta Luck', [[900, 990], [1020, 960], [1110, 935]], 2.4],
+        ["Lower Beginner's Luck", [[790, 1170], [1000, 1095], [1250, 1000], [1420, 940]], 2.8], ["C-More's Return", [[500, 1100], [640, 1065], [740, 1040]], 2.4],
+        ['Competition Slope', [[690, 640], [620, 770], [560, 910]], 5.5], ['North Slope', [[730, 720], [650, 900], [580, 1100]], 6.5],
+        ['The Alley', [[805, 700], [785, 860], [765, 1010]], 5], ['South Slope', [[885, 760], [862, 910], [815, 1090]], 6], ['Quad Chute', [[480, 850], [530, 960]], 2.4],
+        ['Macaroni', [[440, 880], [405, 960], [370, 1040]], 2.6], ['Chinstrap', [[420, 960], [405, 1060]], 2.4], ['Emperor', [[320, 920], [255, 1050]], 2.4], ['Rockhopper', [[330, 1000], [245, 1060]], 2.4],
+        ['Beginner Basin', [[330, 1100], [460, 1130]], 5],
+      ];
+      const known = TR.filter((t) => trailStat[t[0].toLowerCase()]).length;
+      const order = ['South Slope', 'North Slope', 'The Alley', 'Competition Slope', 'Hurricane', 'Lower Hurricane', 'Middle', 'The Ledges', 'Schneider', 'Arlberg', 'Lower Arlberg', 'Koessler', 'Skimeister', 'Lower Skimeister', 'East Slope', 'Lower East Slope', 'Kandahar', 'Lower Kandahar', 'North Conway', 'Rattlesnake', "Jimmy's Run", "Upper Beginner's Luck", "Lower Beginner's Luck", 'Beginner Basin', 'Macaroni', 'Chinstrap'];
+      const nGuess = depth <= 0 || cover <= 0 ? 0 : Math.max(1, Math.round(cover * TR.length));
+      const isOpen = (name) => (known ? trailStat[name.toLowerCase()] === 'open' : (order.indexOf(name) >= 0 ? order.indexOf(name) : 99) < nGuess);
+      const openC = surface === 'ice' ? '#d6e3ee' : surface === 'slush' ? '#ece4d2' : snowFill;
+      const closedC = winter ? (night ? '#8f8aae' : '#efe3ec') : warm ? '#a3b27c' : '#b9a998';
+      const shade = night ? '#2c2f52' : '#8a8fc0';
+      const trails = TR.map(([name, pts, w]) => [name, line(pts), w, isOpen(name)]);
+      trails.forEach(([name, d, w]) => hits.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${f1(Math.max(5, w + 3))}" pointer-events="stroke" ${tip('trail', name, trailStat[name.toLowerCase()])}/>`));
+      trails.filter((t) => !t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${closedC}" stroke-width="${f1(w * 0.75)}" stroke-linecap="round" opacity="${winter ? 0.5 : 0.6}"/>`));
+      trails.filter((t) => t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${shade}" stroke-width="${f1(w + 1.1)}" stroke-linecap="round" opacity=".35"/><path d="${d}" fill="none" stroke="${openC}" stroke-width="${w}" stroke-linecap="round"/>${surface === 'groomed' && w < 4 ? `<path d="${d}" fill="none" stroke="#c9d6e3" stroke-width="${f1(w * 0.35)}" stroke-dasharray="1 2" opacity=".75"/>` : ''}`));
+      if (surface === 'ice') [[640, 820], [860, 560], [760, 900]].map(M).forEach(([x, y]) => o(`<path d="M${f1(x)} ${f1(y)} l12 -5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`));
       // lifts: green when the report says open, muted red when closed; chairs ride the open ones
-      const LIFTS = [['Skimobile Express', [188, 236], [212, 62], 'Skimobile', 1, 22], ['Lookout Triple', [104, 238], [176, 66], 'Lookout', -1, 30],
-        ['Schneider Triple', [316, 236], [240, 66], 'Schneider', 1, 34], ['South Quad', [226, 238], [232, 200], 'South Quad', 1, 2], ['C-More Double', [74, 238], [96, 206], 'C-More', -1, 2],
-        ['Magic Carpet', [160, 238], [164, 226], ''], ['Flying Carpet', [140, 238], [144, 228], '']];
+      const LIFTS = [['Skimobile Express', [520, 1130], [882, 328], 'Skimobile', [795, 560, 1]], ['Lookout Triple', [205, 1100], [818, 378], 'Lookout', [722, 470, -1]],
+        ['Schneider Triple', [1445, 955], [1000, 316], 'Schneider', [1162, 520, 1]], ['South Quad', [700, 1250], [945, 745], 'South Quad', [928, 830, 1]], ['C-More Double', [300, 1140], [440, 880], 'C-More', [400, 930, -1]],
+        ['Magic Carpet', [370, 1220], [392, 1185], ''], ['Flying Carpet', [310, 1205], [330, 1170], '']];
       const lifts = [];
-      LIFTS.forEach(([name, a0, a1, label, side, dy]) => {
+      LIFTS.forEach(([name, a0, a1, label, at]) => {
         const st = liftStat[name.toLowerCase()], on = st === 'open';
         const col = st ? (on ? '#2b9a3e' : '#b5706c') : '#7b8794';
-        const [x0, y0] = a0, [x1, y1] = a1, len = Math.hypot(x1 - x0, y1 - y0), carpet = /carpet/i.test(name);
-        o(`<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${col}" stroke-width="${carpet ? 2.4 : on ? 1.8 : 1.4}" stroke-linecap="round" opacity="${st && !on ? 0.85 : 1}"/>`);
+        const [x0, y0] = M(a0), [x1, y1] = M(a1), len = Math.hypot(x1 - x0, y1 - y0), carpet = /carpet/i.test(name);
+        o(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#fff" stroke-width="${carpet ? 3.4 : 2.8}" stroke-linecap="round" opacity=".55"/><path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="${col}" stroke-width="${carpet ? 2.2 : on ? 1.7 : 1.4}" stroke-linecap="round"/>`);
+        hits.push(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#000" stroke-opacity="0" stroke-width="6" pointer-events="stroke" ${tip('lift', name, st)}/>`);
         if (carpet) return;
-        for (let t = 0.1; t < 0.95; t += 0.14) o(`<rect x="${f1(x0 + (x1 - x0) * t - 0.5)}" y="${f1(y0 + (y1 - y0) * t - 0.5)}" width="1" height="4" fill="#52606d"/>`);
-        const n = Math.max(3, Math.round(len / 13)), dur = (len / 9).toFixed(1);
-        const chair = '<path d="M0 0 L0 2.6 M-1.3 2.6 L1.3 2.6 L1.3 1.4" fill="none" stroke="#243b53" stroke-width=".7" stroke-linecap="round"/>';
+        for (let t = 0.1; t < 0.95; t += 0.13) o(`<rect x="${f1(x0 + (x1 - x0) * t - 0.45)}" y="${f1(y0 + (y1 - y0) * t - 0.4)}" width=".9" height="3.4" fill="#3e4c59"/>`);
+        const n = Math.max(3, Math.round(len / 12)), dur = (len / 9).toFixed(1);
+        const chair = '<path d="M0 0 L0 2.4 M-1.2 2.4 L1.2 2.4 L1.2 1.3" fill="none" stroke="#1f2a44" stroke-width=".7" stroke-linecap="round"/>';
         for (let k = 0; k < n; k++) {
           const t = (k + 0.5) / n;
-          if (on && moving) o(`<g>${chair}<animateMotion path="M${x0} ${y0} L${x1} ${y1}" dur="${dur}s" begin="-${(t * dur).toFixed(2)}s" repeatCount="indefinite"/></g>`);
+          if (on && moving) o(`<g>${chair}<animateMotion path="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" dur="${dur}s" begin="-${(t * dur).toFixed(2)}s" repeatCount="indefinite"/></g>`);
           else o(`<g transform="translate(${f1(x0 + (x1 - x0) * t)} ${f1(y0 + (y1 - y0) * t)})">${chair}</g>`);
         }
-        lifts.push({ label, on, st, x: x1, y: y1, side, dy });
+        lifts.push({ label, on, st, at, name });
       });
       o('</g>');
-      // buildings: the Meister Hut on top, the mid lodge, the base lodge with its clock tower
-      o(`<rect x="207" y="54" width="13" height="7" fill="#7b4b2a"/><path d="M205.5 54.5 L213.5 49 L221.5 54.5 Z" fill="#3e4c59"/>${depth > 0 ? '<path d="M207 54 L213.5 49.6 L220 54 Z" fill="#fff" opacity=".85"/>' : ''}`);
-      o(`<rect x="225" y="196" width="16" height="7" fill="#6b3f2a"/><path d="M223 196.5 L233 191 L243 196.5 Z" fill="#3e4c59"/>`);
-      o(`<rect x="150" y="214" width="44" height="12" fill="#6b3f2a"/><path d="M147 214.5 L172 203 L197 214.5 Z" fill="#3e4c59"/>${depth > 0 ? '<path d="M150 213.6 L172 203.8 L194 213.6 Z" fill="#fff" opacity=".85"/>' : ''}<rect x="170" y="196" width="4" height="9" fill="#6b3f2a"/><path d="M169 196.5 L172 192.5 L175 196.5 Z" fill="#3e4c59"/>${[156, 164, 180, 188].map((x) => `<rect x="${x}" y="217" width="3.5" height="4" fill="#fce588"/>`).join('')}`);
+      // buildings: the Meister Hut with its red cross, the mid-mountain lodge, the base lodges
+      const hut = (x, y, w, h, roof, cross) => o(`<rect x="${f1(x - w / 2)}" y="${f1(y - h)}" width="${w}" height="${h}" fill="#7b4b2a"/><path d="M${f1(x - w / 2 - 1.5)} ${f1(y - h + 0.5)} L${f1(x)} ${f1(y - h - roof)} L${f1(x + w / 2 + 1.5)} ${f1(y - h + 0.5)} Z" fill="${winter ? '#f4f6fa' : '#3e4c59'}" stroke="#3e4c59" stroke-width=".5"/>${cross ? `<rect x="${f1(x + w / 2 + 1)}" y="${f1(y - h - 6)}" width="5" height="5" fill="#fff" stroke="#e12d39" stroke-width=".5"/><path d="M${f1(x + w / 2 + 2.9)} ${f1(y - h - 5.2)} h1.2 v1.3 h1.3 v1.2 h-1.3 v1.3 h-1.2 v-1.3 h-1.3 v-1.2 h1.3 Z" fill="#e12d39"/>` : ''}`);
+      const [hx, hy] = M([925, 300]); hut(hx, hy, 9, 5, 4, true);
+      const [mx, my] = M([952, 752]); hut(mx, my, 10, 4.5, 3.5, true);
+      // the base, placed as the satellite view lays it out, north (left) to south: the trailside condos in the
+      // trees, the maintenance barn, the Lookout lodge, Zip's, the 10th Mountain pavilion, Fairbank Lodge
+      // and the Kearsarge Brook condos. Snowy roofs in winter, lit windows.
+      const roof = winter ? '#f4f6fa' : '#4a5563', edge = '#3e4c59';
+      const bld = (mxy, w, h, wall, pitch, win) => {
+        const [x, y] = M(mxy), x0 = x - w / 2;
+        o(`<rect x="${f1(x0)}" y="${f1(y - h)}" width="${w}" height="${h}" fill="${wall}"/>`);
+        o(pitch ? `<path d="M${f1(x0 - 1)} ${f1(y - h + 0.4)} L${f1(x)} ${f1(y - h - pitch)} L${f1(x0 + w + 1)} ${f1(y - h + 0.4)} Z" fill="${roof}" stroke="${edge}" stroke-width=".45"/>` : `<rect x="${f1(x0 - 0.6)}" y="${f1(y - h - 1.2)}" width="${f1(w + 1.2)}" height="1.6" fill="${roof}" stroke="${edge}" stroke-width=".4"/>`);
+        if (win) { let d = ''; for (let wx = x0 + 1.6; wx < x0 + w - 2; wx += 3.2) d += `M${f1(wx)} ${f1(y - h * 0.62)}h1.6v1.5h-1.6Z`; o(`<path d="${d}" fill="${night || /storm|overcast|fog/.test(sky) ? '#fce588' : '#ffeebf'}" opacity="${night ? 1 : 0.85}"/>`); }
+      };
+      [[70, 1060], [120, 1090], [55, 1130], [150, 1140], [95, 1180], [175, 1195]].forEach((p) => bld(p, 4, 2.6, '#8a6a52', 2.2));   // trailside condos
+      bld([265, 1262], 14, 4.2, '#7b8794', 0);                 // maintenance barn
+      bld([470, 1262], 15, 5.2, '#6b3f2a', 4.2, true);         // the Lookout, the main base lodge
+      bld([548, 1246], 7, 3.8, '#7b4b2a', 3, true);            // Zip's pub
+      bld([505, 1296], 10, 3.2, '#e9edf2', 3.4);               // 10th Mountain pavilion
+      bld([612, 1228], 12, 6, '#5b3a29', 4.4, true);           // Fairbank Lodge
+      [[668, 1290], [692, 1302], [716, 1292]].forEach((p) => bld(p, 6, 4.6, '#80634e', 3.2, true));   // Kearsarge Brook condos
       if (opts.liftLabels !== false) lifts.forEach((l) => {
         if (!l.label || !l.st) return;
-        const left = l.side < 0, tx = l.x + (left ? -3 : 3), ty = l.y + l.dy;
-        o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.4" font-weight="700"><circle cx="${f1(left ? tx - 1.6 : tx + 1.6)}" cy="${f1(ty - 1.8)}" r="1.6" fill="${l.on ? '#2b9a3e' : '#b5706c'}"/><text x="${f1(left ? tx - 4.4 : tx + 4.4)}" y="${f1(ty)}" text-anchor="${left ? 'end' : 'start'}" fill="${l.on ? '#14532d' : '#7a3b38'}" stroke="rgba(255,255,255,.9)" stroke-width="1.8" paint-order="stroke">${l.label}${l.on ? ' · open' : ' · closed'}</text></g>`);
+        const left = l.at[2] < 0, [tx, ty] = M(l.at), cx = left ? tx - 2.6 : tx + 2.6, cy = ty - 1.8;
+        // a chairlift badge, so a lift's name never reads as a trail's
+        const badge = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.7" fill="${l.on ? '#2b9a3e' : '#b5706c'}" stroke="#fff" stroke-width=".6"/><path d="M${f1(cx - 1.9)} ${f1(cy - 1.1)} L${f1(cx + 1.9)} ${f1(cy - 1.6)} M${f1(cx)} ${f1(cy - 1.35)} v1.7 M${f1(cx - 1)} ${f1(cy + 0.35)} h2 v-.9" fill="none" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`;
+        o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.2" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)}>${badge}<text x="${f1(left ? tx - 6.2 : tx + 6.2)}" y="${f1(ty)}" text-anchor="${left ? 'end' : 'start'}" fill="${l.on ? '#14532d' : '#7a3b38'}" stroke="rgba(255,255,255,.92)" stroke-width="1.8" paint-order="stroke">${l.label}${l.on ? ' · open' : ' · closed'}</text></g>`);
       });
-      if (making) [[150, 120], [196, 150], [252, 128]].forEach(([x, y], gi) => gun(x, y, gi));
-      [[8, 226, 0.8], [26, 234, 0.65], [380, 230, 0.8], [396, 222, 0.95]].forEach(([x, y, sc]) => tree(x, y, sc));
+      if (making) [[735, 700], [840, 715], [625, 940]].map(M).forEach(([x, y], gi) => gun(x, y, gi));
+      o(`<g class="hits" style="cursor:help">${hits.join('')}</g>`);
     }
     return `<svg viewBox="0 0 400 240" preserveAspectRatio="${opts.align || 'xMidYMid'} slice" aria-hidden="true" focusable="false">${out.join('')}</svg>`;
   };

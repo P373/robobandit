@@ -1340,10 +1340,56 @@ function share() {
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { const b = document.querySelector('[data-share]'); if (b) { b.textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Share'; }, 2000); } });
 }
 
-if ('IntersectionObserver' in window) new IntersectionObserver((es) => { $('mini').classList.toggle('show', !es[0].isIntersecting && !!D().loadedAt); }, { rootMargin: '-40px 0px 0px 0px' }).observe($('answer'));
+if ('IntersectionObserver' in window) new IntersectionObserver((es) => { $('mini').classList.toggle('show', !es[0].isIntersecting && !!D().loadedAt); }, { rootMargin: '-40px 0px 0px 0px' }).observe(document.querySelector('.answer-wrap'));
 let sceneT;
 addEventListener('resize', () => { clearTimeout(sceneT); sceneT = setTimeout(renderScene, 200); });
 if (window.matchMedia) { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', renderScene); }
 const start = new URL(location.href).searchParams.get('m');
 show(RESORTS.some((r) => r.id === start) ? start : RESORTS[0].id, { keepUrl: true });
 setInterval(() => { const d = state.data[state.resort]; if (d) d.stale = true; state.listLoaded = false; show(state.resort, { keepUrl: true }); }, 30 * 60 * 1000);
+
+// the answer card folds away so the whole mountain shows
+(function () {
+  const btn = document.getElementById('card-toggle'), hero = document.getElementById('hero');
+  if (!btn || !hero) return;
+  btn.addEventListener('click', () => {
+    const min = !hero.classList.contains('card-min');
+    hero.classList.toggle('card-min', min);
+    btn.setAttribute('aria-expanded', String(!min));
+    const h = document.querySelector('#answer h1'), head = h ? h.textContent.trim() : '';
+    btn.querySelector('.ct-label').textContent = min ? (head ? head + ' · Show' : 'Show the answer') : 'Hide';
+    btn.querySelector('.ct-min').textContent = min ? '+' : '–';
+    btn.title = min ? 'Show the answer' : 'Hide this to see the whole mountain';
+  });
+})();
+
+// hover (or tap) a lift or trail in the Cranmore scene: open or closed, and when that was checked
+(function () {
+  const scene = document.getElementById('scene'), hero = document.getElementById('hero');
+  if (!scene || !hero) return;
+  const box = document.createElement('div');
+  box.className = 'scene-tip'; box.hidden = true; box.setAttribute('role', 'tooltip');
+  hero.appendChild(box);
+  const when = () => {
+    const rp = D().report;
+    if (!rp) return 'Not in a report: drawn from the snow cover estimate.';
+    const at = rp.fetchedAt ? new Date(rp.fetchedAt) : null;
+    const chk = at ? at.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).replace(' AM', 'am').replace(' PM', 'pm') : '';
+    return `From ${R().name}'s report, updated ${rp.updated || 'recently'}${chk ? `; checked ${chk}` : ''}.`;
+  };
+  const show = (el, x, y) => {
+    const k = el.getAttribute('data-k'), n = el.getAttribute('data-n'), st = el.getAttribute('data-s');
+    const rp = D().report, t = k === 'trail' && rp && (rp.trails || []).find((x) => x.name.toLowerCase() === n.toLowerCase());
+    const kind = k === 'lift' ? 'Lift' : t && t.group ? `${t.group} trail` : 'Trail';
+    const word = st === 'open' ? 'Open' : st === 'closed' ? 'Closed' : st ? st[0].toUpperCase() + st.slice(1) : 'Not listed';
+    box.innerHTML = `<b>${esc(n)}</b> <span class="st-kind">${esc(kind)}</span><span class="st ${st === 'open' ? 'go' : st === 'closed' ? 'skip' : ''}">${esc(word)}</span><small>${esc(st ? when() : 'Not in the report, so shown from the snow cover estimate.')}</small>`;
+    box.hidden = false;
+    const hr = hero.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight;
+    box.style.left = Math.max(8, Math.min(hr.width - bw - 8, x - hr.left + 14)) + 'px';
+    box.style.top = Math.max(8, y - hr.top - bh - 12) + 'px';
+  };
+  const pick = (e) => { const el = e.target.closest && e.target.closest('[data-k]'); if (el && scene.contains(el)) show(el, e.clientX, e.clientY); else box.hidden = true; };
+  scene.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') pick(e); });
+  scene.addEventListener('click', pick);
+  scene.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') box.hidden = true; });
+})();
