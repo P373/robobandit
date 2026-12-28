@@ -1121,7 +1121,7 @@ function sceneFor(day) {
   p.surface = fresh >= 3 ? 'powder' : day.surface ? 'ice' : day.tempSki >= 40 && (day.rainSki > 0 || rc.thaw >= 6) ? 'slush' : rc.rain >= 0.5 && cover < 0.6 ? 'bare' : 'groomed';
   p.drips = day.tempSki >= 42 || (rc.rain >= 0.5 && day.tempSki >= 34);
   p.seed = 3 + (day.i % 5);
-  if (r.id === 'cranmore') p.profile = 'cranmore';
+  if (r.id === 'cranmore') { p.profile = 'cranmore'; const rp = D().report; if (rp) { p.trails = rp.trails; p.lifts = rp.lifts; } }
   const cap = [day.i === 0 ? 'Today' : `${day.name.wk} ${day.name.date}`, depthWord || 'base not reported', trailWord].filter(Boolean).join(' · ');
   return { p, cap };
 }
