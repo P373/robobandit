@@ -265,10 +265,45 @@
           firs([a, b], Math.round(n * 2.6));
         });
       }
-      const trails = TR.map(([name, pts, w]) => [name, line(pts), w, isOpen(name)]);
-      trails.forEach(([name, d, w]) => hits.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${f1(Math.max(5, w + 3))}" pointer-events="stroke" ${tip('trail', name, trailStat[name.toLowerCase()])}/>`));
-      trails.filter((t) => !t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${closedC}" stroke-width="${f1(w * 0.75)}" stroke-linecap="round" opacity="${winter ? 0.5 : 0.6}"/>`));
-      trails.filter((t) => t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${shade}" stroke-width="${f1(w + 1.1)}" stroke-linecap="round" opacity=".35"/><path d="${d}" fill="none" stroke="${openC}" stroke-width="${w}" stroke-linecap="round"/>${surface === 'groomed' && w < 4 ? `<path d="${d}" fill="none" stroke="#c9d6e3" stroke-width="${f1(w * 0.35)}" stroke-dasharray="1 2" opacity=".75"/>` : ''}`));
+      // each trail as a painted ribbon: sampled along its traced line, a little wider as it drops, with ragged
+      // tree-lined edges and a cool shadow on its downhill side, the way the map's artist paints them
+      const sampleMap = (pts, n) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2; for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; out.push([0, 1].map((c) => 0.5 * ((2 * p1[c]) + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3))); } } out.push(pts[pts.length - 1]); return out; };
+      const ribbon = (pts, w, jit) => {
+        const p = sampleMap(pts, 6).map(M), L = [], Rr = [], n = p.length;
+        for (let i = 0; i < n; i++) {
+          const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+          const t = i / (n - 1), half = (w / 2) * (0.75 + 0.45 * t) * (1 + (jit ? R(-0.18, 0.18) : 0)) * (i === 0 || i === n - 1 ? 0.6 : 1);
+          const nx = -dy / len, ny = dx / len, j1 = jit ? R(-0.25, 0.25) : 0, j2 = jit ? R(-0.25, 0.25) : 0;
+          L.push([p[i][0] + nx * (half + j1), p[i][1] + ny * (half + j1)]); Rr.push([p[i][0] - nx * (half + j2), p[i][1] - ny * (half + j2)]);
+        }
+        return 'M' + L.concat(Rr.reverse()).map((q) => `${f1(q[0])} ${f1(q[1])}`).join(' L') + ' Z';
+      };
+      // which trails feed which: one runs into another where its end meets the other's line, or the other
+      // branches off it; used to light up every open way down through a trail you point at
+      const dense = TR.map(([, pts]) => sampleMap(pts, 6));
+      const near = (q, arr, from, to) => { for (let k = from; k < to; k++) if (Math.hypot(arr[k][0] - q[0], arr[k][1] - q[1]) < 34) return true; return false; };
+      const down = TR.map(() => new Set());
+      TR.forEach((a, ia) => TR.forEach((b, ib) => {
+        if (ia === ib) return;
+        const A = dense[ia], B = dense[ib];
+        if (near(A[A.length - 1], B, 0, Math.max(1, B.length - 3))) down[ia].add(ib);                    // a's bottom joins b
+        if (near(B[0], A, 2, A.length)) down[ia].add(ib);                                                   // b branches off a
+      }));
+      // hubs where trails meet in an open area: the summit, the mid lodge, the bowl below Middle and the Ledges
+      [[925, 300, 60], [945, 765, 75], [790, 690, 70]].forEach(([hx, hy, r]) => {
+        const ends = [], starts = [];
+        dense.forEach((A, k) => { const e = A[A.length - 1], b = A[0]; if (Math.hypot(e[0] - hx, e[1] - hy) < r) ends.push(k); if (Math.hypot(b[0] - hx, b[1] - hy) < r) starts.push(k); });
+        ends.forEach((x) => starts.forEach((y) => { if (x !== y) down[x].add(y); }));
+      });
+      const up = TR.map(() => new Set()); down.forEach((set, ia) => set.forEach((ib) => up[ib].add(ia)));
+      const reach = (start, g) => { const seen = new Set([start]), q = [start]; while (q.length) { const x = q.shift(); g[x].forEach((y) => { if (!seen.has(y) && isOpen(TR[y][0])) { seen.add(y); q.push(y); } }); } return seen; };
+      const pathOf = TR.map((t, i) => { const s1 = reach(i, down), s2 = reach(i, up); return [...new Set([...s1, ...s2])].map((k) => TR[k][0]); });
+      const trails = TR.map(([name, pts, w], i) => [name, ribbon(pts, w, true), w, isOpen(name), pts, i]);
+      trails.forEach(([name, , w, , pts, i]) => hits.push(`<path d="${line(pts)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${f1(Math.max(5, w + 3))}" pointer-events="stroke" ${tip('trail', name, trailStat[name.toLowerCase()])} data-path="${pathOf[i].join('|').replace(/"/g, '&quot;')}"/>`));
+      trails.filter((t) => !t[3]).forEach(([, d]) => o(`<path d="${d}" fill="${closedC}" opacity="${winter ? 0.45 : 0.55}"/>`));
+      trails.filter((t) => t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="${shade}" opacity=".4" transform="translate(.7 .6)"/><path d="${d}" fill="${openC}"/>${surface === 'groomed' && w < 4 ? '' : ''}`));
+      // the highlight layer: pale gold, shown only while a trail or lift is pointed at
+      o(`<g class="hl-layer">${trails.map(([name, d]) => `<path class="hl" data-hl="${name.replace(/"/g, '&quot;')}" d="${d}" fill="#ffd84d" stroke="#ffd84d" stroke-width="1.2" stroke-linejoin="round"/>`).join('')}</g>`);
       if (surface === 'ice') [[640, 820], [860, 560], [760, 900]].map(M).forEach(([x, y]) => o(`<path d="M${f1(x)} ${f1(y)} l12 -5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`));
       // the base area: when two neighbouring lifts both run, groomed snow joins their bottom stations
       {
@@ -291,8 +326,8 @@
         }
       }
       // lifts: green when the report says open, muted red when closed; chairs ride the open ones
-      const LIFTS = [['Skimobile Express', [440, 1232], [920, 303], 'Skimobile', [735, 660, 1]], ['Lookout Triple', [205, 1092], [819, 381], 'Lookout', [700, 500, -1]],
-        ['Schneider Triple', [1444, 953], [997, 309], 'Schneider', [1172, 540, 1]], ['South Quad', [704, 1281], [940, 762], 'South Quad', [905, 870, 1]], ['C-More Double', [296, 1146], [442, 881], 'C-More', [395, 940, -1]],
+      const LIFTS = [['Skimobile Express', [440, 1232], [920, 303], 'Skimobile', [0, 0, 0, 0.55]], ['Lookout Triple', [205, 1092], [819, 381], 'Lookout', [0, 0, 0, 0.72]],
+        ['Schneider Triple', [1444, 953], [997, 309], 'Schneider', [0, 0, 0, 0.55]], ['South Quad', [704, 1281], [940, 762], 'South Quad', [0, 0, 0, 0.5]], ['C-More Double', [296, 1146], [442, 881], 'C-More', [0, 0, 0, 0.6]],
         ['Magic Carpet', [388, 1196], [369, 1231], ''], ['Flying Carpet', [335, 1138], [304, 1181], '']];
       const lifts = [];
       LIFTS.forEach(([name, a0, a1, label, at]) => {
@@ -300,7 +335,8 @@
         const col = st ? (on ? '#2b9a3e' : '#b5706c') : '#7b8794';
         const [x0, y0] = M(a0), [x1, y1] = M(a1), len = Math.hypot(x1 - x0, y1 - y0), carpet = /carpet/i.test(name);
         o(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#fff" stroke-width="${carpet ? 3.4 : 2.8}" stroke-linecap="round" opacity=".55"/><path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="${col}" stroke-width="${carpet ? 2.2 : on ? 1.7 : 1.4}" stroke-linecap="round"/>`);
-        hits.push(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#000" stroke-opacity="0" stroke-width="6" pointer-events="stroke" ${tip('lift', name, st)}/>`);
+        hits.push(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#000" stroke-opacity="0" stroke-width="6" pointer-events="stroke" ${tip('lift', name, st)} data-path="${name}"/>`);
+        o(`<path class="hl" data-hl="${name}" d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#ffd84d" stroke-width="5" stroke-linecap="round"/>`);
         if (carpet) return;
         for (let t = 0.1; t < 0.95; t += 0.13) o(`<rect x="${f1(x0 + (x1 - x0) * t - 0.45)}" y="${f1(y0 + (y1 - y0) * t - 0.4)}" width=".9" height="3.4" fill="#3e4c59"/>`);
         const n = Math.max(3, Math.round(len / 12)), dur = (len / 9).toFixed(1);
@@ -310,7 +346,7 @@
           if (on && moving) o(`<g>${chair}<animateMotion path="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" dur="${dur}s" begin="-${(t * dur).toFixed(2)}s" repeatCount="indefinite"/></g>`);
           else o(`<g transform="translate(${f1(x0 + (x1 - x0) * t)} ${f1(y0 + (y1 - y0) * t)})">${chair}</g>`);
         }
-        lifts.push({ label, on, st, at, name });
+        lifts.push({ label, on, st, at, name, x0, y0, x1, y1 });
       });
       o('</g>');
       // buildings: the Meister Hut with its red cross, the mid-mountain lodge, the base lodges
@@ -339,10 +375,11 @@
       if (making) [[640, 760], [790, 830], [560, 980]].map(M).forEach(([x, y], gi) => gun(x, y, gi));
       if (opts.liftLabels !== false) lifts.forEach((l) => {
         if (!l.label || !l.st) return;
-        const left = l.at[2] < 0, [tx, ty] = M(l.at), cx = left ? tx - 2.6 : tx + 2.6, cy = ty - 1.8;
-        // a chairlift badge, so a lift's name never reads as a trail's
+        // the label sits right on its lift line: the badge and name centred over the cable, open or closed beneath
+        const t = l.at[3] || 0.5, tx = l.x0 + (l.x1 - l.x0) * t, ty = l.y0 + (l.y1 - l.y0) * t;
+        const wName = l.label.length * 3.05, cx = tx - wName / 2 - 1.8, cy = ty - 1.6;
         const badge = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.7" fill="${l.on ? '#2b9a3e' : '#b5706c'}" stroke="#fff" stroke-width=".6"/><path d="M${f1(cx - 1.9)} ${f1(cy - 1.1)} L${f1(cx + 1.9)} ${f1(cy - 1.6)} M${f1(cx)} ${f1(cy - 1.35)} v1.7 M${f1(cx - 1)} ${f1(cy + 0.35)} h2 v-.9" fill="none" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`;
-        o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.2" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)}>${badge}<text x="${f1(left ? tx - 6.2 : tx + 6.2)}" y="${f1(ty)}" text-anchor="${left ? 'end' : 'start'}" fill="${l.on ? '#14532d' : '#7a3b38'}" stroke="rgba(255,255,255,.92)" stroke-width="1.8" paint-order="stroke">${l.label}<tspan x="${f1(left ? tx - 6.2 : tx + 6.2)}" dy="5" font-size="4.2" font-weight="600">${l.on ? 'Open' : 'Closed'}</tspan></text></g>`);
+        o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.2" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)} data-path="${l.name}"><rect x="${f1(cx - 3.6)}" y="${f1(ty - 6.4)}" width="${f1(wName + 8.6)}" height="12.6" rx="3" fill="rgba(255,255,255,.82)"/>${badge}<text x="${f1(cx + 3.6)}" y="${f1(ty)}" fill="${l.on ? '#14532d' : '#7a3b38'}">${l.label}<tspan x="${f1(cx + 3.6)}" dy="5" font-size="4.2" font-weight="600">${l.on ? 'Open' : 'Closed'}</tspan></text></g>`);
       });
       o(`<g class="hits" style="cursor:help">${hits.join('')}</g>`);
     }

@@ -558,3 +558,5 @@ html, body { overflow-x: clip; }
 .scene svg * { pointer-events: none; }
 .scene svg .hits path { pointer-events: stroke; }
 .scene svg g[data-k], .scene svg g[data-k] * { pointer-events: auto; }
+.scene svg .hl { opacity: 0; transition: opacity .15s; }
+.scene svg .hl.on { opacity: .5; }

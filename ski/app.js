@@ -1388,8 +1388,18 @@ setInterval(() => { const d = state.data[state.resort]; if (d) d.stale = true; s
     box.style.left = Math.max(8, Math.min(hr.width - bw - 8, x - hr.left + 14)) + 'px';
     box.style.top = Math.max(8, y - hr.top - bh - 12) + 'px';
   };
-  const pick = (e) => { const el = e.target.closest && e.target.closest('[data-k]'); if (el && scene.contains(el)) show(el, e.clientX, e.clientY); else box.hidden = true; };
+  let lit = '';
+  const light = (el) => {   // pale gold on the lift, or on every open way down through the trail
+    const key = el ? el.getAttribute('data-path') || '' : '';
+    if (key === lit) return;
+    lit = key;
+    scene.querySelectorAll('.hl.on').forEach((x) => x.classList.remove('on'));
+    if (!key) return;
+    const names = new Set(key.split('|'));
+    scene.querySelectorAll('.hl').forEach((x) => { if (names.has(x.getAttribute('data-hl'))) x.classList.add('on'); });
+  };
+  const pick = (e) => { const el = e.target.closest && e.target.closest('[data-k]'); if (el && scene.contains(el)) { show(el, e.clientX, e.clientY); light(el); } else { box.hidden = true; light(null); } };
   scene.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') pick(e); });
   scene.addEventListener('click', pick);
-  scene.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') box.hidden = true; });
+  scene.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { box.hidden = true; light(null); } });
 })();
