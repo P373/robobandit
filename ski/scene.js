@@ -193,6 +193,8 @@
         const openC = surface === 'ice' ? '#dfe9f2' : surface === 'slush' ? '#efe7d6' : '#fbfcff';
         const closedC = winter ? (night ? '#6f6a90' : '#c9b9cf') : warm ? '#8fa06a' : '#a8978a';
         const ground = night ? '#5d6488' : winter ? '#eef0f6' : warm ? '#7b8f55' : '#a08c7a';
+        // zoomed in a little and set right of centre, clear of the answer card at the top left
+        o('<g transform="translate(-2 -26) scale(1.2)">');
         o(`<path d="M0 240 L${DD.sky.map(([x, y]) => `${x} ${y}`).join(' L')} L400 240 Z" fill="${ground}"/>`);
         o(`<image href="cranmore-terrain.webp" x="0" y="0" width="400" height="240" preserveAspectRatio="none"${night ? ' opacity=".75"' : ''}/>`);
         // segments of each trail that are in view (a ridge can hide part of one)
@@ -280,6 +282,7 @@
           o(`<g font-family="Inter,system-ui,sans-serif" font-size="4.4" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)} data-path="${l.name}"><rect x="${f1(cx - 3.1)}" y="${f1(l.y - 5.4)}" width="${f1(wName + 7.4)}" height="10.6" rx="2.6" fill="rgba(255,255,255,.85)"/>${badge}<text x="${f1(cx + 3.1)}" y="${f1(l.y)}" fill="${l.on ? '#14532d' : '#7a3b38'}">${l.label}<tspan x="${f1(cx + 3.1)}" dy="4.2" font-size="3.6" font-weight="600">${l.on ? 'Open' : 'Closed'}</tspan></text></g>`);
         });
         o(`<g class="hits" style="cursor:help">${hits.join('')}</g>`);
+        o('</g>');
         return;
       }
       // behind: the far ridges, Cranmore's summit dome and Black Cap on the right
