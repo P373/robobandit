@@ -38,6 +38,7 @@
   fetch('../reports/cranmore.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
     (j.trails || []).forEach((t) => (report.trails[t.name.toLowerCase()] = t.status));
     (j.lifts || []).forEach((t) => (report.lifts[t.name.toLowerCase()] = t.status));
+    if (typeof refreshSigns === 'function' && W) refreshSigns();
   }).catch(() => {});
   const status = (kind, name) => report[kind][String(name).toLowerCase()];
 
@@ -53,7 +54,7 @@
     ]);
     W = w; G = w.grid; NX = G.nx; NZ = G.nz; CELL = G.cell; HQ = new Uint16Array(hb);
     HALFX = (NX - 1) * CELL / 2; HALFZ = (NZ - 1) * CELL / 2;
-    buildTerrain(tex); buildTrees(tb); buildLifts(); buildBuildings(); buildFar(fb, ftex);
+    buildTerrain(tex); buildTrees(tb); buildLifts(); buildBuildings(); buildFar(fb, ftex); buildSigns();
   };
 
   function buildTerrain(tex) {
@@ -90,7 +91,7 @@
       const x = p.getX(k), z = p.getZ(k);
       let y = q[k] * F.scale - G.hmin;
       // tuck it under the detailed mountain where they overlap
-      if (Math.abs(x) < HALFX && Math.abs(z) < HALFZ) y = Math.min(y, heightAt(x, z)) - 8;
+      if (Math.abs(x) < HALFX + 150 && Math.abs(z) < HALFZ + 150) y = Math.min(y, heightAt(x, z)) - 30;
       p.setY(k, y);
     }
     geo.computeVertexNormals();
@@ -236,6 +237,39 @@
     });
   }
 
+  // ---- a sign at the top of every trail: its name, its difficulty, and open or closed today
+  const signs = [];
+  function signTexture(t) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+    const st = status('trails', t.n), open = st !== 'closed';
+    g.fillStyle = '#f7f3ea'; g.strokeStyle = '#5a3d2b'; g.lineWidth = 10; g.beginPath(); g.roundRect(6, 6, 500, 116, 18); g.fill(); g.stroke();
+    const sx = 64, sy = 64;
+    if (t.d === 'freestyle') { g.fillStyle = '#f08a24'; g.beginPath(); g.roundRect(sx - 30, sy - 18, 60, 36, 10); g.fill(); }
+    else if (t.d === 'advanced' || t.d === 'expert') { g.fillStyle = '#111'; g.beginPath(); g.moveTo(sx, sy - 34); g.lineTo(sx + 34, sy); g.lineTo(sx, sy + 34); g.lineTo(sx - 34, sy); g.fill(); }
+    else if (t.d === 'intermediate') { g.fillStyle = '#1f5fc2'; g.fillRect(sx - 28, sy - 28, 56, 56); }
+    else { g.fillStyle = '#2b9a3e'; g.beginPath(); g.arc(sx, sy, 30, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#1f2933'; g.font = '700 44px Inter, system-ui, sans-serif'; g.textBaseline = 'middle';
+    let fs = 44; while (g.measureText(t.n).width > 300 && fs > 24) { fs -= 2; g.font = `700 ${fs}px Inter, system-ui, sans-serif`; }
+    g.fillText(t.n, 112, st ? 48 : 64);
+    if (st) { g.font = '700 26px Inter, system-ui, sans-serif'; g.fillStyle = open ? '#2b9a3e' : '#b5413b'; g.fillText(open ? 'OPEN' : 'CLOSED', 112, 92); }
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx;
+  }
+  function buildSigns() {
+    const seen = new Set(), post = new THREE.MeshLambertMaterial({ color: '#5a3d2b' }), postG = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6);
+    W.trails.forEach((t) => {
+      if (seen.has(t.n)) return; seen.add(t.n);
+      const [x, z] = t.p[0], [x2, z2] = t.p[Math.min(2, t.p.length - 1)];
+      // set at the trail's edge, facing up the hill
+      const dx = x2 - x, dz = z2 - z, l = Math.hypot(dx, dz) || 1, sx = x - dz / l * 9, sz = z + dx / l * 9, y = heightAt(sx, sz);
+      const p = new THREE.Mesh(postG, post); p.position.set(sx, y + 1.2, sz); scene.add(p);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(t), depthTest: true }));
+      sp.scale.set(3.2, 0.8, 1); sp.position.set(sx, y + 2.6, sz); scene.add(sp);
+      signs.push({ sp, y, sx, sz, n: t.n });
+    });
+  }
+  // after the report arrives, the signs say open or closed
+  const refreshSigns = () => signs.forEach((s) => { const t = W.trails.find((x) => x.n === s.n); s.sp.material.map = signTexture(t); s.sp.material.needsUpdate = true; });
+
   // ---- lodges and huts from OpenStreetMap's footprints
   function buildBuildings() {
     const wall = new THREE.MeshLambertMaterial({ color: '#7b4b2a' }), roof = new THREE.MeshLambertMaterial({ color: '#f4f6fa' });
@@ -253,20 +287,20 @@
   const keys = new Set();
   addEventListener('keydown', (e) => { keys.add(e.code); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
   addEventListener('keyup', (e) => keys.delete(e.code));
-  const touch = { steer: 0, brake: false, jump: false, lift: false };
+  const touch = { steer: 0, brake: false, jump: false, lift: false, map: false };
   let tId = null, tX0 = 0;
   canvas.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; tId = t.identifier; tX0 = t.clientX; }, { passive: true });
   canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === tId) touch.steer = Math.max(-1, Math.min(1, (t.clientX - tX0) / 90)); }, { passive: true });
   canvas.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === tId) { tId = null; touch.steer = 0; } }, { passive: true });
   const hold = (id, k) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch[k] = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => (touch[k] = false))); };
-  hold('t-brake', 'brake'); hold('t-jump', 'jump'); hold('t-lift', 'lift');
+  hold('t-brake', 'brake'); hold('t-jump', 'jump'); hold('t-lift', 'lift'); hold('t-map', 'map');
   let padPrev = [], usingPad = false;
   function readInput() {
     const k = (...c) => c.some((x) => keys.has(x));
     const inp = {
       steer: (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + touch.steer,
       tuck: k('KeyW', 'ArrowUp') ? 1 : 0, brake: k('KeyS', 'ArrowDown') || touch.brake ? 1 : 0,
-      jump: k('Space') || touch.jump, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'),
+      jump: k('Space') || touch.jump, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'), map: k('KeyM') || touch.map,
     };
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
     const g = pads[0];
@@ -277,7 +311,7 @@
       inp.steer += ax;
       inp.tuck = Math.max(inp.tuck, g.buttons[7] ? g.buttons[7].value : 0);
       inp.brake = Math.max(inp.brake, g.buttons[6] ? g.buttons[6].value : 0);
-      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1);
+      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8);
       inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
       padPrev = g.buttons.map((b) => b.pressed);
     }
@@ -549,13 +583,22 @@
       else html = 'In the trees';
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
-    $('hint').textContent = usingPad ? 'Stick steer (spin in the air) · RT skate/tuck · LT brake · hold A, let go to jump · B 180 · Y lift · X ski/board · Start summit' : 'A/D steer (spin in the air) · W skate/tuck · S brake · hold Space, let go to jump · Q 180 · E lift · Tab ski/board · R summit';
+    $('hint').textContent = usingPad ? 'View: map · Stick steer (spin in the air) · RT skate/tuck · LT brake · hold A, let go to jump · B 180 · Y lift · X ski/board · Start summit' : 'M map · A/D steer (spin in the air) · W skate/tuck · S brake · hold Space, let go to jump · Q 180 · E lift · Tab ski/board · R summit';
   }
 
   // ---- camera: behind and above, swinging round with your line
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
   let camHead = 0;
+  // M / View: the whole mountain from above the valley, as the trail map shows it, signs big enough to read
+  let overview = 0, mapHeld = false;
   function updateCamera(dt, first) {
+    if (overview > 0.01) {
+      const want = new THREE.Vector3(-1500, 900, 250), look = new THREE.Vector3(80, 180, 0);
+      camPos.lerp(want, Math.min(1, dt * 2.5 * overview)); camLook.lerp(look, Math.min(1, dt * 3));
+      camera.fov += (40 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
+      camera.position.copy(camPos); camera.lookAt(camLook);
+      return;
+    }
     const sp = P.vel.length();
     const travel = sp > 2 ? Math.atan2(P.vel.x, P.vel.z) : P.head;
     let d = travel - camHead; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
@@ -642,8 +685,16 @@
     } else {
       if (inp.start && P.crash <= 0 && false) startAtSummit();
       const sub = dt > 0.02 ? 2 : 1;
-      for (let i = 0; i < sub; i++) step(dt / sub, inp);
-      updateTrees(P.pos.x, P.pos.z);
+      if (inp.map && !mapHeld) {
+        overview = overview ? 0 : 1;
+        signs.forEach((s) => { const k = overview ? 26 : 1; s.sp.scale.set(3.2 * k, 0.8 * k, 1); s.sp.position.y = s.y + (overview ? 24 : 2.6); });
+        const tm = treeMeshes; [tm.trunk, tm.firSnow, tm.crown, tm.branch, ...tm.fir].forEach((m) => (m.visible = !overview));
+        if (!overview) updateTrees(P.pos.x, P.pos.z, true);
+        $('prompt').hidden = true;
+      }
+      mapHeld = inp.map;
+      if (!overview) for (let i = 0; i < sub; i++) step(dt / sub, inp);
+      if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
     }
     if (lifts.length) updateChairs(dt);

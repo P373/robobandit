@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Ski Cranmore in 3D</title>
 <meta name="description" content="Ski or snowboard Cranmore Mountain in your browser: real terrain, real trees, today's open trails and lifts.">
-<link rel="stylesheet" href="game.css?v=20261229-2000">
+<link rel="stylesheet" href="game.css?v=20261229-2100">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -21,6 +21,7 @@
   <div class="prompt" id="prompt" hidden></div>
   <div class="hint" id="hint"></div>
   <div class="touch" id="touch">
+    <button id="t-map" aria-label="Map of the mountain">Map</button>
     <button id="t-brake" aria-label="Brake">Brake</button>
     <button id="t-jump" aria-label="Jump">Jump</button>
     <button id="t-lift" aria-label="Ride the lift" hidden>Ride</button>
@@ -48,6 +49,7 @@
       <tr><td>180: ride backwards (switch)</td><td>B</td><td>Q</td></tr>
       <tr><td>Ride a lift (at its bottom)</td><td>Y</td><td>E</td></tr>
       <tr><td>Skier ↔ snowboarder</td><td>X</td><td>Tab</td></tr>
+      <tr><td>The whole mountain (map)</td><td>View</td><td>M</td></tr>
       <tr><td>Back to the summit</td><td>Start</td><td>R</td></tr>
     </table>
     <p class="back"><a href="../">← Should we go skiing?</a></p>
@@ -55,6 +57,6 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="game.js?v=20261229-2000"></script>
+<script src="game.js?v=20261229-2100"></script>
 </body>
 </html>
