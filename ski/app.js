@@ -486,9 +486,13 @@ function judge(d, trip) {
   if (d.surface) bad.push([d.surface.lv, d.surface.word]);
   const rc = recentCheck(d);
   if (rc && rc.lv && !(d.surface && rc.lv === 1)) bad.push([rc.lv, rc.word]);
+  // the drive gets its own verdict: a good ski day with an iffy drive stays a good ski day
+  d.driveLv = 0;
   if (d.drive) {
-    const dl = Math.max(d.drive.up.lv, d.drive.home.lv);
-    if (dl) bad.push([dl, dl === 2 ? 'Rough drive' : 'Some snow on the drive']);
+    const u = d.drive.up.lv, h = d.drive.home.lv;
+    d.driveLv = Math.max(u, h);
+    const way = u && h ? 'both ways' : u ? 'on the way up' : 'on the way home';
+    if (d.driveLv) d.driveWord = d.driveLv === 2 ? `Snow or ice on the roads ${way}` : `Some snow ${way}`;
   }
   if (d.fresh >= 6) good.push(`Powder: ${inch(d.fresh)} in 48 hrs`);
   else if (d.fresh >= 2) good.push(`Fresh snow: ${inch(d.fresh)}`);
@@ -506,6 +510,7 @@ function judge(d, trip) {
   }
   d.score = 100 - 45 * bad.filter((b) => b[0] === 2).length - 15 * bad.filter((b) => b[0] === 1).length
     + Math.min(30, d.fresh * 4) + (d.cond.icon === 'sun' ? 8 : d.cond.icon === 'partly' ? 4 : 0)
+    - (d.driveLv === 2 ? 45 : d.driveLv === 1 ? 15 : 0)
     - (d.busy ? 6 : 0) - (d.src === 'gfs' ? 6 : 0) - d.i * 0.5;
 }
 // What went into a day's verdict, check by check, in the same thresholds judge() uses
@@ -535,21 +540,25 @@ function explain(d) {
   if (d.cond.icon === 'sun') add('good', 'Sun', 'Sunny while you ski.');
   if (d.busy) add('note', 'Crowds', `${d.busy}. Doesn't change the verdict, but counts when picking the best day.`);
   add('note', 'Forecast', d.src === 'nws' ? 'National Weather Service, for the summit and base.' : 'NOAA\'s GFS model: this far out it\'s a rougher guess.');
-  const lv = badge(d), worst = rows.filter((x) => typeof x.lv === 'number' && x.lv > 0).sort((a, b) => b.lv - a.lv);
-  const why = d.closed ? 'The mountain says it\'s closed.' : d.late ? 'It\'s too late to get there today.'
-    : !worst.length ? 'Nothing against it.' : worst[0].lv === 2 ? `A deal-breaker: ${worst[0].label.toLowerCase()}.` : `Worth a look: ${worst.map((x) => x.label.toLowerCase()).join(', ')}.`;
+  const lv = badge(d), worst = rows.filter((x) => typeof x.lv === 'number' && x.lv > 0 && x.label !== 'Drive').sort((a, b) => b.lv - a.lv);
+  let why = d.closed ? 'The mountain says it\'s closed.' : d.late ? 'It\'s too late to get there today.'
+    : !worst.length ? 'Nothing against the skiing.' : worst[0].lv === 2 ? `A deal-breaker: ${worst[0].label.toLowerCase()}.` : `Worth a look: ${worst.map((x) => x.label.toLowerCase()).join(', ')}.`;
+  if (d.driveLv && !d.closed && !d.late) why += ` The drive is a separate ${d.driveLv === 2 ? 'skip' : 'maybe'}: ${d.driveWord.toLowerCase()}.`;
   return { lv, why, rows };
 }
 function whyHtml(d) {
   const e = explain(d), rank = { 2: 0, 1: 1, good: 2, 0: 3, note: 4 };
   e.rows.sort((a, b) => rank[a.lv] - rank[b.lv]);
   const mark = { 0: '✓', 1: '!', 2: '✕', good: '+', note: '·' }, cls = { 0: 'ok', 1: 'maybe', 2: 'skip', good: 'go', note: 'note' };
-  return `<p class="why-head"><span class="pill ${e.lv.cls}">${esc(e.lv.word)}</span> <b>${esc(d.name.wk)}, ${esc(d.name.date)}</b></p>
+  return `<p class="why-head"><span class="pill ${e.lv.cls}">${esc(e.lv.word)}</span>${d.closed || d.late ? '' : driveHtml(d)} <b>${esc(d.name.wk)}, ${esc(d.name.date)}</b></p>
     <p class="why-sum">${esc(e.why)}</p>
     <ul class="why-list">${e.rows.map((x) => `<li class="w-${cls[x.lv]}"><span class="w-mark" aria-hidden="true">${mark[x.lv]}</span><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></li>`).join('')}</ul>
-    <p class="why-rule">Go: nothing against it. Maybe: something worth a look. Skip: a deal-breaker.</p>`;
+    <p class="why-rule">Go, maybe or skip is for the skiing: go is nothing against it, maybe is something worth a look, skip is a deal-breaker. The car is the drive, judged on its own.</p>`;
 }
 const LEVEL = [{ cls: 'go', word: 'Go' }, { cls: 'maybe', word: 'Maybe' }, { cls: 'skip', word: 'Skip' }];
+const CAR = '<svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V16a1 1 0 0 1-1 1h-1v1.5a1 1 0 0 1-2 0V17H7v1.5a1 1 0 0 1-2 0V17H4a1 1 0 0 1-1-1v-3.5A1.5 1.5 0 0 1 4.5 11Zm2.2 0h9.6l-1.2-3.3a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM6.5 15a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm11 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"/></svg>';
+// the drive's own flag, shown beside the skiing verdict only when the roads look iffy
+const driveHtml = (d, long) => (d && d.driveLv ? `<span class="drive ${d.driveLv === 2 ? 'skip' : 'maybe'}" title="Drive: ${esc(d.driveWord)}">${CAR}<span>${long ? 'Drive: ' : ''}${d.driveLv === 2 ? 'Rough' : 'Maybe'}</span></span>` : '');
 function badge(d) {
   if (d.closed) return { cls: 'late', word: 'Closed' };
   if (d.late) return { cls: 'late', word: 'Too late' };
@@ -605,6 +614,7 @@ function renderAnswer() {
   else if (days[0] && days[0].closed && days[0].closed.season) before.push(['stop', `<b>${esc(r.name)} hasn't opened for the season yet</b> and hasn't said when it will.`]);
   else if (days[0] && days[0].closed && days[0].closed.why) before.push(['stop', `<b>${esc(r.name)}: ${esc(days[0].closed.why.toLowerCase())}.</b> See its report below.`]);
   if (blind) before.push(['warn', `<b>We can't see whether ${esc(r.name)} is open.</b> Vail doesn't let other sites read its lift status, so this is the weather only: closures and power cuts won't show here.`]);
+  if (best && best.driveLv && best.level < 2) before.push(['warn', `<b>Drive: ${best.driveLv === 2 ? 'rough' : 'maybe'}.</b> ${esc(best.driveWord)}. The skiing looks fine; leave extra time or check the roads.`]);
   if (days[0] && days[0].late && !days[0].closed) before.push(['info', `Too late to drive up today: it's about ${dur(state.trip.route.total)}.`]);
   if (rep && rep.updatedKey && rep.updatedKey < today()) before.push(['info', `${esc(r.name)}'s own report was last updated ${esc(dayName(rep.updatedKey, 9).wk)}, ${esc(dayName(rep.updatedKey, 9).date)}.`]);
   before.push(['link', `<a href="${esc(check)}" target="_blank" rel="noopener">Check ${esc(r.name)}'s own site before you head out ↗</a>`]);
@@ -618,7 +628,7 @@ function renderAnswer() {
     else if (best.level === 1) { head = `Maybe ${when}.`; cls = 'maybe'; }
     else { head = 'Not in the next ten days.'; cls = 'skip'; }
     if (best.level < 2) {
-      sub = `${esc(best.name.wk)}, ${esc(best.name.date)} · ${icon(best.cond.icon, 'sm')} ${esc(best.cond.word)}, ${r0(best.tempSki)}° at the base${best.topLo < Infinity ? `, ${r0(best.topLo)}° up top` : ''} · lifts ${shortTime(best.lifts.open)}–${shortTime(best.lifts.close)}`;
+      sub = `${esc(best.name.wk)}, ${esc(best.name.date)} · ${icon(best.cond.icon, 'sm')} ${esc(best.cond.word)}, ${r0(best.tempSki)}° at the base${best.topLo < Infinity ? `, ${r0(best.topLo)}° up top` : ''} · lifts ${shortTime(best.lifts.open)}–${shortTime(best.lifts.close)}${best.driveLv ? ' ' + driveHtml(best, true) : ''}`;
       why = best.good.concat(best.bad.map((b) => b[1]));
     } else sub = 'Rain, wind or a rough drive every open day.';
   }
@@ -732,11 +742,11 @@ function renderStrip() {
           ${p ? `${icon(p.cond.icon)}<span class="d-temp"><b>${r0(p.hi)}°</b><span class="lo"> ${r0(p.lo)}°</span></span>${wetHtml(p.snowDay, p.rainDay, p.iceDay, true)}` : '<span class="c-none">–</span>'}</div>`;
       } else if (d) {
         const lv = badge(d), inTrip = key >= state.trip.up && key <= state.trip.home;
-        html += `<button type="button" class="${cls.concat(key === state.pick ? 'on' : '', inTrip ? 'trip' : '', d.src === 'gfs' ? 'model' : '').filter(Boolean).join(' ')}" data-pick="${key}" data-why-hover="${key}" aria-pressed="${key === state.pick}" aria-label="${esc(title)}: ${esc(lv.word)}">${top}
+        html += `<button type="button" class="${cls.concat(key === state.pick ? 'on' : '', inTrip ? 'trip' : '', d.src === 'gfs' ? 'model' : '').filter(Boolean).join(' ')}" data-pick="${key}" data-why-hover="${key}" aria-pressed="${key === state.pick}" aria-label="${esc(title)}: ${esc(lv.word)}${d.driveLv && !d.closed && !d.late ? `; drive ${d.driveLv === 2 ? 'rough' : 'maybe'}` : ''}">${top}
           ${icon(d.cond.icon)}
           <span class="d-temp"><b>${r0(d.hi)}°</b><span class="lo"> ${r0(d.lo)}°</span></span>
           ${wetHtml(d.snowDay, d.rainDay || 0, d.iceDay, false)}
-          <span class="pill ${lv.cls}" data-why="${key}">${esc(lv.word)}</span><span class="c-dot ${lv.cls}" aria-hidden="true"></span>
+          <span class="c-v"><span class="pill ${lv.cls}" data-why="${key}">${esc(lv.word)}</span><span class="c-dot ${lv.cls}" aria-hidden="true"></span>${d.closed || d.late ? '' : driveHtml(d)}</span>
           ${d.events.length ? `<span class="d-ev" title="${esc(d.events.map((e) => e.title).join(', '))}">${d.events.length} event${d.events.length > 1 ? 's' : ''}</span>` : ''}
         </button>`;
       } else html += `<div class="${cls.concat('empty').join(' ')}" title="${esc(title)}">${top}<span class="c-none">${key > lastFc ? 'no forecast yet' : '–'}</span></div>`;
@@ -782,10 +792,11 @@ function renderDay() {
         <h2>${esc(d.name.long)} <span class="muted">${esc(d.i < 2 ? d.name.wk + ', ' : '')}${esc(d.name.date)}</span></h2>
         <p class="day-text">${esc(d.text || d.cond.word)}${d.busy ? ` · <span class="muted">${esc(d.busy)}</span>` : ''}</p>
       </div>
-      <button type="button" class="pill lg ${lv.cls} why-btn" data-why="${d.key}" aria-haspopup="dialog" title="What went into this">${lv.word}<span class="why-q" aria-hidden="true">?</span></button>
+      <div class="day-v"><button type="button" class="pill lg ${lv.cls} why-btn" data-why="${d.key}" aria-haspopup="dialog" title="What went into this">${lv.word}<span class="why-q" aria-hidden="true">?</span></button>
+      ${d.closed || d.late ? '' : driveHtml(d, true)}</div>
     </header>
     ${d.closed ? `<p class="closed-note light">${esc(r.name)} says it's ${d.closed.until ? `closed for skiing until ${esc(shortDate(d.closed.until))}` : esc((d.closed.why || 'closed').toLowerCase())}.</p>` : ''}
-    ${d.bad.length || d.good.length ? `<ul class="reasons">${d.bad.map((b) => `<li class="r-${b[0] === 2 ? 'skip' : 'maybe'}">${esc(b[1])}</li>`).join('')}${d.good.map((g) => `<li class="r-go">${esc(g)}</li>`).join('')}</ul>` : ''}
+    ${d.bad.length || d.good.length || d.driveLv ? `<ul class="reasons">${d.bad.map((b) => `<li class="r-${b[0] === 2 ? 'skip' : 'maybe'}">${esc(b[1])}</li>`).join('')}${d.driveLv ? `<li class="r-drive r-${d.driveLv === 2 ? 'skip' : 'maybe'}">${CAR}Drive: ${esc(d.driveWord.toLowerCase())}</li>` : ''}${d.good.map((g) => `<li class="r-go">${esc(g)}</li>`).join('')}</ul>` : ''}
     <dl class="facts">${facts.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd><dd class="sub">${esc(f[2])}</dd></div>`).join('')}</dl>
     ${bw ? `<p class="best-hrs"><b>Best hours: ${clock(bw.from)}–${clock(bw.from + 3)}</b> · ${esc(bw.why)}</p>` : ''}
     <div class="hours" role="table" aria-label="Hour by hour on the mountain">
@@ -831,7 +842,7 @@ function renderTrip() {
       <div class="trip-field"><span>Drive up</span><select id="trip-up" aria-label="Day to drive up">${dateOpts(t.up, td)}</select><select id="trip-leave" aria-label="Leave home at">${timeOpts(t.leave, 240, 1200)}</select></div>
       <div class="trip-field"><span>Drive home</span><select id="trip-home" aria-label="Day to drive home">${dateOpts(t.home, t.up)}</select><select id="trip-back" aria-label="Head home at">${timeOpts(t.back, 480, 1260)}</select></div>
     </div>
-    <p class="trip-sum">${nights ? `${nights} night${nights > 1 ? 's' : ''} away · ` : 'Day trip · '}${skiDays.map((x) => { const b = badge(x); return `<span class="pill ${b.cls}">${esc(x.name.short)} ${esc(b.word)}</span>`; }).join(' ')}</p>
+    <p class="trip-sum">${nights ? `${nights} night${nights > 1 ? 's' : ''} away · ` : 'Day trip · '}${skiDays.map((x) => { const b = badge(x); return `<span class="pill ${b.cls}">${esc(x.name.short)} ${esc(b.word)}</span>${x.closed || x.late ? '' : driveHtml(x)}`; }).join(' ')}</p>
     ${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
     <div class="legs">
       <div><h4>Up · ${esc(shortDate(t.up))} <span class="pill ${cls(up)}">${word(up)}</span></h4><ol>${list(up)}</ol></div>
