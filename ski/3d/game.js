@@ -270,40 +270,111 @@
   }
   const rumble = (pad, ms, mag) => { try { pad && pad.vibrationActuator && pad.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: mag, weakMagnitude: mag }); } catch (e) { /* no rumble */ } };
 
-  // ---- the rider: a skier (two skis, poles) or a snowboarder (board across), leaning into turns
+  // ---- the rider: one of Quaternius' rigged people (CC0, as EBITDA Hero uses them) in a ski suit, helmet and
+  // goggles, on skis with poles or on a board, in a motion-captured athletic crouch that deepens as you tuck
   const rider = new THREE.Group(); scene.add(rider);
-  let body, sport = 'ski';
-  const jacket = ['#d64545', '#2463c5', '#f0b429', '#2b9a3e'][Math.floor(Math.random() * 4)];
+  let body, sport = 'ski', person = null;
+  const jacket = ['#d64545', '#2463c5', '#f0b429', '#2b9a3e', '#7c5cc4'][Math.floor(Math.random() * 5)];
+  const sex = Math.random() < 0.5 ? 'm' : 'f';
+  let PEOPLE = null;
+  const peopleReady = new Promise((res) => {
+    if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return res(null);
+    const L = new THREE.GLTFLoader(), get = (f) => new Promise((r, j) => L.load('people/' + f, r, null, j));
+    Promise.all(['man.glb', 'woman.glb', 'anims.glb'].map(get)).then(([m, w, an]) => {
+      PEOPLE = { m, f: w, clips: {} }; an.animations.forEach((c) => (PEOPLE.clips[c.name] = c)); res(PEOPLE);
+    }).catch((e) => { console.warn('people', e); res(null); });
+  });
+  const V = () => new THREE.Vector3();
+  function makePerson() {
+    const sc = THREE.SkeletonUtils.clone(PEOPLE[sex].scene);
+    const C = (h) => new THREE.Color(h);
+    const COL = { skin: C(sex === 'm' ? '#e0a98a' : '#edbf9f'), jacket: C(jacket), pants: C('#22303f'), glove: C('#14181f'), boot: C('#39424e') };
+    sc.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      o.frustumCulled = false;
+      if (o.material.name === 'MI_Eyes') return;
+      if (o.material.name === 'MI_Hair_1') { o.visible = false; return; }
+      const g = (o.geometry = o.geometry.clone()), SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = o.skeleton.bones;
+      const cols = new Float32Array(SI.count * 3);
+      for (let i = 0; i < SI.count; i++) {
+        let best = 0, bw = -1;
+        for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; best = SI.getComponent(i, k); } }
+        const n = bones[best].name;
+        const c = /^Head/.test(n) ? COL.skin : /hand|thumb|index|middle|ring|pinky/.test(n) ? COL.glove : /foot|ball/.test(n) ? COL.boot : /pelvis|thigh|calf/.test(n) ? COL.pants : COL.jacket;
+        cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      o.material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    });
+    const holder = new THREE.Group(); holder.add(sc);
+    sc.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(sc), hgt = bb.max.y - bb.min.y;
+    sc.scale.multiplyScalar(1.74 / hgt); sc.position.y = -bb.min.y * 1.74 / hgt;
+    const mixer = new THREE.AnimationMixer(sc);
+    const act = (n, once) => { const c = PEOPLE.clips[n]; if (!c) return null; const a = mixer.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } a.play(); a.setEffectiveWeight(0); return a; };
+    const A = { idle: act('Idle_Loop'), land: act('Jump_Land'), air: act('Jump_Loop'), sit: act('Sitting_Idle_Loop'), fall: act('Roll', true) };
+    // find the landing's deepest crouch and hold it
+    const pel = sc.getObjectByName('pelvis');
+    let tc = 0;
+    if (A.land && pel) {
+      let low = 1e9; A.land.setEffectiveWeight(1);
+      for (let t = 0; t <= A.land.getClip().duration; t += 0.04) { A.land.time = t; mixer.update(0); sc.updateMatrixWorld(true); const y = pel.getWorldPosition(V()).y; if (y < low) { low = y; tc = t; } }
+      A.land.time = tc; A.land.paused = true; A.land.setEffectiveWeight(0);
+    }
+    holder.add(sc);
+    // helmet and goggles ride on the head bone
+    mixer.update(0); holder.updateMatrixWorld(true);
+    const head = sc.getObjectByName('Head');
+    if (head) {
+      const hp = head.getWorldPosition(V());
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI / 1.75), new THREE.MeshLambertMaterial({ color: '#1f2933' }));
+      helmet.position.set(hp.x, hp.y + 0.1, hp.z - 0.005); holder.add(helmet); head.attach(helmet);
+      const gog = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.065, 0.05), new THREE.MeshLambertMaterial({ color: '#f0b429', emissive: '#6b4b00' }));
+      gog.position.set(hp.x, hp.y + 0.085, hp.z + 0.1); holder.add(gog); head.attach(gog);
+    }
+    return { holder, sc, mixer, A, tc, hands: [sc.getObjectByName('hand_l'), sc.getObjectByName('hand_r')], feet: [sc.getObjectByName('foot_l'), sc.getObjectByName('foot_r')], fallT: 0 };
+  }
   function buildRider() {
     if (body) rider.remove(body);
     body = new THREE.Group();
     const M = (c) => new THREE.MeshLambertMaterial({ color: c });
     const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); return m; };
-    const hips = new THREE.Group(); hips.name = 'hips'; body.add(hips);
-    const pants = '#243b53';
-    hips.add(box(0.36, 0.55, 0.26, jacket, 0, 0.42, 0));                                     // torso
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), M('#f1c9a5')); head.position.set(0, 0.84, 0.02); hips.add(head);
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.8), M('#1f2933')); helmet.position.set(0, 0.86, 0.01); hips.add(helmet);
-    hips.add(box(0.24, 0.07, 0.04, '#f0b429', 0, 0.83, 0.15));                                 // goggles
-    hips.add(box(0.1, 0.45, 0.1, jacket, -0.24, 0.42, 0.06), box(0.1, 0.45, 0.1, jacket, 0.24, 0.42, 0.06));   // arms
-    const legs = new THREE.Group(); legs.name = 'legs'; body.add(legs);
-    if (sport === 'ski') {
-      legs.add(box(0.13, 0.6, 0.15, pants, -0.11, 0.3, 0), box(0.13, 0.6, 0.15, pants, 0.11, 0.3, 0));
-      legs.add(box(0.09, 0.035, 1.7, '#e12d39', -0.11, 0.02, 0.05), box(0.09, 0.035, 1.7, '#e12d39', 0.11, 0.02, 0.05));
-      const pole = (x) => { const p = box(0.025, 1.1, 0.025, '#9aa5b1', x, 0.5, 0.2); p.rotation.x = -0.35; return p; };
-      hips.add(pole(-0.32), pole(0.32));
+    person = PEOPLE ? makePerson() : null;
+    if (person) {
+      body.add(person.holder);
+      if (sport === 'board') person.holder.rotation.y = -Math.PI / 2;
     } else {
-      legs.add(box(0.14, 0.58, 0.15, pants, 0, 0.3, -0.2), box(0.14, 0.58, 0.15, pants, 0, 0.3, 0.2));
-      const board = box(0.28, 0.04, 1.5, '#2b6cb0', 0, 0.02, 0); legs.add(board);
-      hips.rotation.y = -1.2;   // riding sideways
+      // (until the people load, or if they can't: a simple figure)
+      const hips = new THREE.Group(); hips.name = 'hips'; body.add(hips);
+      hips.add(box(0.36, 0.55, 0.26, jacket, 0, 0.42, 0));
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), M('#1f2933')); hd.position.set(0, 0.84, 0.02); hips.add(hd);
+      body.add(box(0.13, 0.6, 0.15, '#22303f', -0.11, 0.3, 0), box(0.13, 0.6, 0.15, '#22303f', 0.11, 0.3, 0));
+      if (sport === 'board') hips.rotation.y = -1.2;
+    }
+    const gear = new THREE.Group(); gear.name = 'gear'; body.add(gear);
+    if (sport === 'ski') {
+      const skiG = new THREE.BoxGeometry(0.085, 0.03, 1.72); skiG.translate(0, 0.015, 0.06);
+      const tip = new THREE.BoxGeometry(0.085, 0.03, 0.14); tip.rotateX(-0.45); tip.translate(0, 0.045, 0.98);
+      const skiM = M('#e12d39');
+      body.userData.skis = [-0.1, 0.1].map((x) => { const g2 = new THREE.Group(); g2.add(new THREE.Mesh(skiG, skiM), new THREE.Mesh(tip, skiM)); g2.position.x = x; gear.add(g2); return g2; });
+      const poleG = new THREE.CylinderGeometry(0.011, 0.011, 1, 6); poleG.translate(0, -0.5, 0);
+      const poleM = M('#b7c0cb');
+      body.userData.poles = [0, 1].map(() => { const p = new THREE.Mesh(poleG, poleM); const bsk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 8), M('#1f2933')); bsk.position.y = -0.92; p.add(bsk); body.add(p); return p; });
+    } else {
+      const bg = new THREE.BoxGeometry(0.29, 0.035, 1.5); bg.translate(0, 0.018, 0);
+      gear.add(new THREE.Mesh(bg, M('#2b6cb0')));
+      const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.035, 16, 1, false, 0, Math.PI), M('#2b6cb0'));
+      nose.position.set(0, 0.018, 0.75); nose.rotation.y = -Math.PI / 2; gear.add(nose);
+      const tail = nose.clone(); tail.position.z = -0.75; tail.rotation.y = Math.PI / 2; gear.add(tail);
     }
     const seat = new THREE.Group(); seat.name = 'seat';
-    const cm = M('#1f2a44'); const sb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.55), cm); sb.position.set(0, 0.4, 0.05); seat.add(sb);
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.08), cm); bk.position.set(0, 0.7, -0.22); seat.add(bk);
-    const hg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.0, 0.06), cm); hg.position.set(0, 1.9, -0.22); seat.add(hg);
+    const cm = M('#1f2a44'); const sb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.55), cm); sb.position.set(0, 0.42, 0.0); seat.add(sb);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.08), cm); bk.position.set(0, 0.72, -0.27); seat.add(bk);
+    const hg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.0, 0.06), cm); hg.position.set(0, 1.95, -0.27); seat.add(hg);
     seat.visible = false; body.add(seat);
     rider.add(body);
   }
+  peopleReady.then((p) => { if (p && body) buildRider(); });
 
   // ---- state and physics
   const P = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0 };
@@ -459,23 +530,52 @@
     camera.fov += ((62 + Math.min(14, sp * 0.4)) - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
     camera.position.copy(camPos); camera.lookAt(camLook);
   }
+  const _hv = new THREE.Vector3();
   function poseRider(dt) {
     rider.position.copy(P.pos);
     const n = P.riding ? new THREE.Vector3(0, 1, 0) : normalAt(P.pos.x, P.pos.z);
     // stand on the slope, facing the way you point, leaning into the turn
     const f = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head)); f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new THREE.Vector3().crossVectors(n, f).normalize();
-    const m = new THREE.Matrix4().makeBasis(r, n, f);
-    rider.quaternion.setFromRotationMatrix(m);
-    const hips = body.getObjectByName('hips');
-    hips.position.y = 0.55 - P.tuck * 0.18 - (P.crash > 0 ? 0.4 : 0);
-    hips.rotation.x = 0.15 + P.tuck * 0.45;
-    body.rotation.z = P.crash > 0 ? Math.sin(P.crash * 9) * 1.2 : P.lean;
-    body.getObjectByName('seat').visible = !!P.riding;
-    if (P.riding) { hips.rotation.x = -0.2; hips.position.y = 0.45; }
+    rider.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
+    const riding = !!P.riding, crash = P.crash > 0;
+    body.rotation.z = crash || riding ? 0 : P.lean * (sport === 'board' ? 0.8 : 1);
+    body.getObjectByName('seat').visible = riding;
+    body.getObjectByName('gear').position.y = riding ? 0.12 : 0;
+    if (person) {
+      const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck);
+      const w = { idle: 0, land: 0, air: 0, sit: 0, fall: 0 };
+      if (riding) w.sit = 1; else if (crash) w.fall = 1; else if (P.air) { w.air = 0.6; w.land = 0.4; } else { w.idle = 1 - k; w.land = k; }
+      if (crash && !person.falling) { person.falling = true; A.fall && A.fall.reset().play(); }
+      if (!crash) person.falling = false;
+      for (const key in A) if (A[key]) A[key].setEffectiveWeight(w[key]);
+      // a deeper crouch: hold the landing clip a little later into its compression as you tuck
+      if (A.land) A.land.time = person.tc;
+      person.mixer.update(dt);
+      person.holder.position.y = riding ? 0.05 : 0;
+      // skis under the boots
+      const skis = body.userData.skis;
+      if (skis && person.feet[0]) skis.forEach((sk, i) => { person.feet[i].getWorldPosition(_hv); body.worldToLocal(_hv); sk.position.x += (Math.max(-0.2, Math.min(0.2, _hv.x)) - sk.position.x) * Math.min(1, dt * 20); });
+      // poles from the gloves to the snow, a little behind and outside
+      const poles = body.userData.poles;
+      if (poles && person.hands[0]) {
+        poles.forEach((p, i) => {
+          p.visible = !crash;
+          person.hands[i].getWorldPosition(_hv); body.worldToLocal(_hv);
+          p.position.copy(_hv);
+          const tip = new THREE.Vector3(_hv.x * 1.6 + (i ? 0.08 : -0.08), riding ? _hv.y - 1 : 0.02, _hv.z - 0.45 - P.tuck * 0.3);
+          const d = tip.sub(_hv); const L = d.length();
+          p.scale.set(1, Math.min(1.25, L), 1);
+          p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize());
+        });
+      }
+    } else {
+      const hips = body.getObjectByName('hips');
+      hips.position.y = 0.55 - P.tuck * 0.18 - (crash ? 0.4 : 0); hips.rotation.x = 0.15 + P.tuck * 0.45;
+      if (riding) { hips.rotation.x = -0.2; hips.position.y = 0.45; }
+    }
   }
 
-  window.cranmore3d = { P, lifts, heightAt };   // for tests
   // ---- go
   let started = false, last = performance.now(), first = true;
   document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.choice').forEach((x) => x.classList.toggle('on', x === b)); sport = b.dataset.sport; }));
