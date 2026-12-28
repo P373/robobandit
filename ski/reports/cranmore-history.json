@@ -116,6 +116,35 @@
     "Schneider"
    ],
    "reopen": null
+  },
+  "2026-12-28": {
+   "lifts": "5/7",
+   "trails": "7/62",
+   "open": [
+    "Beginner Basin",
+    "Chinstrap",
+    "Macaroni",
+    "South Slope",
+    "Artist Falls",
+    "Jimmy's Run",
+    "Schneider"
+   ],
+   "liftsOpen": [
+    "C-More Double",
+    "Flying Carpet",
+    "Magic Carpet",
+    "Skimobile Express",
+    "South Quad"
+   ],
+   "snowmaking": [
+    "Easy Street",
+    "Gibson",
+    "Snow Train",
+    "Artist Falls",
+    "Lucky Pitch",
+    "Schneider"
+   ],
+   "reopen": "2027-01-02"
   }
  }
 }
