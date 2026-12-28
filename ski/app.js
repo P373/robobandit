@@ -641,8 +641,8 @@ function renderAnswer() {
   $('answer').innerHTML = `
     <p class="q">Should we go skiing at</p>
     ${pickerHtml(r)}
-    <h1>${esc(head)}</h1>
-    ${sub ? `<p class="answer-date">${sub}${best ? ` <button type="button" class="why-link" data-why="${best.key}" aria-haspopup="dialog">Why?</button>` : ''}</p>` : ''}
+    <div class="answer-head"><h1>${esc(head)}</h1>${best ? `<button type="button" class="why-link" data-why="${best.key}" aria-haspopup="dialog">Why?</button>` : ''}</div>
+    ${sub ? `<p class="answer-date">${sub}</p>` : ''}
     ${why.length ? `<ul class="why">${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<p class="also">Also good: ${esc(others.join(', '))}</p>` : ''}
     <div class="before"><p class="before-h">Before you go</p><ul>${before.map((b) => `<li class="b-${b[0]}">${b[1]}</li>`).join('')}</ul></div>
