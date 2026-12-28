@@ -266,7 +266,7 @@
     const inp = {
       steer: (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + touch.steer,
       tuck: k('KeyW', 'ArrowUp') ? 1 : 0, brake: k('KeyS', 'ArrowDown') || touch.brake ? 1 : 0,
-      jump: k('Space') || touch.jump, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'),
+      jump: k('Space') || touch.jump, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'),
     };
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
     const g = pads[0];
@@ -277,7 +277,7 @@
       inp.steer += ax;
       inp.tuck = Math.max(inp.tuck, g.buttons[7] ? g.buttons[7].value : 0);
       inp.brake = Math.max(inp.brake, g.buttons[6] ? g.buttons[6].value : 0);
-      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9);
+      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1);
       inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
       padPrev = g.buttons.map((b) => b.pressed);
     }
@@ -393,7 +393,7 @@
   peopleReady.then((p) => { if (p && body) buildRider(); });
 
   // ---- state and physics
-  const P = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0 };
+  const P = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0, skate: 0, skateT: 0, leg: 0, charge: 0, yawVis: 0, spin: 0 };
   const startAtSummit = () => {
     // the top of Middle, below the summit hut, pointing down the fall line
     const t = W.trails.find((x) => x.n === 'Middle') || W.trails[0];
@@ -403,7 +403,9 @@
     updateTrees(P.pos.x, P.pos.z, true);
   };
   const g = 9.81;
-  let swapHeld = false, liftHeld = false, jumpHeld = false;
+  // riding backwards: pointing against the way you're going
+  const isSwitch = () => P.vel.length() > 1 && Math.cos(P.head - Math.atan2(P.vel.x, P.vel.z)) < 0;
+  let swapHeld = false, liftHeld = false, jumpHeld = false, flipHeld = false;
   function step(dt, inp) {
     if (inp.swap && !swapHeld) { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); }
     swapHeld = inp.swap;
@@ -419,9 +421,20 @@
     const speed = P.vel.length();
     // steering: quicker at low speed; a board turns a touch slower but holds its edge
     const turnRate = (ski ? 2.1 : 1.8) * (0.55 + 0.45 / (1 + speed / 12)) * (1 + inp.brake * 0.6);
-    P.head -= inp.steer * turnRate * dt;
+    // in the air the stick spins you (360s, 540s); on the snow it turns you
+    if (P.air) { const sp = -inp.steer * 7.5 * dt; P.head += sp; P.spin += sp; }
+    else P.head -= inp.steer * turnRate * dt;
     P.lean += ((-inp.steer * Math.min(1, speed / 8)) * 0.55 - P.lean) * Math.min(1, dt * 8);
-    P.tuck += (inp.tuck - P.tuck) * Math.min(1, dt * 6);
+    // W / RT: slow, you skate (push off one leg, then the other); fast, you tuck
+    const skating = !P.air && inp.tuck > 0.3 && speed < 7.5;
+    P.skate += ((skating ? 1 : 0) - P.skate) * Math.min(1, dt * 6);
+    P.tuck += ((skating ? 0 : inp.tuck) - P.tuck) * Math.min(1, dt * 6);
+    // B / Q: a quick 180, to ride backwards (switch) or back again
+    if (inp.flip && !flipHeld && !P.air) { P.head += Math.PI; P.yawVis -= Math.PI; flash(isSwitch() ? 'Riding switch' : 'Facing forward'); }
+    flipHeld = inp.flip;
+    P.yawVis *= Math.exp(-dt * 9);
+    // hold jump to crouch and load it; let go to pop (a bunny hop, or a big one off a roller)
+    if (inp.jump && !P.air) P.charge = Math.min(0.6, P.charge + dt);
     const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
     const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
     if (P.air) {
@@ -429,6 +442,14 @@
       const gy = heightAt(P.pos.x, P.pos.z);
       if (P.pos.y <= gy) {
         P.pos.y = gy; P.air = false;
+        // land the spin: pointing along your line or backwards down it is fine; sideways at speed, you fall
+        const vh = Math.atan2(P.vel.x, P.vel.z), hs = P.vel.length();
+        let d = P.head - vh; d = Math.atan2(Math.sin(d), Math.cos(d));
+        const turns = Math.round(Math.abs(P.spin) / Math.PI) * 180;
+        if (hs > 6 && Math.abs(Math.sin(d)) > 0.75) { P.crash = 1.4; flash('Caught an edge!'); P.spin = 0; return; }
+        P.head = Math.abs(d) < Math.PI / 2 ? vh : vh + Math.PI;
+        if (turns >= 180) flash(`${turns}${isSwitch() ? ' to switch' : ''}!`);
+        P.spin = 0;
         // landing: keep the speed along the snow; landing sideways costs speed
         const v = P.vel.clone().add(new THREE.Vector3(0, P.vy, 0)); v.addScaledVector(n, -v.dot(n));
         const along = v.dot(fwd); P.vel.copy(fwd).multiplyScalar(along).addScaledVector(v.sub(fwd.clone().multiplyScalar(along)), 0.3);
@@ -448,8 +469,11 @@
       const mu = 0.045 + inp.brake * 0.55, cd = 0.0042 * (1 - 0.45 * P.tuck);
       const decel = mu * g * n.y + cd * a2 * a2;
       a2 = Math.sign(a2) * Math.max(0, Math.abs(a2) - decel * dt);
-      // on the flat, skate (skis) or push (board) to get going
-      if (P.tuck > 0.3 && Math.abs(a2) < 5) a2 += (ski ? 2.2 : 1.4) * P.tuck * dt;
+      // skating: a push every half second, off alternate legs, along the way you're pointing
+      if (skating) {
+        P.skateT -= dt;
+        if (P.skateT <= 0) { P.skateT = ski ? 0.5 : 0.7; P.leg ^= 1; a2 += (a2 < -0.5 ? -1 : 1) * (ski ? 1.25 : 0.9); }
+      }
       P.vel.copy(fwd).multiplyScalar(a2).add(lat);
       // trees: a trunk stops you; fast, it's a crash
       const nx = P.pos.x + P.vel.x * dt, nz = P.pos.z + P.vel.z * dt;
@@ -465,7 +489,7 @@
       const gy = heightAt(P.pos.x, P.pos.z);
       const vyGround = (gy - P.pos.y) / dt;
       P.pos.y = gy;
-      if (inp.jump && !jumpHeld) { P.air = true; P.vy = 4.6 + P.vel.length() * 0.05; P.vel.y = 0; P.pos.y += 0.05; }
+      if (!inp.jump && jumpHeld) { P.air = true; P.vy = 2.6 + P.charge * 6 + P.vel.length() * 0.04; P.charge = 0; P.spin = 0; P.vel.y = 0; P.pos.y += 0.05; }
       else if (vyGround < -P.vel.length() * 0.55 - 6) { P.air = true; P.vy = P.vel.y; P.vel.y = 0; }
     }
     jumpHeld = inp.jump;
@@ -525,7 +549,7 @@
       else html = 'In the trees';
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
-    $('hint').textContent = usingPad ? 'Stick steer · RT tuck · LT brake · A jump · Y lift · X ski/board · Start summit' : 'A/D steer · W tuck · S brake · Space jump · E lift · Tab ski/board · R summit';
+    $('hint').textContent = usingPad ? 'Stick steer (spin in the air) · RT skate/tuck · LT brake · hold A, let go to jump · B 180 · Y lift · X ski/board · Start summit' : 'A/D steer (spin in the air) · W skate/tuck · S brake · hold Space, let go to jump · Q 180 · E lift · Tab ski/board · R summit';
   }
 
   // ---- camera: behind and above, swinging round with your line
@@ -551,7 +575,7 @@
     rider.position.copy(P.pos);
     const n = P.riding ? new THREE.Vector3(0, 1, 0) : normalAt(P.pos.x, P.pos.z);
     // stand on the slope, facing the way you point, leaning into the turn
-    const f = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head)); f.addScaledVector(n, -f.dot(n)).normalize();
+    const yv = P.head + P.yawVis, f = new THREE.Vector3(Math.sin(yv), 0, Math.cos(yv)); f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new THREE.Vector3().crossVectors(n, f).normalize();
     rider.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
     const riding = !!P.riding, crash = P.crash > 0;
@@ -559,7 +583,7 @@
     body.getObjectByName('seat').visible = riding;
     body.getObjectByName('gear').position.y = riding ? 0.12 : 0;
     if (person) {
-      const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck);
+      const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck + P.charge * 0.9);
       const w = { idle: 0, land: 0, air: 0, sit: 0, fall: 0 };
       if (riding) w.sit = 1; else if (crash) w.fall = 1; else if (P.air) { w.air = 0.6; w.land = 0.4; } else { w.idle = 1 - k; w.land = k; }
       if (crash && !person.falling) { person.falling = true; A.fall && A.fall.reset().play(); }
@@ -569,6 +593,10 @@
       if (A.land) A.land.time = person.tc;
       person.mixer.update(dt);
       person.holder.position.y = riding ? 0.05 : 0;
+      // skating: the body swings over the pushing leg, that ski angled out
+      const sw = P.skate * Math.sin((P.skateT / (sport === 'ski' ? 0.5 : 0.7)) * Math.PI) * (P.leg ? 1 : -1);
+      person.holder.rotation.z = sw * 0.12; person.holder.position.x = sw * 0.08;
+      if (body.userData.skis) body.userData.skis.forEach((sk, i) => (sk.rotation.y = P.skate * (i ? -0.32 : 0.32) * (P.leg === i ? 1 : 0.4)));
       // skis under the boots
       const skis = body.userData.skis;
       if (skis && person.feet[0]) skis.forEach((sk, i) => { person.feet[i].getWorldPosition(_hv); body.worldToLocal(_hv); sk.position.x += (Math.max(-0.2, Math.min(0.2, _hv.x)) - sk.position.x) * Math.min(1, dt * 20); });
