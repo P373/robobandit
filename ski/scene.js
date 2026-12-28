@@ -203,7 +203,8 @@
         const hl = [];
         const draw = (t, open) => segs(t.p).forEach((sg) => {
           const w = Math.min(2.6, Math.max(0.6, 0.55 * sg.reduce((a, q) => a + q[3], 0) / sg.length)), d = pathD(sg);
-          if (t.g) { if (open) o(`<path d="${d}" fill="none" stroke="${openC}" stroke-width="${f1(w)}" stroke-dasharray=".6 1.4" stroke-linecap="round" opacity=".9"/>`); }
+          if (t.d === 'freestyle') { o(open ? `<path d="${d}" fill="none" stroke="${openC}" stroke-width="${f1(w + 0.8)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#f08a24" stroke-width="${f1(Math.max(0.7, w * 0.45))}" stroke-linecap="round"/>` : `<path d="${d}" fill="none" stroke="#e7a86c" stroke-width="${f1(w * 0.6)}" stroke-linecap="round" opacity=".55"/>`); }
+          else if (t.g) { if (open) o(`<path d="${d}" fill="none" stroke="${openC}" stroke-width="${f1(w)}" stroke-dasharray=".6 1.4" stroke-linecap="round" opacity=".9"/>`); }
           else if (open) o(`<path d="${d}" fill="none" stroke="#8d93c4" stroke-width="${f1(w + 0.6)}" stroke-linecap="round" stroke-linejoin="round" opacity=".35" transform="translate(.35 .3)"/><path d="${d}" fill="none" stroke="${openC}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`);
           else o(`<path d="${d}" fill="none" stroke="${closedC}" stroke-width="${f1(w * 0.7)}" stroke-linecap="round" stroke-linejoin="round" opacity="${winter ? 0.6 : 0.5}"/>`);
           hl.push(`<path class="hl" opacity="0" data-hl="${t.n.replace(/"/g, '&quot;')}" d="${d}" fill="none" stroke="#ffd84d" stroke-width="${f1(w + 1.4)}" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -213,7 +214,7 @@
         DD.trails.filter((t) => !isOpen(t.n)).forEach((t) => draw(t, false));
         DD.trails.filter((t) => isOpen(t.n)).forEach((t) => draw(t, true));
         // a quiet difficulty mark at the top of each open trail: circle, square, diamond, as on the trail map
-        DD.trails.filter((t) => isOpen(t.n) && !t.g).forEach((t) => {
+        DD.trails.filter((t) => isOpen(t.n) && !t.g && t.d !== 'freestyle').forEach((t) => {
           const q = t.p.find((x) => x[2]); if (!q) return;
           const x = q[0], y = q[1] + 1.6, r = 1.05;
           o(t.d === 'advanced' || t.d === 'expert' ? `<path d="M${f1(x)} ${f1(y - r * 1.3)} L${f1(x + r * 1.3)} ${f1(y)} L${f1(x)} ${f1(y + r * 1.3)} L${f1(x - r * 1.3)} ${f1(y)} Z" fill="#1f2933" stroke="#fff" stroke-width=".35"/>`
