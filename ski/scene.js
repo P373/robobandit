@@ -28,7 +28,14 @@
     // terrain relief: Cranmore's face looks west over North Conway, so on the map you look east; the winter sun
     // crosses the southern sky, which is to the right, low (about 22° at noon in late December)
     const terrain = P.profile === 'cranmore' && opts.relief === 'terrain';
-    const sunX = P.profile === 'cranmore' ? (terrain ? 338 : 120) : 330, sunY = P.profile === 'cranmore' ? (terrain ? 13 : 16) : 50;
+    // with P.sun ({az, alt}: degrees, azimuth from north), the sun sits where it really is in the sky: the view looks
+    // east, so due east is the middle, south (noon) is toward the right, and it rises higher as alt grows
+    const sun = terrain && P.sun ? P.sun : terrain ? { az: 180, alt: 22 } : null;
+    const sunX = P.profile === 'cranmore' ? (sun ? Math.max(30, Math.min(370, 200 + (sun.az - 90) * 1.6)) : 120) : 330;
+    const sunY = P.profile === 'cranmore' ? (sun ? Math.max(9, 68 - sun.alt * 2.5) : 16) : 50;
+    // and the way a tree's shadow falls on the snow, in screen terms: away from the sun along the ground; the
+    // ground recedes up the screen (east), so an afternoon sun from behind the viewer throws shadows uphill
+    const shV = sun ? (() => { const a = sun.az * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a) * 0.5, l = Math.hypot(dx, dy) || 1, len = Math.max(1, Math.min(4.5, 0.9 / Math.tan(Math.max(4, sun.alt) * Math.PI / 180))); return [dx / l * len, dy / l * len]; })() : null;
     const skies = { bluebird: ['#1565c0', '#9fd4ff'], clear: ['#3f86d0', '#c3e2fb'], partly: ['#5b93c9', '#d3e4f2'], overcast: ['#8a96a3', '#cfd6dd'], storm: ['#5f6b78', '#a7b1bb'], fog: ['#b7bfc7', '#e4e8eb'], night: ['#08162e', '#2c4470'] };
     let [skyTop, skyBot] = skies[sky] || skies.clear;
     if (temp === 'warm' && /bluebird|clear|partly/.test(sky)) skyBot = '#ffe3bf';
@@ -320,7 +327,8 @@
         trailEdges.forEach((E) => E.forEach(([q, nx, ny, side], k) => {
           if (k % 2) return;
           // shadows: on the side away from the sun, short strokes cast into the trail
-          if (terrain ? (nx < 0.2 || side < 0) : (nx > -0.2 || side < 0)) { const len = R(0.8, 2.2); sh.push(`M${f1(q[0])} ${f1(q[1])}l${f1(-nx * len + (terrain ? -0.6 : 0.6))} ${f1(-ny * len + 0.5)}`); }
+          if (shV) { if (shV[0] * -nx + shV[1] * -ny > 0.15) { const k2 = R(0.6, 1.1); sh.push(`M${f1(q[0])} ${f1(q[1])}l${f1(shV[0] * k2)} ${f1(shV[1] * k2)}`); } }
+          else if (nx > -0.2 || side < 0) { const len = R(0.8, 2.2); sh.push(`M${f1(q[0])} ${f1(q[1])}l${f1(-nx * len + 0.6)} ${f1(-ny * len + 0.5)}`); }
           // the tree fringe: dabs on the edge and just outside it, some spilling just over it
           for (let m = 0; m < 2; m++) {
             const off = R(-0.5, 1.6), x = q[0] + nx * off + R(-0.6, 0.6), y = q[1] + ny * off + R(-0.6, 0.6);

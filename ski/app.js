@@ -1125,6 +1125,27 @@ function sceneFor(day) {
   const cap = [day.i === 0 ? 'Today' : `${day.name.wk} ${day.name.date}`, depthWord || 'base not reported', trailWord].filter(Boolean).join(' · ');
   return { p, cap };
 }
+// where the sun is over Cranmore: right now if the day shown is today and it is up, otherwise at solar noon
+// (about 11:45am in North Conway in winter), when it is due south and as high as it gets that day
+function sunAt(when, lat, lon) {
+  const rad = Math.PI / 180, jd = when.getTime() / 864e5 + 2440587.5, n = jd - 2451545;
+  const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * rad;
+  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, eps = (23.439 - 4e-7 * n) * rad;
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+  const gmst = (280.46061837 + 360.98564736629 * n) % 360, ha = (gmst + lon) * rad - ra;
+  const la = lat * rad, alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
+  const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(ha));
+  return { az: ((az / rad) + 360) % 360, alt: alt / rad };
+}
+function sunFor(key) {
+  const lat = 44.0576, lon = -71.0928, now = new Date();
+  const td = local(now).key;
+  if (key === td) { const s = sunAt(now, lat, lon); if (s.alt > 2) return { az: Math.round(s.az / 3) * 3, alt: Math.round(s.alt) }; }
+  const [y, m, d] = String(key).split('-').map(Number);
+  let best = null;
+  for (let h = 15; h <= 18.5; h += 0.25) { const s = sunAt(new Date(Date.UTC(y, m - 1, d, 0, h * 60)), lat, lon); if (!best || s.alt > best.alt) best = s; }
+  return { az: Math.round(best.az / 3) * 3, alt: Math.round(best.alt) };
+}
 const quietMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let sceneSig = '';
 function renderScene() {
@@ -1133,6 +1154,7 @@ function renderScene() {
   if (!day) return;
   const { p, cap } = sceneFor(day);
   const narrow = innerWidth <= 700;
+  if (p.profile === 'cranmore') p.sun = sunFor(day.key);
   const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
   if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { relief: /[?&]relief=terrain/.test(location.search) ? 'terrain' : '', moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
   $('scene-cap').textContent = cap;
@@ -1357,7 +1379,7 @@ setInterval(() => { const d = state.data[state.resort]; if (d) d.stale = true; s
     hero.classList.toggle('card-min', min);
     btn.setAttribute('aria-expanded', String(!min));
     const h = document.querySelector('#answer h1'), head = h ? h.textContent.trim() : '';
-    btn.querySelector('.ct-label').textContent = min ? (head ? head + ' · Show' : 'Show the answer') : 'Hide';
+    btn.querySelector('.ct-label').textContent = min ? (head ? head + ' · Show' : 'Show the answer') : 'Hide the answer';
     btn.querySelector('.ct-min').textContent = min ? '+' : '–';
     btn.title = min ? 'Show the answer' : 'Hide this to see the whole mountain';
   });

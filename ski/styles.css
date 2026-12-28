@@ -560,3 +560,10 @@ html, body { overflow-x: clip; }
 .scene svg g[data-k], .scene svg g[data-k] * { pointer-events: auto; }
 .scene svg .hl { opacity: 0; transition: opacity .15s; }
 .scene svg .hl.on { opacity: .5; }
+@media (max-width: 700px) {
+  /* one place for Hide and Show on a phone: a pill centred just above the card's top edge, where the
+     Show pill also sits once the card is hidden, so the thumb finds it in the same spot both ways */
+  .hero .card-toggle, .hero.card-min .card-toggle { position: absolute; top: calc(46svh - 54px); left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; max-width: calc(100vw - 32px); padding: 10px 16px 10px 12px; font-size: var(--t-sm); background: rgba(16, 42, 67, .85); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(16, 42, 67, .3); }
+  .hero.card-min .answer-wrap { min-height: 46svh; }
+  .card-toggle .ct-label { overflow: hidden; text-overflow: ellipsis; }
+}
