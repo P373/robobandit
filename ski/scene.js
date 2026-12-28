@@ -268,6 +268,7 @@
       // each trail as a painted ribbon: sampled along its traced line, a little wider as it drops, with ragged
       // tree-lined edges and a cool shadow on its downhill side, the way the map's artist paints them
       const sampleMap = (pts, n) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2; for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; out.push([0, 1].map((c) => 0.5 * ((2 * p1[c]) + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3))); } } out.push(pts[pts.length - 1]); return out; };
+      let edges = [];
       const ribbon = (pts, w, jit) => {
         const p = sampleMap(pts, 6).map(M), L = [], Rr = [], n = p.length;
         for (let i = 0; i < n; i++) {
@@ -275,8 +276,9 @@
           const t = i / (n - 1), half = (w / 2) * (0.75 + 0.45 * t) * (1 + (jit ? R(-0.18, 0.18) : 0)) * (i === 0 || i === n - 1 ? 0.6 : 1);
           const nx = -dy / len, ny = dx / len, j1 = jit ? R(-0.25, 0.25) : 0, j2 = jit ? R(-0.25, 0.25) : 0;
           L.push([p[i][0] + nx * (half + j1), p[i][1] + ny * (half + j1)]); Rr.push([p[i][0] - nx * (half + j2), p[i][1] - ny * (half + j2)]);
+          edges.push([L[i], nx, ny, 1], [Rr[i], -nx, -ny, -1]);
         }
-        return 'M' + L.concat(Rr.reverse()).map((q) => `${f1(q[0])} ${f1(q[1])}`).join(' L') + ' Z';
+        return 'M' + L.concat(Rr.slice().reverse()).map((q) => `${f1(q[0])} ${f1(q[1])}`).join(' L') + ' Z';
       };
       // which trails feed which: one runs into another where its end meets the other's line, or the other
       // branches off it; used to light up every open way down through a trail you point at
@@ -298,12 +300,33 @@
       const up = TR.map(() => new Set()); down.forEach((set, ia) => set.forEach((ib) => up[ib].add(ia)));
       const reach = (start, g) => { const seen = new Set([start]), q = [start]; while (q.length) { const x = q.shift(); g[x].forEach((y) => { if (!seen.has(y) && isOpen(TR[y][0])) { seen.add(y); q.push(y); } }); } return seen; };
       const pathOf = TR.map((t, i) => { const s1 = reach(i, down), s2 = reach(i, up); return [...new Set([...s1, ...s2])].map((k) => TR[k][0]); });
-      const trails = TR.map(([name, pts, w], i) => [name, ribbon(pts, w, true), w, isOpen(name), pts, i]);
+      const trailEdges = [];
+      const trails = TR.map(([name, pts, w], i) => { edges = []; const d = ribbon(pts, w, true); trailEdges.push(edges); return [name, d, w, isOpen(name), pts, i]; });
       trails.forEach(([name, , w, , pts, i]) => hits.push(`<path d="${line(pts)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${f1(Math.max(5, w + 3))}" pointer-events="stroke" ${tip('trail', name, trailStat[name.toLowerCase()])} data-path="${pathOf[i].join('|').replace(/"/g, '&quot;')}"/>`));
       trails.filter((t) => !t[3]).forEach(([, d]) => o(`<path d="${d}" fill="${closedC}" opacity="${winter ? 0.45 : 0.55}"/>`));
       trails.filter((t) => t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="${shade}" opacity=".4" transform="translate(.7 .6)"/><path d="${d}" fill="${openC}"/>${surface === 'groomed' && w < 4 ? '' : ''}`));
+      // blend trail and forest the way the map's painter does: tree shadows laid on the snow first (cool blue,
+      // falling away from the sun on the upper left), then a fringe of trees along each edge that spills a
+      // little over the snow, so a trail reads as a cut through the woods, not a line drawn on top of them
+      {
+        const sh = [], fr = pal.dots.map(() => []), stub = [];
+        trailEdges.forEach((E) => E.forEach(([q, nx, ny, side], k) => {
+          if (k % 2) return;
+          // shadows: on the side away from the sun, short strokes cast into the trail
+          if (nx > -0.2 || side < 0) { const len = R(0.8, 2.2); sh.push(`M${f1(q[0])} ${f1(q[1])}l${f1(-nx * len + 0.6)} ${f1(-ny * len + 0.5)}`); }
+          // the tree fringe: dabs on the edge and just outside it, some spilling just over it
+          for (let m = 0; m < 2; m++) {
+            const off = R(-0.5, 1.6), x = q[0] + nx * off + R(-0.6, 0.6), y = q[1] + ny * off + R(-0.6, 0.6);
+            fr[Math.floor(rnd() * fr.length)].push(`M${f1(x)} ${f1(y)}h0`);
+          }
+          if (rnd() < 0.35) stub.push(`M${f1(q[0] + nx * 0.6)} ${f1(q[1] + ny * 0.6)}v-${f1(R(1.4, 2.6))}`);
+        }));
+        o(`<path d="${sh.join('')}" stroke="${night ? '#3a3f6e' : '#7c8fc6'}" stroke-width="1.1" stroke-linecap="round" opacity="${winter ? 0.45 : 0.3}"/>`);
+        fr.forEach((d, k) => o(`<path d="${d.join('')}" stroke="${pal.dots[k]}" stroke-width="${k % 2 ? 1.5 : 1.8}" stroke-linecap="round" opacity=".95"/>`));
+        o(`<path d="${stub.join('')}" stroke="${night ? '#3d3858' : !winter ? '#4f5a3a' : '#8a6a8e'}" stroke-width=".45" opacity=".6"/>`);
+      }
       // the highlight layer: pale gold, shown only while a trail or lift is pointed at
-      o(`<g class="hl-layer">${trails.map(([name, d]) => `<path class="hl" data-hl="${name.replace(/"/g, '&quot;')}" d="${d}" fill="#ffd84d" stroke="#ffd84d" stroke-width="1.2" stroke-linejoin="round"/>`).join('')}</g>`);
+      o(`<g class="hl-layer">${trails.map(([name, d]) => `<path class="hl" opacity="0" data-hl="${name.replace(/"/g, '&quot;')}" d="${d}" fill="#ffd84d" stroke="#ffd84d" stroke-width="1.2" stroke-linejoin="round"/>`).join('')}</g>`);
       if (surface === 'ice') [[640, 820], [860, 560], [760, 900]].map(M).forEach(([x, y]) => o(`<path d="M${f1(x)} ${f1(y)} l12 -5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`));
       // the base area: when two neighbouring lifts both run, groomed snow joins their bottom stations
       {
@@ -336,7 +359,7 @@
         const [x0, y0] = M(a0), [x1, y1] = M(a1), len = Math.hypot(x1 - x0, y1 - y0), carpet = /carpet/i.test(name);
         o(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#fff" stroke-width="${carpet ? 3.4 : 2.8}" stroke-linecap="round" opacity=".55"/><path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="${col}" stroke-width="${carpet ? 2.2 : on ? 1.7 : 1.4}" stroke-linecap="round"/>`);
         hits.push(`<path d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#000" stroke-opacity="0" stroke-width="6" pointer-events="stroke" ${tip('lift', name, st)} data-path="${name}"/>`);
-        o(`<path class="hl" data-hl="${name}" d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#ffd84d" stroke-width="5" stroke-linecap="round"/>`);
+        o(`<path class="hl" opacity="0" data-hl="${name}" d="M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}" stroke="#ffd84d" stroke-width="5" stroke-linecap="round"/>`);
         if (carpet) return;
         for (let t = 0.1; t < 0.95; t += 0.13) o(`<rect x="${f1(x0 + (x1 - x0) * t - 0.45)}" y="${f1(y0 + (y1 - y0) * t - 0.4)}" width=".9" height="3.4" fill="#3e4c59"/>`);
         const n = Math.max(3, Math.round(len / 12)), dur = (len / 9).toFixed(1);
