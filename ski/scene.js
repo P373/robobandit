@@ -206,27 +206,35 @@
       firs([[0, 1150], [1600, 1260]], 260); firs([[1000, 1040], [1600, 1180]], 140); firs([[170, 900], [330, 1090]], 40); firs([[0, 980], [120, 1150]], 40);
       // the open snowfields at the bottom and the wide cut under the summit
       if (winter) {
-        o(`<path d="${poly([[200, 1110], [330, 1030], [470, 920], [570, 780], [670, 670], [790, 660], [880, 720], [890, 870], [850, 1060], [810, 1180], [420, 1200], [210, 1180]])}" fill="${pal.snow}" opacity="${cover > 0.4 ? 0.85 : 0.5}" filter="url(#${uid}b)"/>`);
+        o(`<path d="${poly([[205, 1092], [330, 1000], [450, 880], [560, 760], [680, 660], [800, 640], [900, 700], [910, 860], [870, 1060], [830, 1200], [720, 1270], [440, 1240], [300, 1170]])}" fill="${pal.snow}" opacity="${cover > 0.4 ? 0.85 : 0.5}" filter="url(#${uid}b)"/>`);
       }
-      // trails, named: [name, map points, width]
+      // trails, traced from Cranmore's trail map: [name, map points, width]
       const TR = [
-        ['Kandahar', [[900, 300], [700, 318], [520, 340], [330, 430], [120, 560]], 3], ['Lower Kandahar', [[120, 560], [70, 700], [80, 860], [160, 1080]], 3],
-        ['Rattlesnake', [[890, 306], [680, 350], [520, 410], [380, 490]], 2.6], ['Skimeister', [[880, 312], [660, 395], [500, 480], [350, 600]], 3],
-        ['Lower Skimeister', [[350, 600], [250, 740], [180, 900], [165, 1040]], 3], ['Arlberg', [[870, 322], [720, 420], [600, 480], [480, 570], [420, 660]], 3.2],
-        ['Lower Arlberg', [[420, 660], [320, 760], [210, 860]], 3], ['Evergreen', [[420, 840], [300, 880], [180, 950]], 2.6], ['Bandit', [[330, 520], [390, 640], [440, 790]], 2.6],
-        ['North Conway', [[862, 330], [740, 450], [640, 560], [590, 650]], 3], ['Hurricane', [[872, 322], [790, 440], [690, 560], [570, 680]], 3.6], ['Lower Hurricane', [[570, 680], [490, 760], [440, 850]], 3.2],
-        ['Zip Trail', [[610, 660], [540, 800]], 2.4], ['Middle', [[900, 330], [865, 450], [845, 560], [835, 650]], 3.4], ['The Ledges', [[948, 340], [920, 450], [885, 560], [865, 660]], 3.4],
-        ['Koessler', [[962, 330], [1010, 420], [1060, 550], [1120, 660], [1190, 730]], 3], ['Lower Koessler', [[1190, 730], [1280, 760], [1350, 800]], 2.6],
-        ['Schneider', [[1000, 312], [1100, 400], [1180, 520], [1250, 640], [1300, 720]], 3.2], ['Lower Schneider', [[1380, 600], [1440, 700], [1470, 800]], 3],
-        ['East Slope', [[990, 300], [1150, 362], [1330, 430], [1400, 520]], 3.2], ['Lower East Slope', [[1400, 520], [1440, 650], [1470, 800], [1460, 950]], 3],
-        ['Artist Falls', [[1150, 440], [1220, 560], [1280, 680]], 2.6], ['Gibson', [[1380, 560], [1350, 700], [1330, 830]], 2.6],
-        ["Jimmy's Run", [[900, 770], [1010, 712], [1150, 700]], 2.6], ["Upper Beginner's Luck", [[990, 760], [1150, 820], [1300, 880], [1420, 930]], 2.8],
-        ['Snow Train', [[1060, 800], [1150, 880], [1240, 920]], 2.4], ['Outta Luck', [[900, 990], [1020, 960], [1110, 935]], 2.4],
-        ["Lower Beginner's Luck", [[790, 1170], [1000, 1095], [1250, 1000], [1420, 940]], 2.8], ["C-More's Return", [[500, 1100], [640, 1065], [740, 1040]], 2.4],
-        ['Competition Slope', [[690, 640], [620, 770], [560, 910]], 5.5], ['North Slope', [[730, 720], [650, 900], [580, 1100]], 6.5],
-        ['The Alley', [[805, 700], [785, 860], [765, 1010]], 5], ['South Slope', [[885, 760], [862, 910], [815, 1090]], 6], ['Quad Chute', [[480, 850], [530, 960]], 2.4],
-        ['Macaroni', [[440, 880], [405, 960], [370, 1040]], 2.6], ['Chinstrap', [[420, 960], [405, 1060]], 2.4], ['Emperor', [[320, 920], [255, 1050]], 2.4], ['Rockhopper', [[330, 1000], [245, 1060]], 2.4],
-        ['Beginner Basin', [[330, 1100], [460, 1130]], 5],
+        ['Kandahar', [[905, 300], [760, 310], [620, 330], [480, 380], [306, 497]], 3], ['Lower Kandahar', [[306, 497], [187, 544], [110, 585], [69, 687], [47, 769], [62, 812], [100, 881], [150, 960]], 3],
+        ['Rattlesnake', [[900, 306], [700, 345], [560, 410], [450, 470], [350, 575]], 2.6], ['Skimeister', [[895, 310], [700, 370], [560, 440], [420, 540], [325, 619]], 3],
+        ['Lower Skimeister', [[325, 619], [275, 706], [187, 787], [134, 844], [131, 937], [140, 1000]], 3], ['Bandit', [[309, 519], [350, 600], [387, 650], [437, 744]], 2.6],
+        ['Arlberg', [[890, 315], [740, 400], [620, 470], [480, 560], [394, 631], [369, 681]], 3.2], ['Lower Arlberg', [[369, 681], [337, 750], [262, 812], [169, 869]], 3],
+        ['Evergreen', [[362, 856], [281, 881], [187, 937], [150, 969]], 2.6],
+        ['North Conway', [[887, 309], [800, 375], [675, 456], [606, 537], [569, 600], [566, 628]], 3],
+        ['Hurricane', [[900, 312], [819, 394], [775, 456], [731, 503], [669, 569], [619, 625], [575, 640]], 3.6], ['Lower Hurricane', [[575, 640], [500, 719], [450, 770], [400, 830], [394, 862]], 3.2],
+        ['Zip Trail', [[606, 650], [560, 730], [512, 819]], 2.4], ['Quad Chute', [[480, 850], [520, 940]], 2.4],
+        ['Middle', [[912, 309], [837, 406], [834, 456], [837, 506], [800, 600], [756, 675]], 3.4], ['The Ledges', [[960, 320], [975, 360], [944, 431], [887, 512], [862, 600], [850, 662]], 3.4],
+        ['Quickway', [[850, 662], [881, 690], [925, 737]], 2.4], ['Southway', [[756, 675], [820, 700], [862, 720], [930, 760]], 2.4],
+        ['Competition Slope', [[694, 656], [640, 720], [590, 780], [525, 931]], 5], ['North Slope', [[737, 687], [680, 800], [619, 944], [560, 1060], [535, 1123]], 6],
+        ['The Alley', [[831, 762], [800, 850], [762, 912], [712, 1042]], 5], ['South Slope', [[887, 769], [880, 880], [850, 985], [827, 1108], [810, 1150]], 5.5],
+        ['Koessler', [[972, 330], [1000, 394], [1044, 462], [1075, 544], [1106, 619], [1131, 662], [1187, 700]], 3], ['Lower Koessler', [[1194, 703], [1250, 737], [1306, 775], [1337, 800]], 2.6],
+        ["Jimmy's Run", [[1194, 700], [1131, 709], [1044, 712], [994, 744], [945, 765]], 2.8],
+        ['Schneider', [[1000, 312], [1087, 394], [1150, 431], [1175, 469], [1212, 512], [1262, 544], [1312, 580], [1381, 597]], 3.2], ['Lower Schneider', [[1394, 600], [1425, 650], [1462, 687], [1490, 720]], 3],
+        ['Artist Falls', [[1240, 650], [1222, 678], [1196, 700]], 2.6],   // its branch over to Jimmy's Run
+        ['Artist Falls', [[1162, 450], [1175, 500], [1194, 544], [1225, 600], [1250, 656], [1287, 706], [1312, 731]], 2.6],
+        ['East Slope', [[1005, 305], [1150, 375], [1225, 394], [1300, 431], [1350, 469], [1381, 512], [1400, 525]], 3.2], ['Lower East Slope', [[1400, 525], [1450, 575], [1481, 619], [1500, 700], [1500, 737]], 3],
+        ['Easy Street', [[981, 284], [1062, 312], [1212, 328], [1300, 362], [1412, 450], [1387, 562], [1375, 650]], 2.6], ['Gibson', [[1375, 650], [1362, 687], [1337, 737], [1319, 775], [1350, 862]], 2.6],
+        ["Upper Beginner's Luck", [[1009, 750], [1125, 781], [1212, 812], [1306, 844], [1350, 862], [1362, 912]], 2.8], ['Snow Train', [[1000, 762], [1081, 806], [1162, 850], [1244, 887]], 2.4],
+        ['Lucky Pitch', [[1250, 900], [1250, 962]], 2.4], ['Outta Luck', [[892, 1000], [1012, 985], [1196, 938], [1244, 887]], 2.4], ['Lower Gibson', [[1362, 912], [1375, 925], [1390, 950]], 2.4],
+        ['Triple Shot', [[1350, 862], [1400, 837], [1440, 850]], 2.2], ["Lower Tommy's Trail", [[1440, 955], [1300, 987], [1196, 1046]], 2.4],
+        ["Lower Beginner's Luck", [[804, 1188], [988, 1119], [1196, 1046], [1420, 945]], 2.8], ["C-More's Return", [[442, 1158], [519, 1150], [581, 1135], [735, 1069], [790, 1050]], 2.4],
+        ['Macaroni', [[438, 881], [404, 969], [381, 1054]], 2.6], ['Chinstrap', [[419, 988], [350, 1085]], 2.4], ['Gentoo', [[435, 938], [458, 1008], [473, 1092]], 2.4],
+        ['Emperor', [[404, 900], [327, 908], [258, 1000], [196, 1077]], 2.4], ['Rockhopper', [[258, 1031], [327, 1027]], 2.2], ['Beginner Basin', [[330, 1160], [420, 1175]], 5],
       ];
       const known = TR.filter((t) => trailStat[t[0].toLowerCase()]).length;
       const order = ['South Slope', 'North Slope', 'The Alley', 'Competition Slope', 'Hurricane', 'Lower Hurricane', 'Middle', 'The Ledges', 'Schneider', 'Arlberg', 'Lower Arlberg', 'Koessler', 'Skimeister', 'Lower Skimeister', 'East Slope', 'Lower East Slope', 'Kandahar', 'Lower Kandahar', 'North Conway', 'Rattlesnake', "Jimmy's Run", "Upper Beginner's Luck", "Lower Beginner's Luck", 'Beginner Basin', 'Macaroni', 'Chinstrap'];
@@ -241,11 +249,11 @@
       trails.filter((t) => t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${shade}" stroke-width="${f1(w + 1.1)}" stroke-linecap="round" opacity=".35"/><path d="${d}" fill="none" stroke="${openC}" stroke-width="${w}" stroke-linecap="round"/>${surface === 'groomed' && w < 4 ? `<path d="${d}" fill="none" stroke="#c9d6e3" stroke-width="${f1(w * 0.35)}" stroke-dasharray="1 2" opacity=".75"/>` : ''}`));
       if (surface === 'ice') [[640, 820], [860, 560], [760, 900]].map(M).forEach(([x, y]) => o(`<path d="M${f1(x)} ${f1(y)} l12 -5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`));
       // the base area: when two neighbouring lifts both run, groomed snow joins their bottom stations
-      if (winter) {
+      {
         const run = (n) => liftStat[n.toLowerCase()] === 'open';
-        const B = { sk: [520, 1130], sq: [700, 1250], cm: [300, 1140], lo: [205, 1100] };
+        const B = { sk: [440, 1232], sq: [704, 1281], cm: [296, 1146], lo: [205, 1092] };
         const pads = [], links = [];
-        [['Skimobile Express', 'South Quad', 'sk', 'sq', [[560, 1190], [640, 1230]]], ['C-More Double', 'Lookout Triple', 'cm', 'lo', [[250, 1130]]], ['C-More Double', 'Skimobile Express', 'cm', 'sk', [[360, 1160], [450, 1150]]]]
+        [['Skimobile Express', 'South Quad', 'sk', 'sq', [[570, 1262]]], ['C-More Double', 'Lookout Triple', 'cm', 'lo', [[248, 1122]]], ['C-More Double', 'Skimobile Express', 'cm', 'sk', [[365, 1196]]]]
           .forEach(([a1, a2, k1, k2, via]) => { if (run(a1) && run(a2)) { links.push(line([B[k1]].concat(via, [B[k2]]))); pads.push(B[k1], B[k2]); } });
         if (links.length) {
           const g = links.map((d) => `<path d="${d}" fill="none" stroke="${openC}" stroke-width="9" stroke-linecap="round"/>`).join('') + pads.map((p) => { const [x, y] = M(p); return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="9" ry="4.5" fill="${openC}"/>`; }).join('');
@@ -253,9 +261,9 @@
         }
       }
       // lifts: green when the report says open, muted red when closed; chairs ride the open ones
-      const LIFTS = [['Skimobile Express', [520, 1130], [882, 328], 'Skimobile', [795, 560, 1]], ['Lookout Triple', [205, 1100], [818, 378], 'Lookout', [722, 470, -1]],
-        ['Schneider Triple', [1445, 955], [1000, 316], 'Schneider', [1162, 520, 1]], ['South Quad', [700, 1250], [945, 745], 'South Quad', [928, 830, 1]], ['C-More Double', [300, 1140], [440, 880], 'C-More', [400, 930, -1]],
-        ['Magic Carpet', [370, 1220], [392, 1185], ''], ['Flying Carpet', [310, 1205], [330, 1170], '']];
+      const LIFTS = [['Skimobile Express', [440, 1232], [920, 303], 'Skimobile', [735, 660, 1]], ['Lookout Triple', [205, 1092], [819, 381], 'Lookout', [700, 500, -1]],
+        ['Schneider Triple', [1444, 953], [997, 309], 'Schneider', [1172, 540, 1]], ['South Quad', [704, 1281], [940, 762], 'South Quad', [905, 870, 1]], ['C-More Double', [296, 1146], [442, 881], 'C-More', [395, 940, -1]],
+        ['Magic Carpet', [388, 1196], [369, 1231], ''], ['Flying Carpet', [335, 1138], [304, 1181], '']];
       const lifts = [];
       LIFTS.forEach(([name, a0, a1, label, at]) => {
         const st = liftStat[name.toLowerCase()], on = st === 'open';
@@ -277,8 +285,8 @@
       o('</g>');
       // buildings: the Meister Hut with its red cross, the mid-mountain lodge, the base lodges
       const hut = (x, y, w, h, roof, cross) => o(`<rect x="${f1(x - w / 2)}" y="${f1(y - h)}" width="${w}" height="${h}" fill="#7b4b2a"/><path d="M${f1(x - w / 2 - 1.5)} ${f1(y - h + 0.5)} L${f1(x)} ${f1(y - h - roof)} L${f1(x + w / 2 + 1.5)} ${f1(y - h + 0.5)} Z" fill="${winter ? '#f4f6fa' : '#3e4c59'}" stroke="#3e4c59" stroke-width=".5"/>${cross ? `<rect x="${f1(x + w / 2 + 1)}" y="${f1(y - h - 6)}" width="5" height="5" fill="#fff" stroke="#e12d39" stroke-width=".5"/><path d="M${f1(x + w / 2 + 2.9)} ${f1(y - h - 5.2)} h1.2 v1.3 h1.3 v1.2 h-1.3 v1.3 h-1.2 v-1.3 h-1.3 v-1.2 h1.3 Z" fill="#e12d39"/>` : ''}`);
-      const [hx, hy] = M([925, 300]); hut(hx, hy, 9, 5, 4, true);
-      const [mx, my] = M([952, 752]); hut(mx, my, 10, 4.5, 3.5, true);
+      const [hx, hy] = M([928, 292]); hut(hx, hy, 9, 5, 4, true);
+      const [mx, my] = M([945, 770]); hut(mx, my, 10, 4.5, 3.5, true);
       // the base, placed as the satellite view lays it out, north (left) to south: the trailside condos in the
       // trees, the maintenance barn, the Lookout lodge, Zip's, the 10th Mountain pavilion, Fairbank Lodge
       // and the Kearsarge Brook condos. Snowy roofs in winter, lit windows.
@@ -289,13 +297,16 @@
         o(pitch ? `<path d="M${f1(x0 - 1)} ${f1(y - h + 0.4)} L${f1(x)} ${f1(y - h - pitch)} L${f1(x0 + w + 1)} ${f1(y - h + 0.4)} Z" fill="${roof}" stroke="${edge}" stroke-width=".45"/>` : `<rect x="${f1(x0 - 0.6)}" y="${f1(y - h - 1.2)}" width="${f1(w + 1.2)}" height="1.6" fill="${roof}" stroke="${edge}" stroke-width=".4"/>`);
         if (win) { let d = ''; for (let wx = x0 + 1.6; wx < x0 + w - 2; wx += 3.2) d += `M${f1(wx)} ${f1(y - h * 0.62)}h1.6v1.5h-1.6Z`; o(`<path d="${d}" fill="${night || /storm|overcast|fog/.test(sky) ? '#fce588' : '#ffeebf'}" opacity="${night ? 1 : 0.85}"/>`); }
       };
-      [[70, 1060], [120, 1090], [55, 1130], [150, 1140], [95, 1180], [175, 1195]].forEach((p) => bld(p, 4, 2.6, '#8a6a52', 2.2));   // trailside condos
-      bld([265, 1262], 14, 4.2, '#7b8794', 0);                 // maintenance barn
-      bld([470, 1262], 15, 5.2, '#6b3f2a', 4.2, true);         // the Lookout, the main base lodge
-      bld([548, 1246], 7, 3.8, '#7b4b2a', 3, true);            // Zip's pub
-      bld([505, 1296], 10, 3.2, '#e9edf2', 3.4);               // 10th Mountain pavilion
-      bld([612, 1228], 12, 6, '#5b3a29', 4.4, true);           // Fairbank Lodge
-      [[668, 1290], [692, 1302], [716, 1292]].forEach((p) => bld(p, 6, 4.6, '#80634e', 3.2, true));   // Kearsarge Brook condos
+      [[40, 1060], [80, 1100], [30, 1140], [120, 1130], [70, 1180], [150, 1190], [180, 1150]].forEach((p) => bld(p, 4, 2.6, '#8a6a52', 2.2));   // trailside condos
+      bld([227, 1127], 7, 3.4, '#7b4b2a', 2.8, true);           // training center
+      bld([250, 1180], 9, 3.6, '#80634e', 3, true);            // learning center
+      bld([304, 1262], 14, 4.2, '#7b8794', 0);                 // maintenance barn
+      bld([477, 1264], 15, 5.2, '#6b3f2a', 4.2, true);         // the Lookout, the main base lodge
+      bld([527, 1262], 7, 3.8, '#7b4b2a', 3, true);            // Zip's pub
+      bld([500, 1300], 10, 3.2, '#e9edf2', 3.4);               // 10th Mountain pavilion
+      bld([583, 1252], 12, 6, '#5b3a29', 4.4, true);           // Fairbank Lodge
+      [[645, 1296], [672, 1306], [740, 1300]].forEach((p) => bld(p, 6, 4.6, '#80634e', 3.2, true));   // Kearsarge Brook condos
+      if (making) [[640, 760], [790, 830], [560, 980]].map(M).forEach(([x, y], gi) => gun(x, y, gi));
       if (opts.liftLabels !== false) lifts.forEach((l) => {
         if (!l.label || !l.st) return;
         const left = l.at[2] < 0, [tx, ty] = M(l.at), cx = left ? tx - 2.6 : tx + 2.6, cy = ty - 1.8;
@@ -303,7 +314,6 @@
         const badge = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.7" fill="${l.on ? '#2b9a3e' : '#b5706c'}" stroke="#fff" stroke-width=".6"/><path d="M${f1(cx - 1.9)} ${f1(cy - 1.1)} L${f1(cx + 1.9)} ${f1(cy - 1.6)} M${f1(cx)} ${f1(cy - 1.35)} v1.7 M${f1(cx - 1)} ${f1(cy + 0.35)} h2 v-.9" fill="none" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`;
         o(`<g font-family="Inter,system-ui,sans-serif" font-size="5.2" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)}>${badge}<text x="${f1(left ? tx - 6.2 : tx + 6.2)}" y="${f1(ty)}" text-anchor="${left ? 'end' : 'start'}" fill="${l.on ? '#14532d' : '#7a3b38'}" stroke="rgba(255,255,255,.92)" stroke-width="1.8" paint-order="stroke">${l.label}${l.on ? ' · open' : ' · closed'}</text></g>`);
       });
-      if (making) [[735, 700], [840, 715], [625, 940]].map(M).forEach(([x, y], gi) => gun(x, y, gi));
       o(`<g class="hits" style="cursor:help">${hits.join('')}</g>`);
     }
     return `<svg viewBox="0 0 400 240" preserveAspectRatio="${opts.align || 'xMidYMid'} slice" aria-hidden="true" focusable="false">${out.join('')}</svg>`;
