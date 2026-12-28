@@ -220,14 +220,14 @@
       firs([[0, 1150], [180, 1300]], 40); firs([[840, 1150], [1600, 1300]], 170); firs([[1000, 1040], [1600, 1180]], 140); firs([[0, 980], [120, 1150]], 40);
       // trails, traced from Cranmore's trail map: [name, map points, width]
       const TR = [
-        ['Kandahar', [[905, 300], [760, 310], [620, 330], [480, 380], [306, 497]], 3], ['Lower Kandahar', [[306, 497], [187, 544], [110, 585], [69, 687], [47, 769], [62, 812], [100, 881], [150, 960]], 3],
+        ['Kandahar', [[905, 300], [760, 310], [620, 330], [480, 380], [306, 497]], 3], ['Lower Kandahar', [[306, 497], [187, 544], [110, 585], [69, 687], [47, 769], [62, 812], [100, 881], [150, 960], [178, 1030], [200, 1082]], 3],
         ['Rattlesnake', [[900, 306], [700, 345], [560, 410], [450, 470], [350, 575]], 2.6], ['Skimeister', [[895, 310], [700, 370], [560, 440], [420, 540], [325, 619]], 3],
         ['Lower Skimeister', [[325, 619], [275, 706], [187, 787], [134, 844], [131, 937], [140, 1000]], 3], ['Bandit', [[309, 519], [350, 600], [387, 650], [437, 744]], 2.6],
-        ['Arlberg', [[890, 315], [740, 400], [620, 470], [480, 560], [394, 631], [369, 681]], 3.2], ['Lower Arlberg', [[369, 681], [337, 750], [262, 812], [169, 869]], 3],
+        ['Arlberg', [[890, 315], [740, 400], [620, 470], [480, 560], [394, 631], [369, 681]], 3.2], ['Lower Arlberg', [[369, 681], [337, 750], [262, 812], [169, 869], [140, 884]], 3],
         ['Evergreen', [[362, 856], [281, 881], [187, 937], [150, 969]], 2.6],
         ['North Conway', [[887, 309], [800, 375], [675, 456], [606, 537], [569, 600], [566, 628]], 3],
         ['Hurricane', [[900, 312], [819, 394], [775, 456], [731, 503], [669, 569], [619, 625], [575, 640]], 3.6], ['Lower Hurricane', [[575, 640], [500, 719], [450, 770], [400, 830], [394, 862]], 3.2],
-        ['Zip Trail', [[606, 650], [560, 730], [512, 819]], 2.4], ['Quad Chute', [[480, 850], [520, 940]], 2.4],
+        ['Zip Trail', [[606, 650], [560, 730], [512, 819], [484, 852]], 2.4], ['Quad Chute', [[480, 850], [520, 940], [534, 1030]], 2.4],
         ['Split Decision', [[915, 305], [880, 350], [843, 392]], 2.6],
         ['Middle', [[843, 392], [834, 430], [837, 470], [834, 506], [800, 600], [756, 675]], 3.4], ['The Ledges', [[930, 300], [962, 322], [978, 350], [980, 382], [968, 410], [942, 432], [887, 512], [862, 600], [850, 662]], 3.4],
         ['Quickway', [[850, 662], [881, 690], [925, 737]], 2.4], ['Southway', [[756, 675], [820, 700], [862, 720], [930, 760]], 2.4],
@@ -241,11 +241,12 @@
         ['East Slope', [[1005, 305], [1150, 375], [1225, 394], [1300, 431], [1350, 469], [1381, 512], [1400, 525]], 3.2], ['Lower East Slope', [[1400, 525], [1450, 575], [1481, 619], [1500, 700], [1500, 737]], 3],
         ['Easy Street', [[981, 284], [1062, 312], [1212, 328], [1300, 362], [1412, 450], [1387, 562], [1375, 650]], 2.6], ['Gibson', [[1375, 650], [1362, 687], [1337, 737], [1319, 775], [1350, 862]], 2.6],
         ["Upper Beginner's Luck", [[1009, 750], [1125, 781], [1212, 812], [1306, 844], [1350, 862], [1362, 912]], 2.8], ['Snow Train', [[1000, 762], [1081, 806], [1162, 850], [1244, 887]], 2.4],
-        ['Lucky Pitch', [[1250, 900], [1250, 962]], 2.4], ['Outta Luck', [[892, 1000], [1012, 985], [1196, 938], [1244, 887]], 2.4], ['Lower Gibson', [[1362, 912], [1375, 925], [1390, 950]], 2.4],
-        ['Triple Shot', [[1350, 862], [1400, 837], [1440, 850]], 2.2], ["Lower Tommy's Trail", [[1440, 955], [1300, 987], [1196, 1046]], 2.4],
-        ["Lower Beginner's Luck", [[804, 1188], [988, 1119], [1196, 1046], [1420, 945]], 2.8], ["C-More's Return", [[442, 1158], [519, 1150], [581, 1135], [735, 1069], [790, 1050]], 2.4],
+        ['Lucky Pitch', [[1250, 900], [1250, 962], [1252, 1022]], 2.4], ['Outta Luck', [[892, 1000], [1012, 985], [1196, 938], [1244, 887]], 2.4], ['Lower Gibson', [[1362, 912], [1375, 925], [1390, 950]], 2.4],
+        ['Triple Shot', [[1350, 862], [1400, 837], [1440, 850], [1472, 874]], 2.2], ["Lower Tommy's Trail", [[1440, 955], [1300, 987], [1196, 1046]], 2.4],
+        ["Lower Beginner's Luck", [[1420, 945], [1196, 1046], [988, 1119], [804, 1188]], 2.8], ["C-More's Return", [[790, 1050], [735, 1069], [581, 1135], [519, 1150], [442, 1158]], 2.4],
+        ["Upper Tommy's Trail", [[1500, 737], [1494, 800], [1474, 880], [1452, 945]], 2.4],
         ['Macaroni', [[438, 881], [404, 969], [381, 1054]], 2.6], ['Chinstrap', [[419, 988], [350, 1085]], 2.4], ['Gentoo', [[435, 938], [458, 1008], [473, 1092]], 2.4],
-        ['Emperor', [[404, 900], [327, 908], [258, 1000], [196, 1077]], 2.4], ['Rockhopper', [[258, 1031], [327, 1027]], 2.2], ['Beginner Basin', [[330, 1160], [420, 1175]], 5],
+        ['Emperor', [[404, 900], [327, 908], [258, 1000], [196, 1077]], 2.4], ['Rockhopper', [[258, 1031], [327, 1027], [352, 1100]], 2.2], ['Beginner Basin', [[330, 1160], [420, 1175]], 5],
       ];
       const known = TR.filter((t) => trailStat[t[0].toLowerCase()]).length;
       const order = ['South Slope', 'North Slope', 'The Alley', 'Competition Slope', 'Hurricane', 'Lower Hurricane', 'Middle', 'The Ledges', 'Schneider', 'Arlberg', 'Lower Arlberg', 'Koessler', 'Skimeister', 'Lower Skimeister', 'East Slope', 'Lower East Slope', 'Kandahar', 'Lower Kandahar', 'North Conway', 'Rattlesnake', "Jimmy's Run", "Upper Beginner's Luck", "Lower Beginner's Luck", 'Beginner Basin', 'Macaroni', 'Chinstrap'];
@@ -258,9 +259,10 @@
       // the bowl where Middle and the Ledges run out, the mid lodge apron, and the slow-skiing beginner area
       // at the base. Each is white when a trail through it is open (or its lift runs), with the map's tree
       // islands left standing between the trails near the bottom.
+      let AREAS = [];
       {
         const runL = (n) => liftStat[n.toLowerCase()] === 'open';
-        const AREAS = [
+        AREAS = [
           [[[895, 292], [960, 284], [1012, 300], [1016, 345], [1006, 420], [976, 442], [946, 434], [972, 402], [966, 345], [930, 318], [905, 312]], ['The Ledges', 'Koessler', 'Middle', 'Split Decision', 'Schneider', 'East Slope'], ['Skimobile Express', 'Schneider Triple']],
           [[[805, 398], [848, 386], [866, 420], [862, 520], [836, 562], [800, 520], [792, 450]], ['Middle', 'Hurricane', 'Split Decision'], []],
           [[[690, 612], [760, 562], [846, 598], [872, 668], [862, 742], [812, 786], [740, 772], [700, 712]], ['Middle', 'The Ledges', 'North Slope', 'The Alley', 'Competition Slope', 'Southway', 'Quickway'], []],
@@ -309,6 +311,14 @@
       [[925, 300, 60], [945, 765, 75], [790, 690, 70]].forEach(([hx, hy, r]) => {
         const ends = [], starts = [];
         dense.forEach((A, k) => { const e = A[A.length - 1], b = A[0]; if (Math.hypot(e[0] - hx, e[1] - hy) < r) ends.push(k); if (Math.hypot(b[0] - hx, b[1] - hy) < r) starts.push(k); });
+        ends.forEach((x) => starts.forEach((y) => { if (x !== y) down[x].add(y); }));
+      });
+      // and the open snow areas: a trail that ends in one leads to every trail that starts in it
+      const inPoly = (q, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > q[1]) !== (yj > q[1]) && q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi) c = !c; } return c; };
+      const nearPoly = (q, P) => inPoly(q, P) || P.some((v, i) => { const w = P[(i + 1) % P.length], dx = w[0] - v[0], dy = w[1] - v[1], t = Math.max(0, Math.min(1, ((q[0] - v[0]) * dx + (q[1] - v[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(v[0] + t * dx - q[0], v[1] + t * dy - q[1]) < 25; });
+      AREAS.forEach(([P]) => {
+        const ends = [], starts = [];
+        dense.forEach((A, k) => { if (nearPoly(A[A.length - 1], P)) ends.push(k); if (nearPoly(A[0], P)) starts.push(k); });
         ends.forEach((x) => starts.forEach((y) => { if (x !== y) down[x].add(y); }));
       });
       const up = TR.map(() => new Set()); down.forEach((set, ia) => set.forEach((ib) => up[ib].add(ia)));
