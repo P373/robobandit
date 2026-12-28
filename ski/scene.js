@@ -203,7 +203,8 @@
       o(`<rect width="400" height="240" fill="url(#${uid}sh)"/>`);
       // dark firs low down: the bottom band, the lower left and the lower right
       const firs = (pts, n) => { const P0 = pts.map(M), xs = P0.map((p) => p[0]), ys = P0.map((p) => p[1]); let t = ''; for (let i = 0; i < n; i++) { const x = R(Math.min(...xs), Math.max(...xs)), y = R(Math.min(...ys), Math.max(...ys)), h = R(2.2, 4.2); t += `M${f1(x)} ${f1(y - h)}l${f1(h * 0.36)} ${f1(h)}h-${f1(h * 0.72)}Z`; } o(`<path d="${t}" fill="${pal.fir}" opacity=".92"/>`); };
-      firs([[0, 1150], [1600, 1260]], 260); firs([[1000, 1040], [1600, 1180]], 140); firs([[170, 900], [330, 1090]], 40); firs([[0, 980], [120, 1150]], 40);
+      firs([[0, 1150], [180, 1300]], 40); firs([[840, 1150], [1600, 1300]], 170); firs([[1000, 1040], [1600, 1180]], 140); firs([[0, 980], [120, 1150]], 40);
+      firs([[275, 1010], [320, 1080]], 8); firs([[340, 1020], [370, 1090]], 6); firs([[480, 900], [530, 1080]], 18); firs([[545, 1160], [585, 1215]], 6); firs([[760, 1010], [800, 1090]], 8);
       // the open snowfields at the bottom and the wide cut under the summit
       if (winter) {
         o(`<path d="${poly([[205, 1092], [330, 1000], [450, 880], [560, 760], [680, 660], [800, 640], [900, 700], [910, 860], [870, 1060], [830, 1200], [720, 1270], [440, 1240], [300, 1170]])}" fill="${pal.snow}" opacity="${cover > 0.4 ? 0.85 : 0.5}" filter="url(#${uid}b)"/>`);
@@ -251,6 +252,17 @@
       // the base area: when two neighbouring lifts both run, groomed snow joins their bottom stations
       {
         const run = (n) => liftStat[n.toLowerCase()] === 'open';
+        // the slow-skiing beginner area at the bottom is open snow, not forest, whenever a base lift runs
+        if (winter || ['C-More Double', 'Skimobile Express', 'South Quad', 'Lookout Triple', 'Magic Carpet', 'Flying Carpet'].some(run))
+          o(`<path d="${poly([[185, 1095], [260, 1060], [330, 1100], [440, 1120], [560, 1110], [700, 1060], [810, 1050], [835, 1180], [800, 1300], [185, 1300]])}" fill="${openC}" opacity="${winter ? 0.9 : 0.8}" filter="url(#${uid}b)"/>`);
+        // and the top stations: snow round each open lift's top, so the trails up there join up
+        const tops = { 'Skimobile Express': [920, 303], 'Lookout Triple': [819, 381], 'Schneider Triple': [997, 309], 'South Quad': [940, 762], 'C-More Double': [442, 881] };
+        const summit = ['Skimobile Express', 'Lookout Triple', 'Schneider Triple'].filter(run);
+        let tg = '';
+        if (summit.length) { const [x, y] = M([940, 300]); tg += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="15" ry="4.2" fill="${openC}"/>`; summit.forEach((n) => { tg += `<path d="${line([[940, 300], tops[n]])}" stroke="${openC}" stroke-width="5" stroke-linecap="round"/>`; }); }
+        Object.keys(tops).forEach((n) => { if (run(n)) { const [x, y] = M(tops[n]); tg += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${n === 'South Quad' ? 12 : 7}" ry="${n === 'South Quad' ? 4.5 : 3.2}" fill="${openC}"/>`; } });
+        if (run('South Quad')) tg += `<path d="${line([[994, 744], [945, 765], [887, 769], [831, 762]])}" fill="none" stroke="${openC}" stroke-width="5" stroke-linecap="round"/>`;
+        if (tg) o(`<g filter="url(#${uid}b)" opacity=".95">${tg}</g>`);
         const B = { sk: [440, 1232], sq: [704, 1281], cm: [296, 1146], lo: [205, 1092] };
         const pads = [], links = [];
         [['Skimobile Express', 'South Quad', 'sk', 'sq', [[570, 1262]]], ['C-More Double', 'Lookout Triple', 'cm', 'lo', [[248, 1122]]], ['C-More Double', 'Skimobile Express', 'cm', 'sk', [[365, 1196]]]]
