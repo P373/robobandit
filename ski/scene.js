@@ -27,7 +27,7 @@
     // sky
     // terrain relief: Cranmore's face looks west over North Conway, so on the map you look east; the winter sun
     // crosses the southern sky, which is to the right, low (about 22° at noon in late December)
-    const terrain = P.profile === 'cranmore' && opts.relief === 'terrain';
+    const terrain = P.profile === 'cranmore' && (opts.relief === 'terrain' || opts.relief === 'data');
     // with P.sun ({az, alt}: degrees, azimuth from north), the sun sits where it really is in the sky: the view looks
     // east, so due east is the middle, south (noon) is toward the right, and it rises higher as alt grows
     const sun = terrain && P.sun ? P.sun : terrain ? { az: 180, alt: 22 } : null;
@@ -183,6 +183,63 @@
           : { far: ['#b7b3bd', '#a5a3b2'], base: ['#9a8778', '#857565'], dots: ['#a48f80', '#8c7a6b', '#b29f91', '#7b6e66'], snow: '#ece8e4', fir: '#2c4a35' })
         : sky === 'fog' ? { far: ['#dfe2e8', '#d5d9e0'], base: ['#d6c9d6', '#c9bccb'], dots: ['#cdb7c9', '#c0b3cc', '#d8c8d6', '#b7c0d4'], snow: '#f3f5f8', fir: '#5d7464' }
           : { far: ['#e4d3e2', '#c9cbe2'], base: ['#d9b3c8', '#c3a1bf'], dots: ['#e6b9cf', '#c992b5', '#b39bcb', '#94acd3', '#f4e3ee', '#a983ad'], snow: snowFill, fir: '#1f4d3a' };
+      // the data-drawn mountain: USGS elevation seen from the west, OpenStreetMap's trails and lifts on it,
+      // the forest and its light and shadow baked into one image; the trails and lifts drawn live from the report
+      const DD = opts.relief === 'data' && window.CRANMORE_DATA;
+      if (DD) {
+        const winter = depth > 0;
+        const known = DD.trails.some((t) => trailStat[t.n.toLowerCase()]);
+        const isOpen = (n) => (known ? trailStat[n.toLowerCase()] === 'open' : winter && cover > 0.3);
+        const openC = surface === 'ice' ? '#dfe9f2' : surface === 'slush' ? '#efe7d6' : '#fbfcff';
+        const closedC = winter ? (night ? '#6f6a90' : '#c9b9cf') : warm ? '#8fa06a' : '#a8978a';
+        const ground = night ? '#5d6488' : winter ? '#eef0f6' : warm ? '#7b8f55' : '#a08c7a';
+        o(`<path d="M0 240 L${DD.sky.map(([x, y]) => `${x} ${y}`).join(' L')} L400 240 Z" fill="${ground}"/>`);
+        o(`<image href="cranmore-terrain.webp" x="0" y="0" width="400" height="240" preserveAspectRatio="none"${night ? ' opacity=".75"' : ''}/>`);
+        // segments of each trail that are in view (a ridge can hide part of one)
+        const segs = (p) => { const out = []; let cur = []; p.forEach((q) => { if (q[2]) cur.push(q); else { if (cur.length > 1) out.push(cur); cur = []; } }); if (cur.length > 1) out.push(cur); return out; };
+        const pathD = (pts) => 'M' + pts.map((q) => `${q[0]} ${q[1]}`).join(' L');
+        const reach = (start, g) => { const seen = new Set([start]), q = [start]; while (q.length) { const x = q.shift(); (g[x] || []).forEach((y) => { if (!seen.has(y) && isOpen(y)) { seen.add(y); q.push(y); } }); } return seen; };
+        const up = {}; Object.entries(DD.down).forEach(([a, bs]) => bs.forEach((b) => (up[b] = up[b] || []).push(a)));
+        const hl = [];
+        const draw = (t, open) => segs(t.p).forEach((sg) => {
+          const w = Math.max(0.7, sg.reduce((a, q) => a + q[3], 0) / sg.length), d = pathD(sg);
+          if (t.g) { if (open) o(`<path d="${d}" fill="none" stroke="${openC}" stroke-width="${f1(w)}" stroke-dasharray=".6 1.4" stroke-linecap="round" opacity=".9"/>`); }
+          else if (open) o(`<path d="${d}" fill="none" stroke="#8d93c4" stroke-width="${f1(w + 0.6)}" stroke-linecap="round" stroke-linejoin="round" opacity=".35" transform="translate(.35 .3)"/><path d="${d}" fill="none" stroke="${openC}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+          else o(`<path d="${d}" fill="none" stroke="${closedC}" stroke-width="${f1(w * 0.7)}" stroke-linecap="round" stroke-linejoin="round" opacity="${winter ? 0.6 : 0.5}"/>`);
+          hl.push(`<path class="hl" opacity="0" data-hl="${t.n.replace(/"/g, '&quot;')}" d="${d}" fill="none" stroke="#ffd84d" stroke-width="${f1(w + 1.4)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+          const path = [...new Set([...reach(t.n, DD.down), ...reach(t.n, up)])].join('|').replace(/"/g, '&quot;');
+          hits.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${f1(Math.max(4, w + 2))}" pointer-events="stroke" ${tip('trail', t.n, trailStat[t.n.toLowerCase()])} data-path="${path}"/>`);
+        });
+        DD.trails.filter((t) => !isOpen(t.n)).forEach((t) => draw(t, false));
+        DD.trails.filter((t) => isOpen(t.n)).forEach((t) => draw(t, true));
+        o(`<g class="hl-layer">${hl.join('')}</g>`);
+        // lifts, with chairs riding the open ones and the label on the line
+        const labels = [];
+        DD.lifts.forEach((l) => {
+          const st = liftStat[l.n.toLowerCase()], on = st === 'open', carpet = l.k === 'magic_carpet';
+          const col = st ? (on ? '#2b9a3e' : '#b5706c') : '#7b8794', d = pathD(l.p);
+          o(`<path d="${d}" fill="none" stroke="#fff" stroke-width="${carpet ? 2.6 : 2.2}" stroke-linecap="round" opacity=".6"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${carpet ? 1.6 : 1.3}" stroke-linecap="round"/>`);
+          o(`<path class="hl" opacity="0" data-hl="${l.n}" d="${d}" fill="none" stroke="#ffd84d" stroke-width="4.5" stroke-linecap="round"/>`);
+          hits.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="6" pointer-events="stroke" ${tip('lift', l.n, st)} data-path="${l.n}"/>`);
+          if (carpet) return;
+          const a = l.p[0], b = l.p[l.p.length - 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(3, Math.round(len / 10)), dur = (len / 8).toFixed(1);
+          const chair = '<path d="M0 0 L0 2 M-1 2 L1 2 L1 1.1" fill="none" stroke="#1f2a44" stroke-width=".6" stroke-linecap="round"/>';
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n;
+            if (on && moving) o(`<g>${chair}<animateMotion path="${d}" dur="${dur}s" begin="-${(t * dur).toFixed(2)}s" repeatCount="indefinite"/></g>`);
+            else { const q = l.p[Math.min(l.p.length - 1, Math.round(t * (l.p.length - 1)))]; o(`<g transform="translate(${q[0]} ${q[1]})">${chair}</g>`); }
+          }
+          const q = l.p[Math.round((l.p.length - 1) * ({ 'Lookout Triple': 0.34, 'Skimobile Express': 0.62, 'South Quad': 0.45, 'C-More Double': 0.45 }[l.n] || 0.55))] || a, label = l.n.replace(/ (Express|Triple|Double|Quad)$/, (m0) => (/Quad/.test(m0) ? ' Quad' : ''));
+          labels.push({ x: q[0], y: q[1], label, on, st, name: l.n });
+        });
+        labels.forEach((l) => {
+          const wName = l.label.length * 2.6, cx = l.x - wName / 2 - 1.6, cy = l.y - 1.4;
+          const badge = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.3" fill="${l.on ? '#2b9a3e' : '#b5706c'}" stroke="#fff" stroke-width=".5"/><path d="M${f1(cx - 1.6)} ${f1(cy - 0.9)} L${f1(cx + 1.6)} ${f1(cy - 1.35)} M${f1(cx)} ${f1(cy - 1.1)} v1.4 M${f1(cx - 0.85)} ${f1(cy + 0.3)} h1.7 v-.75" fill="none" stroke="#fff" stroke-width=".45" stroke-linecap="round"/>`;
+          o(`<g font-family="Inter,system-ui,sans-serif" font-size="4.4" font-weight="700" style="cursor:help" ${tip('lift', l.name, l.st)} data-path="${l.name}"><rect x="${f1(cx - 3.1)}" y="${f1(l.y - 5.4)}" width="${f1(wName + 7.4)}" height="10.6" rx="2.6" fill="rgba(255,255,255,.85)"/>${badge}<text x="${f1(cx + 3.1)}" y="${f1(l.y)}" fill="${l.on ? '#14532d' : '#7a3b38'}">${l.label}<tspan x="${f1(cx + 3.1)}" dy="4.2" font-size="3.6" font-weight="600">${l.on ? 'Open' : 'Closed'}</tspan></text></g>`);
+        });
+        o(`<g class="hits" style="cursor:help">${hits.join('')}</g>`);
+        return;
+      }
       // behind: the far ridges, Cranmore's summit dome and Black Cap on the right
       o(`<path d="M0 240 L0 46 L30 38 L60 31 L84 28 L104 31 L130 40 L160 50 L160 240 Z" fill="${pal.far[0]}" opacity=".9"/>`);
       o(`<path d="M220 240 L232 70 L270 50 L300 36 L324 24 L342 17 L360 22 L384 34 L400 40 L400 240 Z" fill="${pal.far[1]}"/>`);

@@ -1146,6 +1146,14 @@ function sunFor(key) {
   for (let h = 15; h <= 18.5; h += 0.25) { const s = sunAt(new Date(Date.UTC(y, m - 1, d, 0, h * 60)), lat, lon); if (!best || s.alt > best.alt) best = s; }
   return { az: Math.round(best.az / 3) * 3, alt: Math.round(best.alt) };
 }
+// which version of the mountain: the painted-map style (default), ?relief=terrain, or the data-drawn ?map=data
+const RELIEF = /[?&]map=data/.test(location.search) ? 'data' : /[?&]relief=terrain/.test(location.search) ? 'terrain' : '';
+if (RELIEF === 'data' && !window.CRANMORE_DATA) {
+  const sc = document.createElement('script');
+  sc.src = 'cranmore-data.js?v=' + (document.querySelector('script[src*="app.js"]')?.src.split('v=')[1] || '1');
+  sc.onload = () => { sceneSig = ''; renderScene(); };
+  document.head.appendChild(sc);
+}
 const quietMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let sceneSig = '';
 function renderScene() {
@@ -1156,7 +1164,7 @@ function renderScene() {
   const narrow = innerWidth <= 700;
   if (p.profile === 'cranmore') p.sun = sunFor(day.key);
   const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
-  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { relief: /[?&]relief=terrain/.test(location.search) ? 'terrain' : '', moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
+  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { relief: RELIEF, moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
   $('scene-cap').textContent = cap;
   $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp;
 }
