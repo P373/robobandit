@@ -567,3 +567,6 @@ html, body { overflow-x: clip; }
   .hero.card-min .answer-wrap { min-height: 46svh; }
   .card-toggle .ct-label { overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* trail names on the data map: only where there's room for them */
+@media (max-width: 900px) { .scene svg .tlabel { display: none; } }

@@ -250,6 +250,29 @@
           const q = l.p[Math.round((l.p.length - 1) * ({ 'Lookout Triple': 0.34, 'Skimobile Express': 0.62, 'South Quad': 0.45, 'C-More Double': 0.45 }[l.n] || 0.55))] || a, label = l.n.replace(/ (Express|Triple|Double|Quad)$/, (m0) => (/Quad/.test(m0) ? ' Quad' : ''));
           labels.push({ x: q[0], y: q[1], label, on, st, name: l.n });
         });
+        // trail names, set along the slope like a trail map's lettering, closed ones fainter; hidden on phones
+        const placed = [];
+        DD.trails.filter((t) => !t.g).sort((a, b) => isOpen(b.n) - isOpen(a.n)).forEach((t) => {
+          const op = isOpen(t.n);
+          const sg = segs(t.p).sort((a, b) => b.length - a.length)[0]; if (!sg || sg.length < 6) return;
+          const len = sg.reduce((a, q, i) => a + (i ? Math.hypot(q[0] - sg[i - 1][0], q[1] - sg[i - 1][1]) : 0), 0), fs = 3.1;
+          if (len < t.n.length * fs * 0.62 + 6) return;
+          const nearLift = (x, y) => DD.lifts.some((l) => l.p.some((r) => Math.hypot(r[0] - x, r[1] - y) < 4));
+          const half = t.n.length * 0.85; let hx = half, hy = 1.6; const free = (x, y) => !placed.some((p) => Math.abs(p[0] - x) < p[2] + hx + 1.5 && Math.abs(p[1] - y) < p[3] + hy + 1.5) && !labels.some((l) => Math.abs(l.x - x) < l.label.length * 1.6 + 10 && Math.abs(l.y - y) < 9) && !nearLift(x, y);
+          // try the middle of the trail first, then nearer its ends, and beside a lift that runs over it
+          let i, lx, ly;
+          for (const f of [0.45, 0.3, 0.6, 0.2, 0.75]) {
+            const k = Math.floor(sg.length * f), x = sg[k][0], y = sg[k][1], p0 = sg[Math.max(0, k - 2)], p1 = sg[Math.min(sg.length - 1, k + 2)], an = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+            hx = half * Math.abs(Math.cos(an)) + 1.6 * Math.abs(Math.sin(an)); hy = half * Math.abs(Math.sin(an)) + 1.6 * Math.abs(Math.cos(an));
+            const dx = [0, -6, 6].find((d) => free(x + d, y));
+            if (dx !== undefined) { i = k; lx = x + dx; ly = y; break; }
+          }
+          if (i === undefined) return;
+          const a = sg[Math.max(0, i - 2)], b = sg[Math.min(sg.length - 1, i + 2)];
+          placed.push([lx, ly, hx, hy]);
+          let ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+          o(`<text class="tlabel" x="${f1(lx)}" y="${f1(ly)}" transform="rotate(${f1(ang)} ${f1(lx)} ${f1(ly)})" text-anchor="middle" dy="-1.6" font-family="Inter,system-ui,sans-serif" font-size="${fs}" font-weight="${op ? 600 : 500}" fill="${op ? '#243b53' : '#7b6f86'}" stroke="#fff" stroke-width=".9" paint-order="stroke" stroke-linejoin="round" pointer-events="none">${t.n.replace(/&/g, '&amp;')}</text>`);
+        });
         labels.forEach((l) => {
           const wName = l.label.length * 2.6, cx = l.x - wName / 2 - 1.6, cy = l.y - 1.4;
           const badge = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.3" fill="${l.on ? '#2b9a3e' : '#b5706c'}" stroke="#fff" stroke-width=".5"/><path d="M${f1(cx - 1.6)} ${f1(cy - 0.9)} L${f1(cx + 1.6)} ${f1(cy - 1.35)} M${f1(cx)} ${f1(cy - 1.1)} v1.4 M${f1(cx - 0.85)} ${f1(cy + 0.3)} h1.7 v-.75" fill="none" stroke="#fff" stroke-width=".45" stroke-linecap="round"/>`;
