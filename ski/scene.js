@@ -240,6 +240,18 @@
       trails.filter((t) => !t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${closedC}" stroke-width="${f1(w * 0.75)}" stroke-linecap="round" opacity="${winter ? 0.5 : 0.6}"/>`));
       trails.filter((t) => t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${shade}" stroke-width="${f1(w + 1.1)}" stroke-linecap="round" opacity=".35"/><path d="${d}" fill="none" stroke="${openC}" stroke-width="${w}" stroke-linecap="round"/>${surface === 'groomed' && w < 4 ? `<path d="${d}" fill="none" stroke="#c9d6e3" stroke-width="${f1(w * 0.35)}" stroke-dasharray="1 2" opacity=".75"/>` : ''}`));
       if (surface === 'ice') [[640, 820], [860, 560], [760, 900]].map(M).forEach(([x, y]) => o(`<path d="M${f1(x)} ${f1(y)} l12 -5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`));
+      // the base area: when two neighbouring lifts both run, groomed snow joins their bottom stations
+      if (winter) {
+        const run = (n) => liftStat[n.toLowerCase()] === 'open';
+        const B = { sk: [520, 1130], sq: [700, 1250], cm: [300, 1140], lo: [205, 1100] };
+        const pads = [], links = [];
+        [['Skimobile Express', 'South Quad', 'sk', 'sq', [[560, 1190], [640, 1230]]], ['C-More Double', 'Lookout Triple', 'cm', 'lo', [[250, 1130]]], ['C-More Double', 'Skimobile Express', 'cm', 'sk', [[360, 1160], [450, 1150]]]]
+          .forEach(([a1, a2, k1, k2, via]) => { if (run(a1) && run(a2)) { links.push(line([B[k1]].concat(via, [B[k2]]))); pads.push(B[k1], B[k2]); } });
+        if (links.length) {
+          const g = links.map((d) => `<path d="${d}" fill="none" stroke="${openC}" stroke-width="9" stroke-linecap="round"/>`).join('') + pads.map((p) => { const [x, y] = M(p); return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="9" ry="4.5" fill="${openC}"/>`; }).join('');
+          o(`<g filter="url(#${uid}b)" opacity=".9">${g}</g><g opacity=".95">${links.map((d) => `<path d="${d}" fill="none" stroke="${openC}" stroke-width="5.5" stroke-linecap="round"/>`).join('')}</g>`);
+        }
+      }
       // lifts: green when the report says open, muted red when closed; chairs ride the open ones
       const LIFTS = [['Skimobile Express', [520, 1130], [882, 328], 'Skimobile', [795, 560, 1]], ['Lookout Triple', [205, 1100], [818, 378], 'Lookout', [722, 470, -1]],
         ['Schneider Triple', [1445, 955], [1000, 316], 'Schneider', [1162, 520, 1]], ['South Quad', [700, 1250], [945, 745], 'South Quad', [928, 830, 1]], ['C-More Double', [300, 1140], [440, 880], 'C-More', [400, 930, -1]],
