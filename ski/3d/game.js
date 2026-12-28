@@ -5,13 +5,13 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const canvas = $('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   const scene = new THREE.Scene();
   const SKY = new THREE.Color('#a9c9e8');
   scene.background = SKY;
-  scene.fog = new THREE.Fog(SKY, 250, 1500);
-  const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 4000);
+  scene.fog = new THREE.FogExp2(SKY, 0.000032);   // a light winter haze: Mt Washington, 25 km off, stands clear but soft
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 90000);
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
@@ -43,15 +43,17 @@
 
   // ---- load the mountain
   const load = async () => {
-    const [w, hb, tb, tex] = await Promise.all([
+    const [w, hb, tb, tex, fb, ftex] = await Promise.all([
       fetch('data/world.json').then((r) => r.json()),
       fetch('data/height.bin').then((r) => r.arrayBuffer()),
       fetch('data/trees.bin').then((r) => r.arrayBuffer()),
       new Promise((res) => new THREE.TextureLoader().load('data/ground.webp', res)),
+      fetch('data/far.bin').then((r) => r.arrayBuffer()),
+      new Promise((res) => new THREE.TextureLoader().load('data/far.webp', res)),
     ]);
     W = w; G = w.grid; NX = G.nx; NZ = G.nz; CELL = G.cell; HQ = new Uint16Array(hb);
     HALFX = (NX - 1) * CELL / 2; HALFZ = (NZ - 1) * CELL / 2;
-    buildTerrain(tex); buildTrees(tb); buildLifts(); buildBuildings(); buildEdge();
+    buildTerrain(tex); buildTrees(tb); buildLifts(); buildBuildings(); buildFar(fb, ftex);
   };
 
   function buildTerrain(tex) {
@@ -76,10 +78,24 @@
     scene.add(mesh);
   }
 
-  // the land beyond the data: a plain at the valley floor fading into the fog
-  function buildEdge() {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshLambertMaterial({ color: '#cfd5e3' }));
-    m.rotation.x = -Math.PI / 2; m.position.y = -2; scene.add(m);
+  // the view: the Presidentials and the Mount Washington Valley, 50 by 60 km round Cranmore, under the near terrain
+  function buildFar(buf, tex) {
+    const F = W.far, q = new Uint16Array(buf), [w0, s0, e0, n0] = F.bbox;
+    const KX = 111320 * Math.cos(W.center.lat * Math.PI / 180), KY = 111320;
+    const x0 = (w0 - W.center.lon) * KX, x1 = (e0 - W.center.lon) * KX, z0 = -(n0 - W.center.lat) * KY, z1 = -(s0 - W.center.lat) * KY;
+    const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, F.nx - 1, F.nz - 1);
+    geo.rotateX(-Math.PI / 2); geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k), z = p.getZ(k);
+      let y = q[k] * F.scale - G.hmin;
+      // tuck it under the detailed mountain where they overlap
+      if (Math.abs(x) < HALFX && Math.abs(z) < HALFZ) y = Math.min(y, heightAt(x, z)) - 8;
+      p.setY(k, y);
+    }
+    geo.computeVertexNormals();
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex })));
   }
 
   // ---- trees: instanced, only those near the rider drawn; a hash of all of them for collisions
@@ -576,6 +592,7 @@
     }
   }
 
+  window.cranmore3d = { P, lifts, heightAt };   // for tests
   // ---- go
   let started = false, last = performance.now(), first = true;
   document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.choice').forEach((x) => x.classList.toggle('on', x === b)); sport = b.dataset.sport; }));
