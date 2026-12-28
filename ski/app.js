@@ -550,7 +550,7 @@ function whyHtml(d) {
   const e = explain(d), rank = { 2: 0, 1: 1, good: 2, 0: 3, note: 4 };
   e.rows.sort((a, b) => rank[a.lv] - rank[b.lv]);
   const mark = { 0: '✓', 1: '!', 2: '✕', good: '+', note: '·' }, cls = { 0: 'ok', 1: 'maybe', 2: 'skip', good: 'go', note: 'note' };
-  return `<p class="why-head"><span class="pill ${e.lv.cls}">${esc(e.lv.word)}</span>${d.closed || d.late ? '' : driveHtml(d)} <b>${esc(d.name.wk)}, ${esc(d.name.date)}</b></p>
+  return `<p class="why-head">${skiPill(e.lv)}${d.closed || d.late ? '' : driveHtml(d)} <b>${esc(d.name.wk)}, ${esc(d.name.date)}</b></p>
     <p class="why-sum">${esc(e.why)}</p>
     <ul class="why-list">${e.rows.map((x) => `<li class="w-${cls[x.lv]}"><span class="w-mark" aria-hidden="true">${mark[x.lv]}</span><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></li>`).join('')}</ul>
     <p class="why-rule">Go, maybe or skip is for the skiing: go is nothing against it, maybe is something worth a look, skip is a deal-breaker. The car is the drive, judged on its own.</p>`;
@@ -558,7 +558,10 @@ function whyHtml(d) {
 const LEVEL = [{ cls: 'go', word: 'Go' }, { cls: 'maybe', word: 'Maybe' }, { cls: 'skip', word: 'Skip' }];
 const CAR = '<svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11h.5A1.5 1.5 0 0 1 21 12.5V16a1 1 0 0 1-1 1h-1v1.5a1 1 0 0 1-2 0V17H7v1.5a1 1 0 0 1-2 0V17H4a1 1 0 0 1-1-1v-3.5A1.5 1.5 0 0 1 4.5 11Zm2.2 0h9.6l-1.2-3.3a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM6.5 15a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm11 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"/></svg>';
 // the drive's own flag, shown beside the skiing verdict only when the roads look iffy
-const driveHtml = (d, long) => (d && d.driveLv ? `<span class="drive ${d.driveLv === 2 ? 'skip' : 'maybe'}" title="Drive: ${esc(d.driveWord)}">${CAR}<span>${long ? 'Drive: ' : ''}${d.driveLv === 2 ? 'Rough' : 'Maybe'}</span></span>` : '');
+const SKI = '<svg class="ski" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="4" r="2.2"/><path d="M13.5 8 9.5 11l3.2 3-2 4.5M13.5 8l2.6 3.2 3.2-.8M3 17.5l17.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// the skiing verdict, with a skier so it reads apart from the drive's car
+const skiPill = (lv, extra) => `<span class="pill ${lv.cls}"${extra || ''}>${/^(go|maybe|skip)$/.test(lv.cls) ? SKI : ''}${esc(lv.word)}</span>`;
+const driveHtml = (d, long) => (d && d.driveLv ? `<span class="dv ${d.driveLv === 2 ? 'skip' : 'maybe'}" title="Drive: ${esc(d.driveWord)}">${CAR}<span>${long ? 'Drive: ' : ''}${d.driveLv === 2 ? 'Rough' : 'Maybe'}</span></span>` : '');
 function badge(d) {
   if (d.closed) return { cls: 'late', word: 'Closed' };
   if (d.late) return { cls: 'late', word: 'Too late' };
@@ -746,7 +749,7 @@ function renderStrip() {
           ${icon(d.cond.icon)}
           <span class="d-temp"><b>${r0(d.hi)}°</b><span class="lo"> ${r0(d.lo)}°</span></span>
           ${wetHtml(d.snowDay, d.rainDay || 0, d.iceDay, false)}
-          <span class="c-v"><span class="pill ${lv.cls}" data-why="${key}">${esc(lv.word)}</span><span class="c-dot ${lv.cls}" aria-hidden="true"></span>${d.closed || d.late ? '' : driveHtml(d)}</span>
+          <span class="c-v">${skiPill(lv, ` data-why="${key}"`)}<span class="c-dot ${lv.cls}" aria-hidden="true"></span>${d.closed || d.late ? '' : driveHtml(d)}</span>
           ${d.events.length ? `<span class="d-ev" title="${esc(d.events.map((e) => e.title).join(', '))}">${d.events.length} event${d.events.length > 1 ? 's' : ''}</span>` : ''}
         </button>`;
       } else html += `<div class="${cls.concat('empty').join(' ')}" title="${esc(title)}">${top}<span class="c-none">${key > lastFc ? 'no forecast yet' : '–'}</span></div>`;
@@ -792,7 +795,7 @@ function renderDay() {
         <h2>${esc(d.name.long)} <span class="muted">${esc(d.i < 2 ? d.name.wk + ', ' : '')}${esc(d.name.date)}</span></h2>
         <p class="day-text">${esc(d.text || d.cond.word)}${d.busy ? ` · <span class="muted">${esc(d.busy)}</span>` : ''}</p>
       </div>
-      <div class="day-v"><button type="button" class="pill lg ${lv.cls} why-btn" data-why="${d.key}" aria-haspopup="dialog" title="What went into this">${lv.word}<span class="why-q" aria-hidden="true">?</span></button>
+      <div class="day-v"><button type="button" class="pill lg ${lv.cls} why-btn" data-why="${d.key}" aria-haspopup="dialog" title="What went into this">${/^(go|maybe|skip)$/.test(lv.cls) ? SKI : ''}${lv.word}<span class="why-q" aria-hidden="true">?</span></button>
       ${d.closed || d.late ? '' : driveHtml(d, true)}</div>
     </header>
     ${d.closed ? `<p class="closed-note light">${esc(r.name)} says it's ${d.closed.until ? `closed for skiing until ${esc(shortDate(d.closed.until))}` : esc((d.closed.why || 'closed').toLowerCase())}.</p>` : ''}
@@ -842,7 +845,7 @@ function renderTrip() {
       <div class="trip-field"><span>Drive up</span><select id="trip-up" aria-label="Day to drive up">${dateOpts(t.up, td)}</select><select id="trip-leave" aria-label="Leave home at">${timeOpts(t.leave, 240, 1200)}</select></div>
       <div class="trip-field"><span>Drive home</span><select id="trip-home" aria-label="Day to drive home">${dateOpts(t.home, t.up)}</select><select id="trip-back" aria-label="Head home at">${timeOpts(t.back, 480, 1260)}</select></div>
     </div>
-    <p class="trip-sum">${nights ? `${nights} night${nights > 1 ? 's' : ''} away · ` : 'Day trip · '}${skiDays.map((x) => { const b = badge(x); return `<span class="pill ${b.cls}">${esc(x.name.short)} ${esc(b.word)}</span>${x.closed || x.late ? '' : driveHtml(x)}`; }).join(' ')}</p>
+    <p class="trip-sum">${nights ? `${nights} night${nights > 1 ? 's' : ''} away · ` : 'Day trip · '}${skiDays.map((x) => { const b = badge(x); return `${skiPill({ cls: b.cls, word: `${x.name.short} ${b.word}` })}${x.closed || x.late ? '' : driveHtml(x)}`; }).join(' ')}</p>
     ${notes.length ? `<ul class="trip-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
     <div class="legs">
       <div><h4>Up · ${esc(shortDate(t.up))} <span class="pill ${cls(up)}">${word(up)}</span></h4><ol>${list(up)}</ol></div>

@@ -509,21 +509,27 @@ html, body { overflow-x: clip; }
 #week { scroll-margin-top: 64px; }
 
 /* ---------- the drive's own flag ---------- */
-.drive { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 2px 8px 2px 6px; font-size: var(--t-xs); font-weight: 700; white-space: nowrap; vertical-align: middle; }
-.drive.maybe { background: var(--maybe-bg); color: var(--maybe-fg); }
-.drive.skip { background: var(--skip-bg); color: var(--skip-fg); }
+.dv { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 2px 8px 2px 6px; font-size: var(--t-xs); font-weight: 700; white-space: nowrap; vertical-align: middle; }
+.dv.maybe { background: var(--maybe-bg); color: var(--maybe-fg); }
+.dv.skip { background: var(--skip-bg); color: var(--skip-fg); }
 .car { width: 15px; height: 15px; fill: currentColor; flex: none; }
-.day-head .drive { align-self: center; font-size: var(--t-sm); padding: var(--s1) var(--s3) var(--s1) var(--s2); }
-.answer-date .drive { font-size: var(--t-sm); }
-.why-head .drive { margin-left: 4px; }
+.day-head .dv { align-self: center; font-size: var(--t-sm); padding: var(--s1) var(--s3) var(--s1) var(--s2); }
+.answer-date .dv { font-size: var(--t-sm); }
+.why-head .dv { margin-left: 4px; }
+.cal-c .c-v { margin-top: auto; flex-wrap: nowrap; }
 .c-v { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .cal-c .c-v .pill, .c-v .c-dot { margin-top: 0; }
 .reasons .r-drive { display: flex; align-items: center; gap: 6px; }
 .reasons .r-drive .car { width: 16px; height: 16px; }
 @media (max-width: 700px) {
   .c-v { justify-content: center; gap: 3px; }
-  .cal-c .drive { padding: 1px 3px; }
-  .cal-c .drive span { display: none; }
+  .cal-c .dv { padding: 1px 3px; }
+  .cal-c .dv span { display: none; }
   .cal-c .car { width: 12px; height: 12px; }
 }
 .day-v { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+.pill .ski { width: 13px; height: 13px; fill: currentColor; vertical-align: -2px; margin-right: 3px; }
+.pill.lg .ski { width: 15px; height: 15px; }
+.dv .car { width: 14px; height: 14px; }
+@media (max-width: 700px) { .cal-c .c-v { flex-wrap: wrap; } }
