@@ -213,6 +213,16 @@
         DD.trails.filter((t) => !isOpen(t.n)).forEach((t) => draw(t, false));
         DD.trails.filter((t) => isOpen(t.n)).forEach((t) => draw(t, true));
         o(`<g class="hl-layer">${hl.join('')}</g>`);
+        // buildings from OpenStreetMap: walls and a pitched roof, snow on it in winter, lit windows
+        const roof = winter ? '#f6f7fb' : '#55606e';
+        DD.blds.filter((b) => b.v).sort((a, b) => a.y - b.y).forEach((b) => {
+          const w = Math.max(2.2, b.x1 - b.x0), h = Math.max(1.6, b.h * 1.4), x = b.x0, y = b.y - (b.y - b.yt) * 0.35;
+          o(`<rect x="${f1(x)}" y="${f1(y - h)}" width="${f1(w)}" height="${f1(h)}" fill="#8a5a3c"/><path d="M${f1(x - 0.5)} ${f1(y - h + 0.3)} L${f1(x + w * 0.5)} ${f1(y - h - h * 0.6)} L${f1(x + w + 0.5)} ${f1(y - h + 0.3)} Z" fill="${roof}" stroke="#3e4c59" stroke-width=".3"/>`);
+          if (w > 3.5) { let d = ''; for (let wx = x + 0.8; wx < x + w - 1; wx += 1.8) d += `M${f1(wx)} ${f1(y - h * 0.6)}h.9v.8h-.9Z`; o(`<path d="${d}" fill="#ffe7a3" opacity="${night ? 1 : 0.8}"/>`); }
+        });
+        // the summit's Meister Hut at the top of the Skimobile, the mid lodge at the top of the South Quad
+        const hut = (q) => o(`<rect x="${f1(q[0] - 2.2)}" y="${f1(q[1] - 2.6)}" width="4.4" height="2.6" fill="#7b4b2a"/><path d="M${f1(q[0] - 2.9)} ${f1(q[1] - 2.4)} L${f1(q[0])} ${f1(q[1] - 4.6)} L${f1(q[0] + 2.9)} ${f1(q[1] - 2.4)} Z" fill="${roof}" stroke="#3e4c59" stroke-width=".3"/><rect x="${f1(q[0] + 3.2)}" y="${f1(q[1] - 5.4)}" width="2.4" height="2.4" fill="#fff" stroke="#c81e1e" stroke-width=".3"/><path d="M${f1(q[0] + 4.4)} ${f1(q[1] - 5)} v1.6 M${f1(q[0] + 3.6)} ${f1(q[1] - 4.2)} h1.6" stroke="#c81e1e" stroke-width=".5"/>`);
+        ['Skimobile Express', 'South Quad'].forEach((n) => { const l = DD.lifts.find((x) => x.n === n); if (l) { const q = l.p[l.p.length - 1]; hut([q[0] + (n === 'South Quad' ? 3.5 : -3.5), q[1] + 0.6]); } });
         // lifts, with chairs riding the open ones and the label on the line
         const labels = [];
         DD.lifts.forEach((l) => {

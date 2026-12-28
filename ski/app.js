@@ -1165,7 +1165,7 @@ function renderScene() {
   if (p.profile === 'cranmore') p.sun = sunFor(day.key);
   const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
   if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { relief: RELIEF, moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
-  $('scene-cap').textContent = cap;
+  $('scene-cap').textContent = cap + (RELIEF === 'data' && p.profile === 'cranmore' ? ' · map © OpenStreetMap, USGS' : '');
   $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp;
 }
 function renderAnswerLoading() {
