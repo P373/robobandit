@@ -632,7 +632,7 @@ function renderAnswer() {
     else if (best.level === 1) { head = `Maybe ${when}.`; cls = 'maybe'; }
     else { head = 'Not in the next ten days.'; cls = 'skip'; }
     if (best.level < 2) {
-      sub = `${esc(best.name.wk)}, ${esc(best.name.date)} · ${icon(best.cond.icon, 'sm')} ${esc(best.cond.word)}, ${r0(best.tempSki)}° at the base${best.topLo < Infinity ? `, ${r0(best.topLo)}° up top` : ''} · lifts ${shortTime(best.lifts.open)}–${shortTime(best.lifts.close)}${best.driveLv ? ' ' + driveHtml(best, true) : ''}`;
+      sub = `${esc(best.name.wk)}, ${esc(best.name.date)} · ${icon(best.cond.icon, 'sm')} ${esc(best.cond.word)}, ${r0(best.tempSki)}° at the base${best.topLo < Infinity ? `, ${r0(best.topLo)}° up top` : ''} · lifts ${shortTime(best.lifts.open)}–${shortTime(best.lifts.close)}${best.sun ? ` · <span class="sunt">sunrise ${shortTime(best.sun.rise)}, sunset ${shortTime(best.sun.set)}</span>` : ''}${best.driveLv ? ' ' + driveHtml(best, true) : ''}`;
       why = best.good.concat(best.bad.map((b) => b[1]));
     } else sub = 'Rain, wind or a rough drive every open day.';
   }

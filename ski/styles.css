@@ -538,3 +538,4 @@ html, body { overflow-x: clip; }
 #cams { scroll-margin-top: 64px; }
 .answer-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
 .answer .answer-head .why-link { margin: 0; font-size: var(--t-md); }
+.sunt { white-space: nowrap; }
