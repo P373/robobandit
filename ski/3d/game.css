@@ -37,3 +37,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc3e6; fon
 .touch { display: none; position: absolute; right: 14px; bottom: max(90px, calc(env(safe-area-inset-bottom) + 80px)); gap: 10px; flex-direction: column; pointer-events: auto; }
 .touch button { width: 76px; height: 76px; border-radius: 50%; border: 0; background: rgba(16, 42, 67, .7); color: #fff; font: inherit; font-weight: 700; }
 @media (pointer: coarse) { .touch { display: flex; } .hint { display: none; } }
+
+.credit { font-size: 12px; opacity: 0.7; margin: 14px 0 0; line-height: 1.4; }
+.credit a { color: inherit; }
