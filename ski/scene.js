@@ -204,11 +204,6 @@
       // dark firs low down: the bottom band, the lower left and the lower right
       const firs = (pts, n) => { const P0 = pts.map(M), xs = P0.map((p) => p[0]), ys = P0.map((p) => p[1]); let t = ''; for (let i = 0; i < n; i++) { const x = R(Math.min(...xs), Math.max(...xs)), y = R(Math.min(...ys), Math.max(...ys)), h = R(2.2, 4.2); t += `M${f1(x)} ${f1(y - h)}l${f1(h * 0.36)} ${f1(h)}h-${f1(h * 0.72)}Z`; } o(`<path d="${t}" fill="${pal.fir}" opacity=".92"/>`); };
       firs([[0, 1150], [180, 1300]], 40); firs([[840, 1150], [1600, 1300]], 170); firs([[1000, 1040], [1600, 1180]], 140); firs([[0, 980], [120, 1150]], 40);
-      firs([[275, 1010], [320, 1080]], 8); firs([[340, 1020], [370, 1090]], 6); firs([[480, 900], [530, 1080]], 18); firs([[545, 1160], [585, 1215]], 6); firs([[760, 1010], [800, 1090]], 8);
-      // the open snowfields at the bottom and the wide cut under the summit
-      if (winter) {
-        o(`<path d="${poly([[205, 1092], [330, 1000], [450, 880], [560, 760], [680, 660], [800, 640], [900, 700], [910, 860], [870, 1060], [830, 1200], [720, 1270], [440, 1240], [300, 1170]])}" fill="${pal.snow}" opacity="${cover > 0.4 ? 0.85 : 0.5}" filter="url(#${uid}b)"/>`);
-      }
       // trails, traced from Cranmore's trail map: [name, map points, width]
       const TR = [
         ['Kandahar', [[905, 300], [760, 310], [620, 330], [480, 380], [306, 497]], 3], ['Lower Kandahar', [[306, 497], [187, 544], [110, 585], [69, 687], [47, 769], [62, 812], [100, 881], [150, 960]], 3],
@@ -219,11 +214,12 @@
         ['North Conway', [[887, 309], [800, 375], [675, 456], [606, 537], [569, 600], [566, 628]], 3],
         ['Hurricane', [[900, 312], [819, 394], [775, 456], [731, 503], [669, 569], [619, 625], [575, 640]], 3.6], ['Lower Hurricane', [[575, 640], [500, 719], [450, 770], [400, 830], [394, 862]], 3.2],
         ['Zip Trail', [[606, 650], [560, 730], [512, 819]], 2.4], ['Quad Chute', [[480, 850], [520, 940]], 2.4],
-        ['Middle', [[912, 309], [837, 406], [834, 456], [837, 506], [800, 600], [756, 675]], 3.4], ['The Ledges', [[960, 320], [975, 360], [944, 431], [887, 512], [862, 600], [850, 662]], 3.4],
+        ['Split Decision', [[915, 305], [880, 350], [843, 392]], 2.6],
+        ['Middle', [[843, 392], [834, 430], [837, 470], [834, 506], [800, 600], [756, 675]], 3.4], ['The Ledges', [[930, 300], [962, 322], [978, 350], [980, 382], [968, 410], [942, 432], [887, 512], [862, 600], [850, 662]], 3.4],
         ['Quickway', [[850, 662], [881, 690], [925, 737]], 2.4], ['Southway', [[756, 675], [820, 700], [862, 720], [930, 760]], 2.4],
         ['Competition Slope', [[694, 656], [640, 720], [590, 780], [525, 931]], 5], ['North Slope', [[737, 687], [680, 800], [619, 944], [560, 1060], [535, 1123]], 6],
         ['The Alley', [[831, 762], [800, 850], [762, 912], [712, 1042]], 5], ['South Slope', [[887, 769], [880, 880], [850, 985], [827, 1108], [810, 1150]], 5.5],
-        ['Koessler', [[972, 330], [1000, 394], [1044, 462], [1075, 544], [1106, 619], [1131, 662], [1187, 700]], 3], ['Lower Koessler', [[1194, 703], [1250, 737], [1306, 775], [1337, 800]], 2.6],
+        ['Koessler', [[985, 340], [1000, 394], [1044, 462], [1075, 544], [1106, 619], [1131, 662], [1187, 700]], 3], ['Lower Koessler', [[1194, 703], [1250, 737], [1306, 775], [1337, 800]], 2.6],
         ["Jimmy's Run", [[1194, 700], [1131, 709], [1044, 712], [994, 744], [945, 765]], 2.8],
         ['Schneider', [[1000, 312], [1087, 394], [1150, 431], [1175, 469], [1212, 512], [1262, 544], [1312, 580], [1381, 597]], 3.2], ['Lower Schneider', [[1394, 600], [1425, 650], [1462, 687], [1490, 720]], 3],
         ['Artist Falls', [[1240, 650], [1222, 678], [1196, 700]], 2.6],   // its branch over to Jimmy's Run
@@ -244,6 +240,31 @@
       const openC = surface === 'ice' ? '#d6e3ee' : surface === 'slush' ? '#ece4d2' : snowFill;
       const closedC = winter ? (night ? '#8f8aae' : '#efe3ec') : warm ? '#a3b27c' : '#b9a998';
       const shade = night ? '#2c2f52' : '#8a8fc0';
+      // open snow the map shows between trails: the summit field, the swath round Middle and Hurricane,
+      // the bowl where Middle and the Ledges run out, the mid lodge apron, and the slow-skiing beginner area
+      // at the base. Each is white when a trail through it is open (or its lift runs), with the map's tree
+      // islands left standing between the trails near the bottom.
+      {
+        const runL = (n) => liftStat[n.toLowerCase()] === 'open';
+        const AREAS = [
+          [[[895, 292], [960, 284], [1012, 300], [1016, 345], [1006, 420], [976, 442], [946, 434], [972, 402], [966, 345], [930, 318], [905, 312]], ['The Ledges', 'Koessler', 'Middle', 'Split Decision', 'Schneider', 'East Slope'], ['Skimobile Express', 'Schneider Triple']],
+          [[[805, 398], [848, 386], [866, 420], [862, 520], [836, 562], [800, 520], [792, 450]], ['Middle', 'Hurricane', 'Split Decision'], []],
+          [[[690, 612], [760, 562], [846, 598], [872, 668], [862, 742], [812, 786], [740, 772], [700, 712]], ['Middle', 'The Ledges', 'North Slope', 'The Alley', 'Competition Slope', 'Southway', 'Quickway'], []],
+          [[[880, 742], [960, 732], [1012, 748], [995, 792], [930, 802], [880, 792]], ["Jimmy's Run", 'South Slope', "Upper Beginner's Luck", 'Southway', 'Quickway'], ['South Quad']],
+          [[[188, 1078], [258, 1092], [330, 1130], [398, 1052], [482, 1032], [640, 1022], [800, 1058], [832, 1150], [820, 1300], [185, 1300]], ['Beginner Basin', 'Macaroni', 'Chinstrap', "C-More's Return", 'North Slope', 'South Slope'], ['C-More Double', 'Skimobile Express', 'South Quad', 'Magic Carpet', 'Flying Carpet']],
+        ];
+        AREAS.forEach(([pts, via, lifts]) => {
+          const on = via.some(isOpen) || lifts.some(runL);
+          if (on || winter) o(`<path d="${poly(pts)}" fill="${on ? openC : closedC}" opacity="${on ? 0.9 : 0.35}" filter="url(#${uid}b)"/>`);
+        });
+        // the tree islands between the beginner trails, as the map paints them
+        [[[180, 935], [290, 1065], 46], [[255, 1030], [330, 1120], 18], [[355, 930], [410, 1070], 14], [[445, 890], [520, 1085], 42], [[405, 1110], [460, 1175], 12],
+          [[585, 1135], [625, 1230], 10], [[645, 880], [710, 1075], 26], [[720, 880], [775, 1055], 20], [[815, 870], [860, 1090], 18]].forEach(([a, b, n]) => {
+          const [x0, y0] = M(a), [x1, y1] = M(b);
+          o(`<ellipse cx="${f1((x0 + x1) / 2)}" cy="${f1((y0 + y1) / 2)}" rx="${f1((x1 - x0) / 2)}" ry="${f1((y1 - y0) / 2)}" fill="${pal.fir}" opacity=".18" filter="url(#${uid}b)"/>`);
+          firs([a, b], Math.round(n * 2.6));
+        });
+      }
       const trails = TR.map(([name, pts, w]) => [name, line(pts), w, isOpen(name)]);
       trails.forEach(([name, d, w]) => hits.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${f1(Math.max(5, w + 3))}" pointer-events="stroke" ${tip('trail', name, trailStat[name.toLowerCase()])}/>`));
       trails.filter((t) => !t[3]).forEach(([, d, w]) => o(`<path d="${d}" fill="none" stroke="${closedC}" stroke-width="${f1(w * 0.75)}" stroke-linecap="round" opacity="${winter ? 0.5 : 0.6}"/>`));
@@ -252,9 +273,6 @@
       // the base area: when two neighbouring lifts both run, groomed snow joins their bottom stations
       {
         const run = (n) => liftStat[n.toLowerCase()] === 'open';
-        // the slow-skiing beginner area at the bottom is open snow, not forest, whenever a base lift runs
-        if (winter || ['C-More Double', 'Skimobile Express', 'South Quad', 'Lookout Triple', 'Magic Carpet', 'Flying Carpet'].some(run))
-          o(`<path d="${poly([[185, 1095], [260, 1060], [330, 1100], [440, 1120], [560, 1110], [700, 1060], [810, 1050], [835, 1180], [800, 1300], [185, 1300]])}" fill="${openC}" opacity="${winter ? 0.9 : 0.8}" filter="url(#${uid}b)"/>`);
         // and the top stations: snow round each open lift's top, so the trails up there join up
         const tops = { 'Skimobile Express': [920, 303], 'Lookout Triple': [819, 381], 'Schneider Triple': [997, 309], 'South Quad': [940, 762], 'C-More Double': [442, 881] };
         const summit = ['Skimobile Express', 'Lookout Triple', 'Schneider Triple'].filter(run);
