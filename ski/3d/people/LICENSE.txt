@@ -2,8 +2,3 @@ The people's bodies, hair and animations are by Quaternius (quaternius.com):
 Universal Base Characters (Standard) and Universal Animation Library (Standard).
 License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/
 Rebuilt for the game with tools/people-assets.js.
-
-lady.glb: "Skiing Lady" by lancehuang526, https://sketchfab.com/3d-models/52aabb1e0773487b93a6e56d0f0b875b
-onirix.glb: "Snowboarder Onirix" by onirix, https://sketchfab.com/3d-models/b8a85b8427c64d098ca598188baca93c
-License for both: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-Changes: textures resized to 1024 px and converted to WebP with glTF-Transform; the scene's ground plane is hidden in the game.
