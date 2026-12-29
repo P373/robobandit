@@ -644,18 +644,6 @@
  },
  "events": [
   {
-   "date": "2026-12-28",
-   "time": "13:00",
-   "title": "Cranapalooza",
-   "url": "https://cranmore.com/events/cranapalooza"
-  },
-  {
-   "date": "2026-12-28",
-   "time": "15:00",
-   "title": "Après with Arthur James",
-   "url": "https://cranmore.com/events/apres-with-arthur-james"
-  },
-  {
    "date": "2026-12-29",
    "time": "13:00",
    "title": "Cranapalooza",
@@ -930,6 +918,18 @@
    "time": "13:00",
    "title": "Cranapalooza",
    "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-02-07",
+   "time": "08:00",
+   "title": "Uphill Series",
+   "url": "https://cranmore.com/events/uphill-series-2"
+  },
+  {
+   "date": "2027-02-09",
+   "time": "10:00",
+   "title": "Mountain Meister Race Clinic",
+   "url": "https://cranmore.com/events/mountain-meister-race-clinic"
   }
  ],
  "cams": {
@@ -1004,5 +1004,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-29T01:48:31.685Z"
+ "fetchedAt": "2026-12-29T09:28:00.505Z"
 }
