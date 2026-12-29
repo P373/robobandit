@@ -25,8 +25,9 @@
     let fx = (x + HALFX) / CELL, fz = (z + HALFZ) / CELL;
     fx = Math.max(0, Math.min(NX - 1.001, fx)); fz = Math.max(0, Math.min(NZ - 1.001, fz));
     const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
-    const a = HQ[k], b = HQ[k + 1], c = HQ[k + NX], d = HQ[k + NX + 1];
-    return ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v) * G.scale;
+    // the same two triangles per cell the terrain mesh draws, so skis sit exactly on the snow you see
+    const a = HQ[k], d = HQ[k + 1], b = HQ[k + NX], c = HQ[k + NX + 1];
+    return (u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v)) * G.scale;
   };
   const normalAt = (x, z) => {
     const e = 1.5, hx = heightAt(x + e, z) - heightAt(x - e, z), hz = heightAt(x, z + e) - heightAt(x, z - e);
@@ -720,7 +721,15 @@
       const vyGround = (gy - P.pos.y) / dt;
       P.pos.y = gy;
       if (!inp.jump && jumpHeld) { P.air = true; P.vy = 2.6 + P.charge * 6 + P.vel.length() * 0.04; P.charge = 0; P.spin = 0; P.vel.y = 0; P.pos.y += 0.05; }
-      else if (vyGround < -P.vel.length() * 0.55 - 6) { P.air = true; P.vy = P.vel.y; P.vel.y = 0; }
+      else {
+        // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it
+        const sp2 = Math.hypot(P.vel.x, P.vel.z);
+        if (sp2 > 7) {
+          const T = 0.22, vy0 = P.vel.y, ax = P.pos.x + P.vel.x * T, az = P.pos.z + P.vel.z * T;
+          const arc = P.pos.y + vy0 * T - 0.5 * g * T * T;
+          if (heightAt(ax, az) < arc - 0.18) { P.air = true; P.vy = vy0; P.vel.y = 0; }
+        }
+      }
     }
     jumpHeld = inp.jump;
     // keep to the mapped mountain
@@ -809,6 +818,7 @@
     const want = new THREE.Vector3(P.pos.x - Math.sin(camHead) * back, 0, P.pos.z - Math.cos(camHead) * back);
     want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + up);
     if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
+    camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 1.2);   // never inside the hill
     const look = P.pos.clone().add(new THREE.Vector3(Math.sin(camHead) * 6, 1.2, Math.cos(camHead) * 6));
     if (first) camLook.copy(look); else camLook.lerp(look, Math.min(1, dt * 8));
     camera.fov += ((62 + Math.min(14, sp * 0.4)) - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
@@ -836,20 +846,22 @@
     if (usePro) {
       const sp = P.vel.length(), A = pro.A;
       if (pro.kind === 'ski') {
-        // her carving cycle runs with your speed; stopped, she stands still; tucked, she sinks
-        A.Scene.timeScale = P.air ? 0 : crash ? 0 : Math.min(1.5, sp / 9);
-        pro.holder.position.y = -P.tuck * 0.22 - P.charge * 0.3;
+        // her clip is one carve to each side (hips swing right at 0.46 s, left at 1.38 s, centred at 0.92 s):
+        // hold the frame that matches how hard you're steering, so standing still or running straight she's still
+        const l = Math.max(-1, Math.min(1, P.lean / 0.4)), d = A.Scene.getClip().duration;
+        pro.t = pro.t == null ? 0.92 : pro.t;
+        pro.t += (0.92 + l * 0.46 - pro.t) * Math.min(1, dt * 8);
+        A.Scene.timeScale = 0; A.Scene.time = ((pro.t % d) + d) % d;
       } else {
         const w = { Idle: 1, Turn_Left: 0, Turn_Right: 0, Fall: 0 }, l = Math.max(-1, Math.min(1, P.lean / 0.4));
         if (crash) { w.Idle = 0; w.Fall = 1; } else { w.Turn_Left = Math.max(0, l); w.Turn_Right = Math.max(0, -l); w.Idle = 1 - Math.abs(l); }
         for (const key in w) if (A[key]) { if (!A[key].isRunning()) A[key].play(); A[key].setEffectiveWeight(w[key]); }
         if (A.Turn_Left) A.Turn_Left.time = 0.5; if (A.Turn_Right) A.Turn_Right.time = 0.5;
-        pro.holder.position.y = -P.tuck * 0.15 - P.charge * 0.25;
       }
       pro.holder.rotation.x = crash && pro.kind === 'ski' ? -1.2 : 0;
       pro.mixer.update(dt);
       // her cycle swings her about the hips: keep her centred over the spot you're at
-      if (pro.hips) { pro.hips.getWorldPosition(_hv); pro.holder.worldToLocal(_hv); pro.inner.position.x -= _hv.x * Math.min(1, dt * 10); pro.inner.position.z -= _hv.z * Math.min(1, dt * 10); }
+      if (pro.hips) { pro.inner.updateMatrixWorld(true); pro.hips.getWorldPosition(_hv); pro.holder.worldToLocal(_hv); pro.inner.position.x -= _hv.x; pro.inner.position.z -= _hv.z; }
     }
     if (person) {
       const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck + P.charge * 0.9);
@@ -874,7 +886,7 @@
       const poles = body.userData.poles;
       if (poles && person.hands[0]) {
         poles.forEach((p, i) => {
-          p.visible = !crash && !P.drive;
+          p.visible = !crash && !P.drive && !usePro;
           person.hands[i].getWorldPosition(_hv); body.worldToLocal(_hv);
           p.position.copy(_hv);
           const tip = new THREE.Vector3(_hv.x * 1.6 + (i ? 0.08 : -0.08), riding ? _hv.y - 1 : 0.02, _hv.z - 0.45 - P.tuck * 0.3);
@@ -890,7 +902,9 @@
     }
   }
 
-  window.cranmore3d = { P, lifts, heightAt, vehicles };   // for tests
+  window.cranmore3d = { P, lifts, heightAt, vehicles, rider: () => rider, body: () => body,
+    // tests: run the physics alone at 60 steps a second, return what happened
+    sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
   let started = false, last = performance.now(), first = true;
   document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { const g = b.dataset.sport ? 'sport' : 'look'; document.querySelectorAll(`.choice[data-${g}]`).forEach((x) => x.classList.toggle('on', x === b)); if (g === 'sport') sport = b.dataset.sport; else look = b.dataset.look; }));

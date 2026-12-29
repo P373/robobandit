@@ -1,5 +1,4 @@
 # Build the 3D Cranmore game's data: height grid (USGS 3DEP), trees (crowns read off the satellite imagery inside
-# Run from a scratch folder holding the inputs it names (dl/dem2.tif, z17/sat17.jpg, osm/*.json, g3_trails.json).
 # the forest that OpenStreetMap's trails leave), a ground texture, trails, lifts and buildings.
 import numpy as np, json, math, struct
 from PIL import Image, ImageDraw, ImageFilter
@@ -57,8 +56,62 @@ for e in ext:
     if 'building' in t:
         xs=[X(EN(p)[0]) for p in e['geometry']]; zs=[Z(EN(p)[1]) for p in e['geometry']]
         blds.append({'n':t.get('name',''),'p':[[round(a,1),round(b,1)] for a,b in zip(xs,zs)]})
+# every trail joins the network: a loose end more than 12 m from any other trail or lift station gets a cut
+# through the trees to the nearest one (as the real ones do: a trail always runs out onto another or the base)
+def dseg(p,a,b):
+    dx,dz=b[0]-a[0],b[1]-a[1]; l2=dx*dx+dz*dz or 1; u=max(0,min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l2)); q=(a[0]+dx*u,a[1]+dz*u); return math.hypot(p[0]-q[0],p[1]-q[1]),q
+segs=[(i,a,b) for i,t in enumerate(trails_out) for a,b in zip(t['p'][:-1],t['p'][1:])]
+stations=[tuple(l['p'][k]) for l in lifts for k in (0,1)]
+links=[]
+for i,t in enumerate(trails_out):
+    for p in (t['p'][0],t['p'][-1]):
+        best=(1e9,None)
+        for j,a,b in segs:
+            if j==i or trails_out[j]['n']==t['n']: continue
+            d,q=dseg(p,a,b)
+            if d<best[0]: best=(d,q)
+        for q in stations:
+            d=math.hypot(p[0]-q[0],p[1]-q[1])
+            if d<best[0]: best=(d,q)
+        if 12<best[0]<260:
+            q=best[1]; e0,n0=p[0]+Ec,-p[1]+Nc; e1,n1=q[0]+Ec,-q[1]+Nc
+            dr.line([px(e0,n0),px(e1,n1)],fill=255,width=18,joint='curve'); links.append((t['n'],round(best[0])))
+print('links cut',len(links),links)
 # summit clearing round the hut and top stations
 openA=np.array(openm.filter(ImageFilter.MaxFilter(3)))>0
+# ---- open ground read off the satellite photo: bright, smooth ground is open (the wide slopes, the base lawns),
+# kept only where it touches a mapped trail or lift, so sunlit canopy deep in the woods stays forest
+import scipy.ndimage as nd
+_sat=np.array(Image.open(S+'z17/sat17.jpg').convert('RGB')).astype(float); _lum=_sat.mean(2)
+_ls=nd.gaussian_filter(_lum,3); _var=np.log1p(nd.gaussian_filter((_lum-nd.gaussian_filter(_lum,1.5))**2,4))
+_r,_g,_b=[nd.gaussian_filter(_sat[...,i],3) for i in range(3)]
+_z=lambda a:(a-np.median(a))/np.std(a)
+# open: brighter, smoother and less leafy-green than the canopy (dry summer grass counts as open)
+_score=_z(_ls)-_z(_var)-0.4*_z(2*_g-_r-_b)
+_op=nd.binary_closing(nd.binary_opening(_score>0.6,iterations=3),iterations=4)
+_op=_op|(nd.binary_fill_holes(_op)&~nd.binary_opening(nd.binary_fill_holes(_op)&~_op,iterations=6))   # fill small holes
+def _lonlat_px(lon,lat):
+    n2=2**17; xt=(lon+180)/360*n2; yt=(1-np.log(np.tan(np.radians(lat))+1/np.cos(np.radians(lat)))/math.pi)/2*n2
+    return (xt-39643)*256,(yt-47627)*256
+_ce=E0+(np.arange(RW)+0.5)*R; _cn=N1-(np.arange(RH)+0.5)*R
+_px,_=_lonlat_px(lon0+_ce/KX,lat0*np.ones(RW)); _,_py=_lonlat_px(lon0*np.ones(RH),lat0+_cn/KY)
+_pxi=np.clip(_px.astype(int),0,_op.shape[1]-1); _pyi=np.clip(_py.astype(int),0,_op.shape[0]-1)
+_in=((_px>=0)&(_px<_op.shape[1]))[None,:]&((_py>=0)&(_py<_op.shape[0]))[:,None]
+photo=_op[_pyi[:,None],_pxi[None,:]]&_in
+lab,nl=nd.label(photo)
+near=nd.binary_dilation(openA,iterations=12)
+sz=nd.sum(photo,lab,np.arange(1,nl+1)); touch=nd.maximum(near,lab,np.arange(1,nl+1))
+good=np.zeros(nl+1,bool); good[1:]=(sz>1500)&(touch>0)
+photo_open=good[lab]
+# only inside the ski area: the outline round every trail and lift, a little wider
+from scipy.spatial import ConvexHull
+_pts=np.array([px(e,n) for t in T['trails'] for ln in t['lines'] for e,n in ln]+[px(l['p'][k][0]+Ec,-l['p'][k][1]+Nc) for l in lifts for k in (0,1)]+[px(a+Ec,-b+Nc) for bd in blds for a,b in bd['p']])
+_hull=_pts[ConvexHull(_pts).vertices]
+_hm=Image.new('L',(RW,RH),0); ImageDraw.Draw(_hm).polygon([tuple(p) for p in _hull],fill=255)
+photo_open&=nd.binary_dilation(np.array(_hm)>0,iterations=30)
+print('photo open: %.1f%% of the map, %d patches kept' % (photo_open.mean()*100, good.sum()))
+openA=openA|photo_open
+openm=Image.fromarray(np.maximum(np.array(openm),(photo_open*255).astype(np.uint8)))
 gladeA=np.array(glade)>0
 # ---- trees: crowns off the z17 imagery (origin z17 tile 39643, 47627; 256 px tiles)
 sat=np.array(Image.open(S+'z17/sat17.jpg').convert('RGB')).astype(float)
@@ -111,7 +164,7 @@ gm=np.array(glade.resize((TW,TH),Image.BILINEAR)).astype(float)/255
 noise=nd.gaussian_filter(rng.random((TH,TW)),1.2)
 forest=np.clip(1-om,0,1)
 col=np.zeros((TH,TW,3))
-snow=np.array([246,248,252.]); floor=np.array([214,218,232.])
+snow=np.array([246,248,252.]); floor=np.array([200,190,206.])
 col=snow*om[...,None]+floor*(1-om[...,None])
 col-= (noise[...,None]-0.5)*40*(1-om[...,None])
 col=col*(1-0.04*gm[...,None])
