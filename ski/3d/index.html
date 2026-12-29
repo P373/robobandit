@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Ski Cranmore in 3D</title>
 <meta name="description" content="Ski or snowboard Cranmore Mountain in your browser: real terrain, real trees, today's open trails and lifts.">
-<link rel="stylesheet" href="game.css?v=20261230-0200">
+<link rel="stylesheet" href="game.css?v=20261230-0300">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -43,6 +43,7 @@
       <button class="choice" data-look="classic">Classic rider</button>
     </div>
     <button id="go" class="go">Drop in at the summit</button>
+    <button id="explore" class="go alt" disabled>Explore the mountain (no skiing)</button>
     <p id="loading" class="loading">Loading the mountain…</p>
     <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL) · elevation USGS 3DEP · imagery Esri World Imagery · riders: <a href="https://sketchfab.com/3d-models/52aabb1e0773487b93a6e56d0f0b875b">Skiing Lady</a> by lancehuang526 and <a href="https://sketchfab.com/3d-models/b8a85b8427c64d098ca598188baca93c">Snowboarder Onirix</a> by onirix (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), classic rider by Quaternius (CC0) · <a href="https://sketchfab.com/3d-models/96eca5d1835441f39eae83cb67f80529">Ski Patrol Snowmobile</a> by sixonetwo (CC BY 4.0)</p>
     <table class="keys">
@@ -57,7 +58,7 @@
       <tr><td>Skier ↔ snowboarder</td><td>X</td><td>Tab</td></tr>
       <tr><td>Get on / off a snowmobile or groomer</td><td>Y</td><td>E</td></tr>
       <tr><td>Drive: go, brake or reverse</td><td>RT, LT</td><td>W, S</td></tr>
-      <tr><td>The whole mountain (map)</td><td>View</td><td>M</td></tr>
+      <tr><td>The whole mountain (map, free camera)</td><td>View</td><td>M</td></tr>
       <tr><td>Back to the summit</td><td>Start</td><td>R</td></tr>
     </table>
     <p class="back"><a href="../">← Should we go skiing?</a></p>
@@ -65,6 +66,6 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="game.js?v=20261230-0200"></script>
+<script src="game.js?v=20261230-0300"></script>
 </body>
 </html>

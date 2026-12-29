@@ -515,13 +515,14 @@
     const mixer = new THREE.AnimationMixer(sc), A = {};
     g.animations.forEach((c) => (A[c.name] = mixer.clipAction(c)));
     let hips = null; sc.traverse((o) => { if (!hips && o.isBone && /spine_02|^spine_24/.test(o.name)) hips = o; });
+    const skis = []; sc.traverse((o) => { if (/^ski[._]?[LR]$/.test(o.name)) skis.push(o); });
     const first = A.Scene || A.Idle; first.play(); mixer.update(0);
     // scale to a rider in a skiing crouch, about 1.5 m, feet on the snow
     sc.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(sc, true), h = box.max.y - box.min.y;
     const k = 1.5 / h; inner.scale.setScalar(k); inner.position.y = -box.min.y * k;
     if (kind === 'board') holder.rotation.y = -Math.PI / 2;
-    return { kind, holder, inner, mixer, A, hips, k, ox: (box.min.x + box.max.x) / 2 * k, oz: (box.min.z + box.max.z) / 2 * k };
+    return { kind, holder, inner, mixer, A, hips, skis, k, ox: (box.min.x + box.max.x) / 2 * k, oz: (box.min.z + box.max.z) / 2 * k };
   }
   const V = () => new THREE.Vector3();
   function makePerson() {
@@ -657,7 +658,7 @@
     else P.head -= inp.steer * turnRate * dt;
     P.lean += ((-inp.steer * Math.min(1, speed / 8)) * 0.55 - P.lean) * Math.min(1, dt * 8);
     // W / RT: slow, you skate (push off one leg, then the other); fast, you tuck
-    const skating = !P.air && inp.tuck > 0.3 && speed < 7.5;
+    const skating = !P.air && inp.tuck > 0.3 && speed < 9;
     P.skate += ((skating ? 1 : 0) - P.skate) * Math.min(1, dt * 6);
     P.tuck += ((skating ? 0 : inp.tuck) - P.tuck) * Math.min(1, dt * 6);
     // B / Q: a quick 180, to ride backwards (switch) or back again
@@ -703,7 +704,7 @@
       // skating: a push every half second, off alternate legs, along the way you're pointing
       if (skating) {
         P.skateT -= dt;
-        if (P.skateT <= 0) { P.skateT = ski ? 0.5 : 0.7; P.leg ^= 1; a2 += (a2 < -0.5 ? -1 : 1) * (ski ? 1.25 : 0.9); }
+        if (P.skateT <= 0) { P.skateT = ski ? 0.45 : 0.65; P.leg ^= 1; a2 += (a2 < -0.5 ? -1 : 1) * (ski ? 1.9 : 1.3); if (inp.pad) rumble(inp.pad, 50, 0.2); }
       }
       P.vel.copy(fwd).multiplyScalar(a2).add(lat);
       // trees: a trunk stops you; fast, it's a crash
@@ -784,16 +785,17 @@
     $('spd').textContent = Math.round(P.vel.length() * 2.237);
     hudT -= dt; if (flashT > 0 && (flashT -= dt) <= 0) $('prompt').hidden = true;
     if (hudT > 0) return; hudT = 0.25;
-    $('alt').textContent = `${Math.round((P.pos.y + G.hmin) * 3.281).toLocaleString()} ft`;
+    $('alt').textContent = `${Math.round(((overview ? orb.target.y : P.pos.y) + G.hmin) * 3.281).toLocaleString()} ft`;
     let html;
     if (P.riding) html = `On the ${P.riding.L.name}`;
     else {
-      const t = trailAt(P.pos.x, P.pos.z);
+      const t = overview ? trailAt(orb.target.x, orb.target.z) : trailAt(P.pos.x, P.pos.z);
       if (t) { const st = status('trails', t.n); html = `${t.n}${st ? `<span class="st ${st === 'open' ? 'open' : 'closed'}">${st === 'open' ? 'Open' : 'Closed'}</span>` : ''}`; }
-      else html = 'In the trees';
+      else html = overview ? 'Cranmore Mountain' : 'In the trees';
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
-    $('hint').textContent = usingPad ? 'View: map · Stick steer (spin in the air) · RT skate/tuck · LT brake · hold A, let go to jump · B 180 · Y lift · X ski/board · Start summit' : 'M map · A/D steer (spin in the air) · W skate/tuck · S brake · hold Space, let go to jump · Q 180 · E lift · Tab ski/board · R summit';
+    if (overview) $('hint').textContent = usingPad ? 'Left stick move · right stick turn · RT/LT zoom · View: back to skiing' : 'Drag to turn · right-drag or WASD to move · wheel or Q/E to zoom · arrows tilt · M back to skiing';
+    else $('hint').textContent = usingPad ? 'View: map · Stick steer (spin in the air) · RT skate/tuck · LT brake · hold A, let go to jump · B 180 · Y lift · X ski/board · Start summit' : 'M map · A/D steer (spin in the air) · W skate/tuck · S brake · hold Space, let go to jump · Q 180 · E lift · Tab ski/board · R summit';
   }
 
   // ---- camera: behind and above, swinging round with your line
@@ -801,11 +803,57 @@
   let camHead = 0;
   // M / View: the whole mountain from above the valley, as the trail map shows it, signs big enough to read
   let overview = 0, mapHeld = false;
+  const orb = { target: new THREE.Vector3(80, 180, 0), yaw: Math.atan2(-1580, 250), pitch: 0.42, dist: 1750 };
+  // mouse: drag to turn, right-drag (or shift-drag) to move, wheel to zoom; touch: one finger turns, two pinch and move
+  const ptrs = new Map(); let pinch0 = 0;
+  const panBy = (right, back) => {   // move the point you look at: right and back on screen, further when zoomed out
+    const sc = orb.dist / 700, fx = -Math.sin(orb.yaw), fz = -Math.cos(orb.yaw), rx = -fz, rz = fx;
+    orb.target.x += (rx * right - fx * back) * sc; orb.target.z += (rz * right - fz * back) * sc;
+    orb.target.x = Math.max(-HALFX, Math.min(HALFX, orb.target.x)); orb.target.z = Math.max(-HALFZ, Math.min(HALFZ, orb.target.z));
+    orb.target.y = heightAt(orb.target.x, orb.target.z);
+  };
+  const zoomBy = (f) => (orb.dist = Math.max(60, Math.min(6000, orb.dist * f)));
+  canvas.addEventListener('contextmenu', (e) => overview && e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => { if (!overview) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); canvas.setPointerCapture(e.pointerId); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!overview || !p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) zoomBy(pinch0 / d); pinch0 = d; panBy(-dx, -dy); }
+    else if (p.b === 2 || p.sh) panBy(-dx * 1.5, -dy * 1.5);
+    else { orb.yaw -= dx * 0.005; orb.pitch = Math.max(0.05, Math.min(1.5, orb.pitch + dy * 0.004)); }
+  });
+  ['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, (e) => { ptrs.delete(e.pointerId); pinch0 = 0; }));
+  canvas.addEventListener('wheel', (e) => { if (!overview) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+  // keys and the controller, each frame
+  function exploreInput(dt, inp) {
+    const k = (...c) => c.some((x) => keys.has(x));
+    const pan = 500 * dt;
+    if (k('KeyW')) panBy(0, -pan); if (k('KeyS')) panBy(0, pan); if (k('KeyA')) panBy(-pan, 0); if (k('KeyD')) panBy(pan, 0);
+    if (k('ArrowLeft')) orb.yaw += 1.2 * dt; if (k('ArrowRight')) orb.yaw -= 1.2 * dt;
+    if (k('ArrowUp')) orb.pitch = Math.min(1.5, orb.pitch + dt); if (k('ArrowDown')) orb.pitch = Math.max(0.05, orb.pitch - dt);
+    if (k('Equal', 'NumpadAdd', 'KeyE')) zoomBy(Math.exp(-1.5 * dt)); if (k('Minus', 'NumpadSubtract', 'KeyQ')) zoomBy(Math.exp(1.5 * dt));
+    const g = inp.pad;
+    if (g) {
+      const a = (i) => (Math.abs(g.axes[i] || 0) > 0.15 ? g.axes[i] : 0);
+      panBy(a(0) * pan * 1.4, a(1) * pan * 1.4); orb.yaw -= a(2) * 1.6 * dt; orb.pitch = Math.max(0.05, Math.min(1.5, orb.pitch - a(3) * dt));
+      zoomBy(Math.exp(((g.buttons[6] ? g.buttons[6].value : 0) - (g.buttons[7] ? g.buttons[7].value : 0)) * 1.8 * dt));
+    }
+    // close in, the woods come back round where you're looking; the signs shrink to fit
+    const near = orb.dist < 700, tm = treeMeshes;
+    [tm.trunk, tm.firSnow, tm.crown, tm.branch, ...tm.fir].forEach((m) => (m.visible = near));
+    if (near) updateTrees(orb.target.x, orb.target.z);
+    const sk = Math.max(1.5, Math.min(26, orb.dist / 70));
+    signs.forEach((s) => { s.sp.scale.set(3.2 * sk, 0.8 * sk, 1); s.sp.position.y = s.y + 1.6 + sk * 0.85; });
+  }
   function updateCamera(dt, first) {
     if (overview > 0.01) {
-      const want = new THREE.Vector3(-1500, 900, 250), look = new THREE.Vector3(80, 180, 0);
-      camPos.lerp(want, Math.min(1, dt * 2.5 * overview)); camLook.lerp(look, Math.min(1, dt * 3));
-      camera.fov += (40 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
+      // a free camera round the mountain: orbit, zoom and pan
+      const O = orb, t = O.target;
+      const cp = Math.cos(O.pitch), want = new THREE.Vector3(t.x + Math.sin(O.yaw) * cp * O.dist, t.y + Math.sin(O.pitch) * O.dist, t.z + Math.cos(O.yaw) * cp * O.dist);
+      want.y = Math.max(want.y, heightAt(want.x, want.z) + 6);
+      const k = Math.min(1, dt * 6);
+      camPos.lerp(want, k); camLook.lerp(t, k);
+      camera.fov += (45 - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
       camera.position.copy(camPos); camera.lookAt(camLook);
       return;
     }
@@ -846,11 +894,14 @@
     if (usePro) {
       const sp = P.vel.length(), A = pro.A;
       if (pro.kind === 'ski') {
-        // her clip is one carve to each side (hips swing right at 0.46 s, left at 1.38 s, centred at 0.92 s):
-        // hold the frame that matches how hard you're steering, so standing still or running straight she's still
-        const l = Math.max(-1, Math.min(1, P.lean / 0.4)), d = A.Scene.getClip().duration;
-        pro.t = pro.t == null ? 0.92 : pro.t;
-        pro.t += (0.92 + l * 0.46 - pro.t) * Math.min(1, dt * 8);
+        // her clip is a carve each way: her body tilts left (+) and right (-) as her skis swing ±36° about the fall
+        // line. Hold the frame whose tilt matches your lean (upright at 0.13 s, full left 0.68 s, full right 1.42 s);
+        // skating, rock from one edge to the other with each push
+        let l = Math.max(-1, Math.min(1, P.lean / 0.4));
+        if (P.skate > 0.2) l = (P.leg ? 0.75 : -0.75) * P.skate;
+        const d = A.Scene.getClip().duration;
+        pro.t = pro.t == null ? 0.13 : pro.t;
+        pro.t += (0.13 + l * 0.55 - pro.t) * Math.min(1, dt * (P.skate > 0.2 ? 10 : 7));
         A.Scene.timeScale = 0; A.Scene.time = ((pro.t % d) + d) % d;
       } else {
         const w = { Idle: 1, Turn_Left: 0, Turn_Right: 0, Fall: 0 }, l = Math.max(-1, Math.min(1, P.lean / 0.4));
@@ -859,8 +910,17 @@
         if (A.Turn_Left) A.Turn_Left.time = 0.5; if (A.Turn_Right) A.Turn_Right.time = 0.5;
       }
       pro.holder.rotation.x = crash && pro.kind === 'ski' ? -1.2 : 0;
+      pro.holder.rotation.z = P.skate * (P.leg ? 0.12 : -0.12);
       pro.mixer.update(dt);
       // her cycle swings her about the hips: keep her centred over the spot you're at
+      if (pro.skis && pro.skis.length) {
+        // the skis' yaw in her own frame; turn her so they run straight along your line
+        pro.inner.updateMatrixWorld(true);
+        const qi = new THREE.Quaternion(); pro.inner.getWorldQuaternion(qi); qi.invert();
+        let yx = 0, yz = 0;
+        pro.skis.forEach((sk) => { const q = new THREE.Quaternion(); sk.getWorldQuaternion(q); const dv = new THREE.Vector3(0, 1, 0).applyQuaternion(qi.clone().multiply(q)); yx += dv.x; yz += dv.z; });
+        pro.inner.rotation.y = -Math.atan2(yx, yz) + Math.PI + (P.skate > 0.2 ? (P.leg ? -0.25 : 0.25) * P.skate : 0);
+      }
       if (pro.hips) { pro.inner.updateMatrixWorld(true); pro.hips.getWorldPosition(_hv); pro.holder.worldToLocal(_hv); pro.inner.position.x -= _hv.x; pro.inner.position.z -= _hv.z; }
     }
     if (person) {
@@ -875,7 +935,7 @@
       person.mixer.update(dt);
       person.holder.position.y = riding ? 0.05 : 0;
       // skating: the body swings over the pushing leg, that ski angled out
-      const sw = P.skate * Math.sin((P.skateT / (sport === 'ski' ? 0.5 : 0.7)) * Math.PI) * (P.leg ? 1 : -1);
+      const sw = P.skate * Math.sin((P.skateT / (sport === 'ski' ? 0.45 : 0.65)) * Math.PI) * (P.leg ? 1 : -1);
       person.holder.rotation.z = sw * 0.12; person.holder.position.x = sw * 0.08;
       if (body.userData.skis) body.userData.skis.forEach((sk, i) => (sk.rotation.y = P.skate * (i ? -0.32 : 0.32) * (P.leg === i ? 1 : 0.4)));
       // skis under the boots
@@ -911,10 +971,13 @@
   const go = $('go'); go.disabled = true;
   const begin = () => { if (go.disabled) return; $('menu').hidden = true; $('hud').hidden = false; buildRider(); startAtSummit(); first = true; started = true; };
   go.addEventListener('click', begin);
+  // explore: the mountain alone, free camera, no skiing
+  $('explore').addEventListener('click', () => { if (go.disabled) return; begin(); keys.add('KeyM'); setTimeout(() => keys.delete('KeyM'), 120); });
   load().then(() => {
-    go.disabled = false; $('loading').textContent = 'Ready. Press A on a controller, Enter, or tap the button.';
+    go.disabled = false; $('explore').disabled = false; $('loading').textContent = 'Ready. Press A on a controller, Enter, or tap the button.';
     // a view of the mountain behind the menu
     camera.position.set(-1400, 520, 300); camera.lookAt(0, 250, 0);
+    if (location.hash === '#explore') $('explore').click();
   }).catch((e) => { $('loading').textContent = 'Could not load the mountain: ' + e.message; });
   addEventListener('keydown', (e) => { if (!started && e.code === 'Enter') begin(); if (started && e.code === 'Escape') { $('menu').hidden = false; started = false; $('hud').hidden = true; } });
   function frame(now) {
@@ -928,13 +991,17 @@
       const sub = dt > 0.02 ? 2 : 1;
       if (inp.map && !mapHeld) {
         overview = overview ? 0 : 1;
-        signs.forEach((s) => { const k = overview ? 26 : 1; s.sp.scale.set(3.2 * k, 0.8 * k, 1); s.sp.position.y = s.y + (overview ? 24 : 2.6); });
-        const tm = treeMeshes; [tm.trunk, tm.firSnow, tm.crown, tm.branch, ...tm.fir].forEach((m) => (m.visible = !overview));
-        if (!overview) updateTrees(P.pos.x, P.pos.z, true);
+        if (overview) { orb.target.set(80, heightAt(80, 0), 0); orb.yaw = Math.atan2(-1580, 250); orb.pitch = 0.42; orb.dist = 1750; }
+        else {
+          signs.forEach((s) => { s.sp.scale.set(3.2, 0.8, 1); s.sp.position.y = s.y + 2.6; });
+          const tm = treeMeshes; [tm.trunk, tm.firSnow, tm.crown, tm.branch, ...tm.fir].forEach((m) => (m.visible = true));
+          updateTrees(P.pos.x, P.pos.z, true);
+        }
+        $('spd').parentNode.querySelectorAll('b, span').forEach((e) => (e.style.display = overview ? 'none' : ''));
         $('prompt').hidden = true;
       }
       mapHeld = inp.map;
-      if (!overview) for (let i = 0; i < sub; i++) step(dt / sub, inp);
+      if (overview) exploreInput(dt, inp); else for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
     }
