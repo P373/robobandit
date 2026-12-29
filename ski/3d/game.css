@@ -42,3 +42,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc3e6; fon
 .credit a { color: inherit; }
 
 .go.alt { margin-top: 8px; background: #2463c5; font-size: 16px; }
+
+.score { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 16px; background: rgba(16, 42, 67, .78); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.trick { position: absolute; top: 22%; left: 0; right: 0; text-align: center; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, .55); pointer-events: none; transition: opacity .4s, transform .4s; }
+.trick b { display: block; font-size: clamp(24px, 4.4vw, 44px); font-weight: 800; letter-spacing: .01em; }
+.trick span { display: block; margin-top: 4px; font-size: clamp(14px, 2vw, 20px); font-weight: 600; }
+.trick.out { opacity: 0; transform: translateY(-12px); }

@@ -465,7 +465,7 @@
     const inp = {
       steer: (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + touch.steer,
       tuck: k('KeyW', 'ArrowUp') ? 1 : 0, brake: k('KeyS', 'ArrowDown') || touch.brake ? 1 : 0,
-      jump: k('Space') || touch.jump, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'), map: k('KeyM') || touch.map,
+      jump: k('Space') || touch.jump, grab: k('ShiftLeft', 'ShiftRight') ? 'mute' : k('KeyG') ? 'tail' : '', flipAx: 0, spinAx: 0, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'), map: k('KeyM') || touch.map,
     };
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
     const g = pads[0];
@@ -477,6 +477,8 @@
       inp.tuck = Math.max(inp.tuck, g.buttons[7] ? g.buttons[7].value : 0);
       inp.brake = Math.max(inp.brake, g.buttons[6] ? g.buttons[6].value : 0);
       inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8);
+      const rx = Math.abs(g.axes[2]) > 0.3 ? g.axes[2] : 0, ry = Math.abs(g.axes[3]) > 0.3 ? g.axes[3] : 0;
+      inp.spinAx = rx; inp.flipAx = -ry; if (!inp.grab) inp.grab = btn(5) ? 'mute' : btn(4) ? 'tail' : '';
       inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
       padPrev = g.buttons.map((b) => b.pressed);
     }
@@ -617,7 +619,8 @@
   proReady.then((p) => { if (p && body) buildRider(); });
 
   // ---- state and physics
-  const P = { drive: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0, skate: 0, skateT: 0, leg: 0, charge: 0, yawVis: 0, spin: 0 };
+  const P = { drive: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0, skate: 0, skateT: 0, leg: 0, charge: 0, yawVis: 0, spin: 0,
+    edge: 0, side: 1, skid: 0, brake: 0, wobble: 0, comp: 0, flip: 0, spinRate: 0, flipRate: 0, flipArm: true, airT: 0, peak: 0, popped: false, grab: '', grabMix: 0, grabs: [], grabT: 0, hold: 0, landT: 0, score: 0, combo: { n: 0, pts: 0, t: 0 } };
   const startAtSummit = () => {
     // the top of Middle, below the summit hut, pointing down the fall line
     const t = W.trails.find((x) => x.n === 'Middle') || W.trails[0];
@@ -651,86 +654,114 @@
     const n = normalAt(P.pos.x, P.pos.z);
     const ski = sport === 'ski';
     const speed = P.vel.length();
-    // steering: quicker at low speed; a board turns a touch slower but holds its edge
-    const turnRate = (ski ? 2.1 : 1.8) * (0.55 + 0.45 / (1 + speed / 12)) * (1 + inp.brake * 0.6);
-    // in the air the stick spins you (360s, 540s); on the snow it turns you
-    if (P.air) { const sp = -inp.steer * 7.5 * dt; P.head += sp; P.spin += sp; }
-    else P.head -= inp.steer * turnRate * dt;
-    P.lean += ((-inp.steer * Math.min(1, speed / 8)) * 0.55 - P.lean) * Math.min(1, dt * 8);
+    // The riding model follows Rimefall's (github.com/ammosu/rimefall, MIT): the edge rolls toward the stick and
+    // the turn it carves is capped by speed; a charged pop; spins and flips that keep their momentum and spot the
+    // nearest landing when you let go; grabs; and a landing graded by how hard and how square you come down.
+    const clamp1 = (v) => Math.max(-1, Math.min(1, v)), sat = (v) => Math.max(0, Math.min(1, v));
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    P.wobble = Math.max(0, P.wobble - dt * 0.7);
+    P.comp += (0 - P.comp) * Math.min(1, dt * 5);
     // W / RT: slow, you skate (push off one leg, then the other); fast, you tuck
     const skating = !P.air && inp.tuck > 0.3 && speed < 9;
     P.skate += ((skating ? 1 : 0) - P.skate) * Math.min(1, dt * 6);
-    P.tuck += ((skating ? 0 : inp.tuck) - P.tuck) * Math.min(1, dt * 6);
+    P.tuck += ((skating || P.air ? 0 : inp.tuck) - P.tuck) * Math.min(1, dt * 6);
+    P.brake += (inp.brake - P.brake) * Math.min(1, dt * 12);
     // B / Q: a quick 180, to ride backwards (switch) or back again
     if (inp.flip && !flipHeld && !P.air) { P.head += Math.PI; P.yawVis -= Math.PI; flash(isSwitch() ? 'Riding switch' : 'Facing forward'); }
     flipHeld = inp.flip;
     P.yawVis *= Math.exp(-dt * 9);
-    // hold jump to crouch and load it; let go to pop (a bunny hop, or a big one off a roller)
-    if (inp.jump && !P.air) P.charge = Math.min(0.6, P.charge + dt);
+    // hold jump to crouch and load it (full in half a second); let go to pop
+    let pop = 0;
+    if (!inp.jump && jumpHeld) { const c = sat(P.charge / 0.48); pop = ski ? 2.6 + 3.2 * c : 2.3 + 3.4 * c; }
+    P.charge = inp.jump ? P.charge + dt : 0;
     const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
     const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
     if (P.air) {
+      P.airT += dt;
+      if (pop && !P.popped && P.airT < 0.16) { P.vy += pop; P.popped = true; }   // a late pop off a lip still counts
+      // spins (A/D, stick) and flips (W/S, right stick: pressed after you leave the snow) build while held; let go
+      // and you open out toward the nearest half turn (spin) or whole turn (flip) you can still reach
+      if (!inp.tuck && !inp.brake && !inp.flipAx) P.flipArm = true;
+      const flipIn = P.flipArm ? clamp1((inp.tuck > 0.5 ? 1 : 0) - (inp.brake > 0.5 ? 1 : 0) + (inp.flipAx || 0)) : 0;
+      const turnInAir = (angle, rate, input, top, interval) => {
+        if (input) return rate + (input * top - rate) * Math.min(1, 13 * dt);
+        const target = Math.round((angle + rate * 0.085) / interval) * interval, delta = target - angle;
+        if (Math.abs(delta) > 1.26) return rate + (0 - rate) * Math.min(1, (rate * delta < 0 ? 6 : 1.1) * dt);
+        return rate + (Math.max(-top, Math.min(top, delta * 10)) - rate) * Math.min(1, 24 * dt);
+      };
+      P.spinRate = turnInAir(P.spin, P.spinRate, -clamp1(inp.steer + (inp.spinAx || 0)), 8.1, Math.PI);
+      P.flipRate = turnInAir(P.flip, P.flipRate, flipIn, 6.25, Math.PI * 2);
+      P.head += P.spinRate * dt; P.spin += P.spinRate * dt; P.flip += P.flipRate * dt;
+      // grabs: Shift / RB a mute (an indy on a board), G / LB a tail; held a fifth of a second, it counts
+      if (inp.grab) {
+        P.grabMix = Math.min(1, P.grabMix + 6 * dt); P.hold += dt;
+        if (P.hold > 0.18 && !P.grabs.includes(inp.grab)) P.grabs.push(inp.grab);
+        P.grabT = Math.max(P.grabT, P.hold);
+      } else { P.grabMix = Math.max(0, P.grabMix - 5.5 * dt); P.hold = 0; }
+      P.grab = inp.grab || (P.grabMix > 0 ? P.grab : '');
+      const drag = 1 - 0.0017 * speed * dt; P.vel.multiplyScalar(drag); P.vy *= drag;
       P.vy -= g * dt; P.pos.addScaledVector(P.vel, dt); P.pos.y += P.vy * dt;
+      P.peak = Math.max(P.peak, P.pos.y - heightAt(P.pos.x, P.pos.z));
       const gy = heightAt(P.pos.x, P.pos.z);
-      if (P.pos.y <= gy) {
-        P.pos.y = gy; P.air = false;
-        // land the spin: pointing along your line or backwards down it is fine; sideways at speed, you fall
-        const vh = Math.atan2(P.vel.x, P.vel.z), hs = P.vel.length();
-        let d = P.head - vh; d = Math.atan2(Math.sin(d), Math.cos(d));
-        const turns = Math.round(Math.abs(P.spin) / Math.PI) * 180;
-        if (hs > 6 && Math.abs(Math.sin(d)) > 0.75) { P.crash = 1.4; flash('Caught an edge!'); P.spin = 0; return; }
-        P.head = Math.abs(d) < Math.PI / 2 ? vh : vh + Math.PI;
-        if (turns >= 180) flash(`${turns}${isSwitch() ? ' to switch' : ''}!`);
-        P.spin = 0;
-        // landing: keep the speed along the snow; landing sideways costs speed
-        const v = P.vel.clone().add(new THREE.Vector3(0, P.vy, 0)); v.addScaledVector(n, -v.dot(n));
-        const along = v.dot(fwd); P.vel.copy(fwd).multiplyScalar(along).addScaledVector(v.sub(fwd.clone().multiplyScalar(along)), 0.3);
-        if (inp.pad) rumble(inp.pad, 120, 0.4);
-      }
+      if (P.pos.y <= gy) { P.pos.y = gy; land(n, inp, ski); if (P.crash > 0) return; }
     } else {
+      // the edge rolls toward the stick; the turn it carves tightens with speed, up to a limit
+      P.edge += (clamp1(inp.steer) - P.edge) * Math.min(1, dt * (ski ? 13.8 : 10.5));
+      const e = Math.abs(P.edge);
+      if (e > 0.2) P.side = Math.sign(P.edge);
+      P.lean += ((-P.edge * Math.min(1, speed / 8)) * 0.55 * (1 + 0.3 * P.wobble * Math.sin(P.airT * 0 + performance.now() / 60)) - P.lean) * Math.min(1, dt * 8);
+      let rate = Math.min(1.7, 28 / Math.max(1, speed), speed / (16 * Math.cos(Math.min(1.2, e))) + 0.7) + 0.35 * P.brake;
+      rate = Math.max(rate, 1.8 * sat(1 - speed / 4));   // at a standstill you step round
+      P.head -= Math.sign(P.edge) * e * rate * (ski ? 1 : 0.92) * (1 - 0.55 * P.wobble) * dt;
       // gravity along the slope, snow friction, air drag
       const ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
       P.vel.addScaledVector(ga, dt);
       P.vel.addScaledVector(n, -P.vel.dot(n));
       const along = P.vel.dot(fwd);
       const lat = P.vel.clone().addScaledVector(fwd, -along);
-      // the edges hold: sideways speed bleeds off (a skid), the speed along the skis carries on
-      const grip = (ski ? 7 : 6) + inp.brake * 4;
+      // the edges hold: sideways speed bleeds off (a skid); flat skis slip more than edged ones
+      const grip = (ski ? 5.5 : 4.8) + 3 * e + 4 * P.brake;
       lat.multiplyScalar(Math.exp(-grip * dt));
       let a2 = along;
-      const mu = 0.045 + inp.brake * 0.55, cd = 0.0042 * (1 - 0.45 * P.tuck);
-      const decel = mu * g * n.y + cd * a2 * a2;
-      a2 = Math.sign(a2) * Math.max(0, Math.abs(a2) - decel * dt);
+      // braking at speed is a hockey stop: the skis come round sideways and scrub hard
+      const sv = Math.abs(a2);
+      const decel = (0.045 * n.y * g) + (0.0062 * (1 - 0.42 * P.tuck) + 0.0012 * e * e) * sv * sv + 0.9 * e * e * sat(sv / 5)
+        + P.brake * (5 + 0.45 * sv) + (isSwitch() ? 0.3 : 0) + P.wobble * 0.9;
+      a2 = Math.sign(a2) * Math.max(0, sv - decel * dt);
+      P.skid += ((P.brake > 0.3 && sv > 4 ? P.side * P.brake * 1.25 : P.edge * 0.08) - P.skid) * Math.min(1, dt * 9);
       // skating: a push every half second, off alternate legs, along the way you're pointing
       if (skating) {
         P.skateT -= dt;
         if (P.skateT <= 0) { P.skateT = ski ? 0.45 : 0.65; P.leg ^= 1; a2 += (a2 < -0.5 ? -1 : 1) * (ski ? 1.9 : 1.3); if (inp.pad) rumble(inp.pad, 50, 0.2); }
       }
+      a2 = Math.max(-36, Math.min(36, a2));
       P.vel.copy(fwd).multiplyScalar(a2).add(lat);
       // trees: a trunk stops you; fast, it's a crash
       const nx = P.pos.x + P.vel.x * dt, nz = P.pos.z + P.vel.z * dt;
       const hit = treeHit(nx, nz, 0.35);
       if (hit >= 0) {
         const sp = P.vel.length();
-        if (sp > 6) { P.crash = 1.6; P.vel.multiplyScalar(-0.15); flash('Tree! 🌲'); if (inp.pad) rumble(inp.pad, 400, 1); }
+        if (sp > 6) { P.crash = 1.6; P.vel.multiplyScalar(-0.15); flash('Tree! 🌲'); endCombo(); if (inp.pad) rumble(inp.pad, 400, 1); }
         else { P.vel.set(0, 0, 0); if (inp.pad) rumble(inp.pad, 80, 0.3); }
         return;
       }
       P.pos.x = nx; P.pos.z = nz;
-      // terrain dropping away faster than gravity can follow: take off
       const gy = heightAt(P.pos.x, P.pos.z);
-      const vyGround = (gy - P.pos.y) / dt;
       P.pos.y = gy;
-      if (!inp.jump && jumpHeld) { P.air = true; P.vy = 2.6 + P.charge * 6 + P.vel.length() * 0.04; P.charge = 0; P.spin = 0; P.vel.y = 0; P.pos.y += 0.05; }
+      const takeoff = (vy, popped) => { P.air = true; P.vy = vy; P.vel.y = 0; P.pos.y += 0.05; P.popped = popped; P.airT = 0; P.peak = 0;
+        P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabs = []; P.grabT = 0; P.hold = 0; P.grabMix = 0; P.flipArm = !(inp.tuck > 0.3 || inp.brake > 0.3); };
+      if (pop && speed < 40) takeoff(P.vel.y + pop, true);
       else {
-        // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it
+        // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it. Crouched (jump held)
+        // you soak up the small ones
         const sp2 = Math.hypot(P.vel.x, P.vel.z);
         if (sp2 > 7) {
           const T = 0.22, vy0 = P.vel.y, ax = P.pos.x + P.vel.x * T, az = P.pos.z + P.vel.z * T;
           const arc = P.pos.y + vy0 * T - 0.5 * g * T * T;
-          if (heightAt(ax, az) < arc - 0.18) { P.air = true; P.vy = vy0; P.vel.y = 0; }
+          if (heightAt(ax, az) < arc - (inp.jump ? 0.5 : 0.18)) takeoff(vy0, false);
         }
       }
+      if (P.combo.n && (P.combo.t -= dt) <= 0) endCombo();
     }
     jumpHeld = inp.jump;
     // keep to the mapped mountain
@@ -751,6 +782,64 @@
     } else { pr.hidden = true; tl.hidden = true; }
     liftHeld = inp.lift;
   }
+
+  // ---- tricks: a name for what you did, points for it, and a combo for tricks strung together
+  const GRAB_NAME = { mute: () => (sport === 'ski' ? 'Mute' : 'Indy'), tail: () => 'Tail' };
+  function trickName(halfs, flips, grabs) {
+    const parts = [];
+    if (flips) parts.push((Math.abs(flips) === 2 ? 'Double ' : Math.abs(flips) > 2 ? Math.abs(flips) + '× ' : '') + (flips > 0 ? 'Front flip' : 'Backflip'));
+    if (halfs) parts.push(String(Math.abs(halfs) * 180));
+    grabs.forEach((gname) => parts.push(GRAB_NAME[gname]() + ' grab'));
+    return parts.join(' + ');
+  }
+  function endCombo() {
+    if (P.combo.n > 1) flash(`Combo ×${P.combo.n}: ${P.combo.pts.toLocaleString()} points`);
+    P.combo = { n: 0, pts: 0, t: 0 };
+  }
+  function land(n, inp, ski) {
+    const vh = Math.atan2(P.vel.x, P.vel.z), hs = Math.hypot(P.vel.x, P.vel.z);
+    const d = wrapA(P.head - vh), back = Math.abs(d) > Math.PI / 2;
+    const spinErr = hs > 2 ? wrapA(back ? d - Math.PI : d) : 0;
+    const flips = Math.round(P.flip / (Math.PI * 2)), flipErr = P.flip - flips * Math.PI * 2;
+    const halfs = Math.round(P.spin / Math.PI);
+    const impact = Math.max(0, -(P.vel.x * n.x + P.vy * n.y + P.vel.z * n.z));
+    const offAxis = Math.hypot(spinErr / (ski ? 1.06 : 0.95), flipErr / 0.95);
+    const load = impact + Math.max(0, hs - 24) * 0.15 + offAxis * 2.5 + P.wobble * 2.4;
+    const grade = P.grabMix > 0.62 || offAxis > 1 || load > 13.8 ? 'crash'
+      : offAxis > 0.6 || P.grabMix > 0.28 || P.wobble > 0.72 ? 'back-seat' : load > 7.6 || offAxis > 0.38 ? 'heavy' : 'stomped';
+    const name = trickName(halfs, flips, P.grabs);
+    P.air = false; P.flip = 0; P.flipRate = 0; P.spinRate = 0; P.landT = 0;
+    if (inp.pad) rumble(inp.pad, 90 + impact * 20, Math.min(1, 0.2 + impact / 12));
+    if (grade === 'crash') {
+      P.crash = 1.6; P.spin = 0; P.vel.multiplyScalar(0.4);
+      flash(P.grabMix > 0.62 ? 'Still grabbing!' : offAxis > 1 ? 'Landed sideways!' : 'Too hard a landing!');
+      endCombo(); if (inp.pad) rumble(inp.pad, 400, 1); return;
+    }
+    // keep the speed along the snow, along the line you land on (backwards if you came round that way)
+    P.head = back ? vh + Math.PI : vh;
+    if (halfs % 2 && !back) P.head = vh;   // spotted round: the heading already says which way you face
+    const fwd = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head)); fwd.addScaledVector(n, -fwd.dot(n)).normalize();
+    const v = P.vel.clone().add(new THREE.Vector3(0, P.vy, 0)); v.addScaledVector(n, -v.dot(n));
+    const along = v.dot(fwd), loss = { stomped: 0.02, heavy: 0.11, 'back-seat': 0.23 }[grade];
+    P.vel.copy(fwd).multiplyScalar(along * (1 - loss)).addScaledVector(v.sub(fwd.clone().multiplyScalar(along)), 0.3);
+    P.comp = Math.min(1, impact / 12 + P.peak * 0.03);
+    if (grade === 'back-seat') P.wobble = 0.93; else if (grade === 'heavy') P.wobble = Math.max(P.wobble, 0.31);
+    // points: air time, rotation, flips and grabs, scaled by how clean the landing was
+    const air = P.airT, pts0 = (air > 0.6 ? Math.round(air * 60) : 0) + Math.abs(halfs) * 90 + Math.abs(flips) * 450
+      + P.grabs.length * 120 + Math.round(P.grabT * 150);
+    const mult = { stomped: 1, heavy: 0.6, 'back-seat': 0.3 }[grade];
+    P.spin = 0;
+    if (!name && air < 0.9) return;
+    if (name) P.combo.n++;
+    const pts = Math.round(pts0 * mult * Math.max(1, P.combo.n));
+    P.combo.pts += pts; P.combo.t = 4; P.score += pts;
+    if (window.cranmoreMissions) window.cranmoreMissions.trick({ name, halfs, flips, grabs: P.grabs.slice(), air, grade, pts, switchLand: isSwitch() });
+    showTrick(name || `${air.toFixed(1)} s of air`, `${{ stomped: 'Stomped!', heavy: 'Heavy landing', 'back-seat': 'Back seat…' }[grade]}  +${pts.toLocaleString()}${P.combo.n > 1 ? ` ×${P.combo.n}` : ''}${halfs % 2 ? ' · to switch' : ''}`);
+    $('score').hidden = false; $('score').textContent = `${P.score.toLocaleString()} pts`;
+  }
+  let trickT = 0;
+  function showTrick(a, b) { const t = $('trick'); t.innerHTML = `<b>${a}</b><span>${b}</span>`; t.classList.remove('out'); t.hidden = false; trickT = 2.2; }
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function rideLift(dt) {
     const R = P.riding, L = R.L;
     R.t += dt * 40 / L.len;     // a sped-up ride
@@ -782,6 +871,7 @@
   };
   let hudT = 0, lastTrail = '';
   function hud(dt) {
+    if (trickT > 0 && (trickT -= dt) <= 0.4) $('trick').classList.add('out');
     $('spd').textContent = Math.round(P.vel.length() * 2.237);
     hudT -= dt; if (flashT > 0 && (flashT -= dt) <= 0) $('prompt').hidden = true;
     if (hudT > 0) return; hudT = 0.25;
@@ -795,7 +885,7 @@
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
     if (overview) $('hint').textContent = usingPad ? 'Left stick move · right stick turn · RT/LT zoom · View: back to skiing' : 'Drag to turn · right-drag or WASD to move · wheel or Q/E to zoom · arrows tilt · M back to skiing';
-    else $('hint').textContent = usingPad ? 'View: map · Stick steer (spin in the air) · RT skate/tuck · LT brake · hold A, let go to jump · B 180 · Y lift · X ski/board · Start summit' : 'M map · A/D steer (spin in the air) · W skate/tuck · S brake · hold Space, let go to jump · Q 180 · E lift · Tab ski/board · R summit';
+    else $('hint').textContent = usingPad ? 'View: map · Stick steer · RT skate/tuck · LT brake · hold A, let go to jump · in the air: sticks spin and flip, RB/LB grab · B 180 · Y lift · X ski/board' : 'A/D steer · W skate/tuck · S brake · hold Space, let go to jump · in the air: A/D spin, W/S flip, Shift/G grab · Q 180 · E lift · M map · R summit';
   }
 
   // ---- camera: behind and above, swinging round with your line
@@ -877,9 +967,14 @@
     rider.position.copy(P.pos);
     const n = P.riding ? new THREE.Vector3(0, 1, 0) : normalAt(P.pos.x, P.pos.z);
     // stand on the slope, facing the way you point, leaning into the turn
-    const yv = P.head + P.yawVis, f = new THREE.Vector3(Math.sin(yv), 0, Math.cos(yv)); f.addScaledVector(n, -f.dot(n)).normalize();
+    const yv = P.head + P.yawVis + (P.air ? 0 : P.skid), f = new THREE.Vector3(Math.sin(yv), 0, Math.cos(yv)); f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new THREE.Vector3().crossVectors(n, f).normalize();
     rider.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
+    if (P.air && P.flip) {   // a flip turns you about your middle, not your feet
+      const qf = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), P.flip);
+      const off = new THREE.Vector3(0, 0.9, 0).sub(new THREE.Vector3(0, 0.9, 0).applyQuaternion(qf)).applyQuaternion(rider.quaternion);
+      rider.position.add(off); rider.quaternion.multiply(qf);
+    }
     const riding = !!P.riding || !!P.drive, crash = P.crash > 0;
     if (P.drive) { const V = P.drive; rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, 0.62, 0).applyQuaternion(V.mesh.quaternion)).add(new THREE.Vector3(-Math.sin(V.head) * 0.35, 0, -Math.cos(V.head) * 0.35)); rider.quaternion.copy(V.mesh.quaternion); }
     body.rotation.z = crash || riding ? 0 : P.lean * (sport === 'board' ? 0.8 : 1);
@@ -909,7 +1004,9 @@
         for (const key in w) if (A[key]) { if (!A[key].isRunning()) A[key].play(); A[key].setEffectiveWeight(w[key]); }
         if (A.Turn_Left) A.Turn_Left.time = 0.5; if (A.Turn_Right) A.Turn_Right.time = 0.5;
       }
-      pro.holder.rotation.x = crash && pro.kind === 'ski' ? -1.2 : 0;
+      const crouch = Math.min(1, Math.min(1, P.charge / 0.48) * 0.6 + P.grabMix + P.comp * 0.8);
+      pro.holder.rotation.x = crash && pro.kind === 'ski' ? -1.2 : crouch * 0.38;
+      pro.holder.scale.y = 1 - crouch * 0.16;
       pro.holder.rotation.z = P.skate * (P.leg ? 0.12 : -0.12);
       pro.mixer.update(dt);
       // her cycle swings her about the hips: keep her centred over the spot you're at
@@ -924,9 +1021,9 @@
       if (pro.hips) { pro.inner.updateMatrixWorld(true); pro.hips.getWorldPosition(_hv); pro.holder.worldToLocal(_hv); pro.inner.position.x -= _hv.x; pro.inner.position.z -= _hv.z; }
     }
     if (person) {
-      const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck + P.charge * 0.9);
+      const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / 0.48) * 0.6 + P.grabMix + P.comp * 0.8);
       const w = { idle: 0, land: 0, air: 0, sit: 0, fall: 0 };
-      if (riding) w.sit = 1; else if (crash) w.fall = 1; else if (P.air) { w.air = 0.6; w.land = 0.4; } else { w.idle = 1 - k; w.land = k; }
+      if (riding) w.sit = 1; else if (crash) w.fall = 1; else if (P.air && P.grabMix < 0.3) { w.air = 0.6; w.land = 0.4; } else { w.idle = 1 - k; w.land = k; }
       if (crash && !person.falling) { person.falling = true; A.fall && A.fall.reset().play(); }
       if (!crash) person.falling = false;
       for (const key in A) if (A[key]) A[key].setEffectiveWeight(w[key]);
@@ -962,7 +1059,7 @@
     }
   }
 
-  window.cranmore3d = { P, lifts, heightAt, vehicles, rider: () => rider, body: () => body,
+  window.cranmore3d = { P, lifts, heightAt, vehicles, rider: () => rider, body: () => body, snap: () => { poseRider(0.016); updateCamera(0.016, true); },
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
