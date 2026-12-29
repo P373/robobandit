@@ -465,7 +465,7 @@
     const inp = {
       steer: (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + touch.steer,
       tuck: k('KeyW', 'ArrowUp') ? 1 : 0, brake: k('KeyS', 'ArrowDown') || touch.brake ? 1 : 0,
-      jump: k('Space') || touch.jump, grab: k('ShiftLeft', 'ShiftRight') ? 'mute' : k('KeyG') ? 'tail' : '', flipAx: 0, spinAx: 0, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'), map: k('KeyM') || touch.map,
+      jump: k('Space') || touch.jump, grab: k('ShiftLeft', 'ShiftRight') ? 'mute' : k('KeyG') ? 'tail' : '', flipAx: 0, spinAx: 0, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'), map: k('KeyM') || touch.map, cam: k('KeyC'),
     };
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
     const g = pads[0];
@@ -476,7 +476,7 @@
       inp.steer += ax;
       inp.tuck = Math.max(inp.tuck, g.buttons[7] ? g.buttons[7].value : 0);
       inp.brake = Math.max(inp.brake, g.buttons[6] ? g.buttons[6].value : 0);
-      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8);
+      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8); inp.cam = inp.cam || btn(11); inp.dUp = btn(12) && !padPrev[12]; inp.dDown = btn(13) && !padPrev[13];
       const rx = Math.abs(g.axes[2]) > 0.3 ? g.axes[2] : 0, ry = Math.abs(g.axes[3]) > 0.3 ? g.axes[3] : 0;
       inp.spinAx = rx; inp.flipAx = -ry; if (!inp.grab) inp.grab = btn(5) ? 'mute' : btn(4) ? 'tail' : '';
       inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
@@ -636,7 +636,7 @@
   function step(dt, inp) {
     if (inp.swap && !swapHeld) { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); }
     swapHeld = inp.swap;
-    if (inp.reset) { startAtSummit(); return; }
+    if (inp.reset) { startAtSummit(); if (window.cranmoreMissions) window.cranmoreMissions.event('reset'); return; }
     if (P.drive) {
       if (inp.lift && !liftHeld) {   // get off beside it
         const V = P.drive, side = V.kind === 'cat' ? 3.2 : 1.6;
@@ -742,7 +742,12 @@
       if (hit >= 0) {
         const sp = P.vel.length();
         if (sp > 6) { P.crash = 1.6; P.vel.multiplyScalar(-0.15); flash('Tree! 🌲'); endCombo(); if (inp.pad) rumble(inp.pad, 400, 1); }
-        else { P.vel.set(0, 0, 0); if (inp.pad) rumble(inp.pad, 80, 0.3); }
+        else {   // slow: glance off the trunk and slide round it
+          const tx = P.pos.x - TX[hit], tz = P.pos.z - TZ[hit], tl = Math.hypot(tx, tz) || 1, into = (P.vel.x * tx + P.vel.z * tz) / tl;
+          if (into < 0) { P.vel.x -= into * tx / tl; P.vel.z -= into * tz / tl; }
+          P.vel.multiplyScalar(0.85); P.pos.x += tx / tl * 0.03 + P.vel.x * dt; P.pos.z += tz / tl * 0.03 + P.vel.z * dt; P.pos.y = heightAt(P.pos.x, P.pos.z);
+          if (inp.pad) rumble(inp.pad, 60, 0.25);
+        }
         return;
       }
       P.pos.x = nx; P.pos.z = nz;
@@ -773,12 +778,12 @@
     if (car && P.vel.length() < 4) {
       pr.hidden = false; tl.hidden = false; tl.textContent = 'Drive';
       pr.textContent = `${usingPad ? 'Y' : matchMedia('(pointer: coarse)').matches ? 'Drive' : 'E'}: drive the ${car.name}`;
-      if (inp.lift && !liftHeld) { P.drive = car; car.v = 0; rider.visible = car.kind !== 'cat'; pr.hidden = true; flash(`${usingPad ? 'RT go · LT brake/reverse · Y get off' : 'W go · S brake/reverse · E get off'}`); }
+      if (inp.lift && !liftHeld) { if (window.cranmoreMissions) window.cranmoreMissions.event('drive', car.kind); P.drive = car; car.v = 0; rider.visible = car.kind !== 'cat'; pr.hidden = true; flash(`${usingPad ? 'RT go · LT brake/reverse · Y get off' : 'W go · S brake/reverse · E get off'}`); }
     } else if (near && P.vel.length() < 6) { tl.textContent = 'Ride';
       const st = status('lifts', near.name), closed = st === 'closed';
       pr.hidden = false; tl.hidden = closed;
       pr.textContent = closed ? `${near.name} is closed today` : `${usingPad ? 'Y' : matchMedia('(pointer: coarse)').matches ? 'Ride' : 'E'}: ride the ${near.name}`;
-      if (!closed && inp.lift && !liftHeld) { P.riding = { L: near, t: 0 }; const seat = body.getObjectByName('seat'); seat.clear(); const cm = new THREE.Mesh(chairGeometry(near.seats || 3, (LIFT_KIND[near.name.toLowerCase()] || {}).color || '#3e4c59'), new THREE.MeshLambertMaterial({ vertexColors: true })); cm.position.set(0.28 * ((near.seats || 3) - 1) / 2 - 0.28 * ((near.seats || 3) - 1), 2.75, 0.05); seat.add(cm); pr.hidden = true; tl.hidden = true; }
+      if (!closed && inp.lift && !liftHeld) { P.riding = { L: near, t: 0 }; if (window.cranmoreMissions) window.cranmoreMissions.event('lift', near.name); const seat = body.getObjectByName('seat'); seat.clear(); const cm = new THREE.Mesh(chairGeometry(near.seats || 3, (LIFT_KIND[near.name.toLowerCase()] || {}).color || '#3e4c59'), new THREE.MeshLambertMaterial({ vertexColors: true })); cm.position.set(0.28 * ((near.seats || 3) - 1) / 2 - 0.28 * ((near.seats || 3) - 1), 2.75, 0.05); seat.add(cm); pr.hidden = true; tl.hidden = true; }
     } else { pr.hidden = true; tl.hidden = true; }
     liftHeld = inp.lift;
   }
@@ -935,6 +940,8 @@
     const sk = Math.max(1.5, Math.min(26, orb.dist / 70));
     signs.forEach((s) => { s.sp.scale.set(3.2 * sk, 0.8 * sk, 1); s.sp.position.y = s.y + 1.6 + sk * 0.85; });
   }
+  const CAMS = [{ n: 'Chase camera', k: 1 }, { n: 'Close camera', k: 0.62 }, { n: 'Far camera', k: 1.75 }];
+  let camMode = +(localStorage.getItem('cranmore3d.cam') || 0) % 3, camHeld = false;
   function updateCamera(dt, first) {
     if (overview > 0.01) {
       // a free camera round the mountain: orbit, zoom and pan
@@ -953,8 +960,8 @@
     camHead += d * Math.min(1, dt * 3);
     if (first) camHead = travel;
     const big = P.drive && P.drive.kind === 'cat', back = (big ? 13 : 7) + Math.min(4, sp * 0.12), up = (big ? 5.5 : 2.8) + Math.min(2, sp * 0.05);
-    const want = new THREE.Vector3(P.pos.x - Math.sin(camHead) * back, 0, P.pos.z - Math.cos(camHead) * back);
-    want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + up);
+    const cz = CAMS[camMode].k, want = new THREE.Vector3(P.pos.x - Math.sin(camHead) * back * cz, 0, P.pos.z - Math.cos(camHead) * back * cz);
+    want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + up * cz);
     if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
     camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 1.2);   // never inside the hill
     const look = P.pos.clone().add(new THREE.Vector3(Math.sin(camHead) * 6, 1.2, Math.cos(camHead) * 6));
@@ -1059,7 +1066,9 @@
     }
   }
 
-  window.cranmore3d = { P, lifts, heightAt, vehicles, rider: () => rider, body: () => body, snap: () => { poseRider(0.016); updateCamera(0.016, true); },
+  window.cranmore3d = { P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
+    placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; updateTrees(x, z, true); first = true; },
+    rider: () => rider, body: () => body, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
@@ -1098,7 +1107,10 @@
         $('prompt').hidden = true;
       }
       mapHeld = inp.map;
-      if (overview) exploreInput(dt, inp); else for (let i = 0; i < sub; i++) step(dt / sub, inp);
+      if (inp.cam && !camHeld) { camMode = (camMode + 1) % 3; localStorage.setItem('cranmore3d.cam', camMode); flash(CAMS[camMode].n); }
+      camHeld = inp.cam;
+      if (window.cranmoreMissions && !overview) window.cranmoreMissions.update(dt, inp);
+      if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
     }
