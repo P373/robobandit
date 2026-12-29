@@ -3,3 +3,8 @@ License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Changes: textures resized to 1024 px and converted to WebP with glTF-Transform.
 
 The groomer is drawn in code (game.js, catGeometry), after the look of a modern piste groomer.
+
+chairlift.glb: the tower (with its sheave trains) and the detachable quad chair taken from "Chair Lift" by
+Kagelok, https://sketchfab.com/3d-models/chair-lift-afd305cdd4cb450f80b59f24b4b3e236, licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: only those parts kept, animation removed, textures
+resized to 512 px and converted to WebP.
