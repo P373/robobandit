@@ -644,18 +644,6 @@
  },
  "events": [
   {
-   "date": "2026-12-29",
-   "time": "13:00",
-   "title": "Cranapalooza",
-   "url": "https://cranmore.com/events/cranapalooza"
-  },
-  {
-   "date": "2026-12-29",
-   "time": "15:00",
-   "title": "Après with Dan Parkhurst & John O'Neill",
-   "url": "https://cranmore.com/events/apres-with-colin-hart"
-  },
-  {
    "date": "2026-12-30",
    "time": "13:00",
    "title": "Cranapalooza",
@@ -930,6 +918,18 @@
    "time": "10:00",
    "title": "Mountain Meister Race Clinic",
    "url": "https://cranmore.com/events/mountain-meister-race-clinic"
+  },
+  {
+   "date": "2027-02-10",
+   "time": "09:00",
+   "title": "Mountain Meisters Race Series",
+   "url": "https://cranmore.com/events/mountain-meisters-race-series"
+  },
+  {
+   "date": "2027-02-12",
+   "time": "15:00",
+   "title": "Junior Meisters Race League",
+   "url": "https://cranmore.com/events/jr-meister-race-league"
   }
  ],
  "cams": {
@@ -1004,5 +1004,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-29T17:56:27.951Z"
+ "fetchedAt": "2026-12-30T06:10:17.951Z"
 }
