@@ -38,21 +38,22 @@
       b.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
     };
     // s: crouch 0..1, tuck 0..1, lean -1..1 (same sign as the classic rider's body.rotation.z), legL/legR 0..1 a leg pushed out (skating),
-    // grab 0..1, air 0..1
+    // grab 0..1, sit 0/1 (on a chair), fall 0..1
     function pose(s) {
       rest.forEach((q, b) => b.quaternion.copy(q));
       const c = Math.min(1, s.crouch || 0), t = s.tuck || 0, g = s.grab || 0, l = s.lean || 0;
-      const knee = 0.55 + 0.5 * c + 0.45 * t + 0.6 * g;
+      const sit = s.sit || 0, fall = s.fall || 0;
+      const knee = sit ? 1.15 : 0.8 + 0.45 * c + 0.45 * t + 0.6 * g + 0.5 * fall;
       // legs: thighs forward, knees back, ankles flexed so the boots stay flat on the skis
       for (const sd of ['L', 'R']) {
         const out = sd === 'L' ? (s.legL || 0) : (s.legR || 0), sg = sd === 'L' ? 1 : -1;
-        turn(bone[sd + '_Thigh'], X, -knee * 0.75);
+        turn(bone[sd + '_Thigh'], X, -knee * (sit ? 1.3 : 0.75));
         turn(bone[sd + '_Thigh'], Z, sg * (0.06 + out * 0.32));
         turn(bone[sd + '_Calf'], X, knee * 1.3);
-        turn(bone[sd + '_Foot'], X, -knee * 0.55);
+        turn(bone[sd + '_Foot'], X, sit ? -0.3 : -knee * 0.55);
       }
       // body: forward over the boots, more in a tuck, into the turn
-      turn(bone.Waist, X, 0.12 + 0.18 * c + 0.45 * t + 0.25 * g);
+      turn(bone.Waist, X, sit ? -0.1 : fall ? -0.5 : 0.12 + 0.18 * c + 0.45 * t + 0.25 * g);
       turn(bone.Spine01, X, 0.08 + 0.2 * t);
       turn(bone.Waist, Z, l * 0.22);
       turn(bone.Head, X, -(0.15 + 0.45 * t + 0.2 * g));
@@ -60,7 +61,7 @@
       for (const sd of ['L', 'R']) {
         const sg = sd === 'L' ? 1 : -1;
         turn(bone[sd + '_Upperarm'], Z, -sg * (1.15 - 0.1 * t));
-        turn(bone[sd + '_Upperarm'], X, -(0.5 + 0.5 * t + 0.4 * g));
+        turn(bone[sd + '_Upperarm'], X, -(0.5 + 0.5 * t + 0.4 * g) + (sit ? 0.2 : 0) - fall * 0.6);
         turn(bone[sd + '_Upperarm'], Y, sg * 0.15);
         turn(bone[sd + '_Forearm'], X, -(0.85 - 0.35 * t));
         turn(bone[sd + '_Hand'], X, 0.3);
@@ -68,7 +69,7 @@
       holder.updateMatrixWorld(true);
     }
     pose({ crouch: 0.3 });
-    return { holder, root, bone, pose, k, hands: [bone.L_Hand, bone.R_Hand], feet: [bone.L_Foot, bone.R_Foot] };
+    return { cc: true, holder, root, bone, pose, k, hands: [bone.L_Hand, bone.R_Hand], feet: [bone.L_Foot, bone.R_Foot] };
   }
   window.CCRider = { make };
 })();

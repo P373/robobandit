@@ -1148,6 +1148,11 @@ function sunFor(key) {
 }
 // which version of the mountain: the painted-map style (default), ?relief=terrain, or the data-drawn ?map=data
 const RELIEF = /[?&]map=data/.test(location.search) ? 'data' : /[?&]relief=terrain/.test(location.search) ? 'terrain' : '';
+// the footer's links to the other views: mark this one, and carry the chosen mountain to the map views
+document.querySelectorAll('.views a').forEach((a) => {
+  if (a.dataset.v === RELIEF) a.setAttribute('aria-current', 'page');
+  if (a.dataset.v !== 'game') a.addEventListener('click', () => { const m = new URL(location.href).searchParams.get('m'); if (m) { const u = new URL(a.href); u.searchParams.set('m', m); a.href = u.href; } });
+});
 if (RELIEF === 'data' && !window.CRANMORE_DATA) {
   const sc = document.createElement('script');
   sc.src = 'cranmore-data.js?v=' + (document.querySelector('script[src*="app.js"]')?.src.split('v=')[1] || '1');

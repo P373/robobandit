@@ -2,3 +2,18 @@ The people's bodies, hair and animations are by Quaternius (quaternius.com):
 Universal Base Characters (Standard) and Universal Animation Library (Standard).
 License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/
 Rebuilt for the game with tools/people-assets.js.
+
+onirix.glb: "Snowboarder Onirix" by onirix, https://sketchfab.com/3d-models/b8a85b8427c64d098ca598188baca93c
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: textures resized to 1024 px and converted to WebP with glTF-Transform; the scene's ground plane is hidden in the game.
+
+bjorn.glb, kira.glb: riders from Snow Run by hNnicolas (https://github.com/hNnicolas/snow-run), decompressed for the game.
+Built from: "Free Cartoon Game Man Character (Rigged)" by Canino3d, https://sketchfab.com/3d-models/a69c8962f4a14ea89bf623d716a81411
+(Bjorn's head, eyes and hair; the shell jacket and pants of both), "Free Stylized Cartoon Game Boy Character Rigged" by
+Canino3d, https://sketchfab.com/3d-models/92b4b22d14194be191c0df00f6e62b3d (the hooded jacket), "Free Stylized Cartoon
+Girl Rigged Character" by Canino3d, https://sketchfab.com/3d-models/dcaa822909ae4e04ad7eb85bc371a8c4 (the boots), and
+"Everyday Jane, Casual modern woman, rigged" by XRProfXR, https://sketchfab.com/3d-models/4c32c738e0074637beac26bbe670aca3
+(Kira's head and hair).
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes (Snow Run's): ski suits assembled from the outfits and refitted to each skeleton, heads grafted on, hair recoloured
+and cut, meshes simplified. Changes here: suit colours set and the riders posed in code (cc-rider.js).

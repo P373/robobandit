@@ -631,7 +631,18 @@
     }).catch((e) => { console.warn('people', e); res(null); });
   });
   // the snowboarder picked from Sketchfab (CC BY): Snowboarder Onirix by onirix
-  let PRO = {}; let look = 'pro';
+  let PRO = {}; let look = localStorage.getItem('cranmore3d.look') || 'bjorn';
+  // riders from Snow Run (CC BY, people/LICENSE.txt), posed by cc-rider.js; each in their own suit colours
+  const KIT = {
+    bjorn: { jacket: '#2f8f4e', accent: '#f4a52a', pants: '#3b3f46', boots: '#222222', gloves: '#222222' },
+    kira: { jacket: '#7a4fd1', accent: '#73e0d2', pants: '#ece9f5', boots: '#2b2b2b', gloves: '#73e0d2' },
+  };
+  const CC = {};
+  const ccReady = new Promise((res) => {
+    if (!THREE.GLTFLoader || !THREE.SkeletonUtils || !window.CCRider) return res(null);
+    const L = new THREE.GLTFLoader();
+    Promise.all(Object.keys(KIT).map((n) => new Promise((r) => L.load('people/' + n + '.glb', (gl) => { CC[n] = gl; r(); }, null, (e) => { console.warn(n, e); r(); })))).then(() => res(CC));
+  });
   const proReady = new Promise((res) => {
     if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return res(null);
     const L = new THREE.GLTFLoader(), get = (f) => new Promise((r) => L.load('people/' + f, r, null, (e) => { console.warn(f, e); r(null); }));
@@ -710,7 +721,7 @@
     body = new THREE.Group();
     const M = (c) => new THREE.MeshLambertMaterial({ color: c });
     const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); return m; };
-    person = PEOPLE ? makePerson() : null;
+    person = CC[look] ? window.CCRider.make(CC[look], KIT[look]) : PEOPLE ? makePerson() : null;
     if (person) {
       body.add(person.holder);
       if (sport === 'board') person.holder.rotation.y = -Math.PI / 2;
@@ -746,6 +757,7 @@
   }
   peopleReady.then((p) => { if (p && body) buildRider(); });
   proReady.then((p) => { if (p && body) buildRider(); });
+  ccReady.then((p) => { if (p && body) buildRider(); });
 
   // ---- state and physics
   const P = { drive: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0, skate: 0, skateT: 0, leg: 0, charge: 0, yawVis: 0, spin: 0,
@@ -1166,23 +1178,30 @@
       }
       if (pro.hips) { pro.inner.updateMatrixWorld(true); pro.hips.getWorldPosition(_hv); pro.holder.worldToLocal(_hv); pro.inner.position.x -= _hv.x; pro.inner.position.z -= _hv.z; }
     }
+    if (person && person.cc) {
+      const k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / 0.48) * 0.6 + P.comp * 0.8);
+      const sk = P.skate * Math.max(0, Math.sin((P.skateT / (sport === 'ski' ? 0.45 : 0.65)) * Math.PI));
+      person.pose({ crouch: P.air ? 0.5 : k, tuck: P.tuck, grab: P.grabMix, lean: Math.max(-1, Math.min(1, (P.edge || 0) * 0.8)), sit: riding ? 1 : 0, fall: crash ? 1 : 0,
+        legL: P.leg ? 0 : sk, legR: P.leg ? sk : 0 });
+    }
     if (person) {
-      const A = person.A, k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / 0.48) * 0.6 + P.grabMix + P.comp * 0.8);
+      const A = person.A || {}, k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / 0.48) * 0.6 + P.grabMix + P.comp * 0.8);
       const w = { idle: 0, land: 0, air: 0, sit: 0, fall: 0 };
       if (riding) w.sit = 1; else if (crash) w.fall = 1; else if (P.air && P.grabMix < 0.3) { w.air = 0.6; w.land = 0.4; } else { w.idle = 1 - k; w.land = k; }
       if (crash && !person.falling) { person.falling = true; A.fall && A.fall.reset().play(); }
+      if (person.cc) for (const key in w) w[key] = 0;
       if (!crash) person.falling = false;
       for (const key in A) if (A[key]) A[key].setEffectiveWeight(w[key]);
       // a deeper crouch: hold the landing clip a little later into its compression as you tuck
       if (A.land) A.land.time = person.tc;
-      person.mixer.update(dt);
-      person.holder.position.y = riding ? 0.05 : 0;
+      if (person.mixer) person.mixer.update(dt);
+      person.holder.position.y = riding ? (person.cc ? -0.05 : 0.05) : 0;
       // boot soles on the skis' top, not through them, however deep the crouch
       if (!riding) {
         body.updateMatrixWorld(true);
         if (!person.low) { const all = []; person.holder.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); all.push([_cv.y, o, i]); } }); all.sort((a, b) => a[0] - b[0]); person.low = all.slice(0, 150).map(([, o, i]) => [o, i]); }
         let lo = 1e9; for (const [o, i] of person.low) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); lo = Math.min(lo, _cv.y); }
-        person.footY = (person.footY || 0) + (0.035 - lo); person.holder.position.y = person.footY;
+        person.footY = 0.035 - lo; person.holder.position.y = person.footY;
       }
       // skating: the body swings over the pushing leg, that ski angled out
       const sw = P.skate * Math.sin((P.skateT / (sport === 'ski' ? 0.45 : 0.65)) * Math.PI) * (P.leg ? 1 : -1);
@@ -1249,7 +1268,8 @@
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
   let started = false, last = performance.now(), first = true;
-  document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { const g = b.dataset.sport ? 'sport' : 'look'; document.querySelectorAll(`.choice[data-${g}]`).forEach((x) => x.classList.toggle('on', x === b)); if (g === 'sport') sport = b.dataset.sport; else look = b.dataset.look; }));
+  document.querySelectorAll('.choice[data-look]').forEach((x) => x.classList.toggle('on', x.dataset.look === look));
+  document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => { const g = b.dataset.sport ? 'sport' : 'look'; document.querySelectorAll(`.choice[data-${g}]`).forEach((x) => x.classList.toggle('on', x === b)); if (g === 'sport') sport = b.dataset.sport; else { look = b.dataset.look; localStorage.setItem('cranmore3d.look', look); } }));
   const go = $('go'); go.disabled = true;
   const begin = () => { if (go.disabled) return; $('menu').hidden = true; $('hud').hidden = false; buildRider(); startAtSummit(); first = true; started = true; };
   go.addEventListener('click', begin);
