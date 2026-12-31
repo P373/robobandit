@@ -218,6 +218,39 @@
     "season": 7,
     "h24": 0
    }
+  },
+  "2026-12-31": {
+   "lifts": "3/6",
+   "trails": "6/44",
+   "open": [
+    "Rabbit Run",
+    "Lil' Pine",
+    "The Main",
+    "The Crossover",
+    "Sunset Blvd",
+    "The Horn"
+   ],
+   "liftsOpen": [
+    "Li'l Pine Beginner Carpet",
+    "Rabbit Run",
+    "Summit Express"
+   ],
+   "snowmaking": [
+    "Rabbit Run",
+    "Lil' Pine",
+    "The Main",
+    "Jack Spratt",
+    "The Horn",
+    "Pine Slope",
+    "Cooley's",
+    "Parmalee's"
+   ],
+   "reopen": null,
+   "snow": {
+    "base": 0,
+    "season": 7,
+    "h24": 0
+   }
   }
  }
 }
