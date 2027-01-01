@@ -1149,7 +1149,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
     SR.bots.forEach((B) => scene.remove(B.mesh)); SR.bots = [];
     [['#1f6fd6', 2, 2.8, 34], ['#2fa84f', 3, -2.8, 32], ['#f2c12e', 4, 0, 33]].forEach(([col, num, off, vmax], i) => {
       const mesh = raceSledMesh(col, num, true); const rd = sledRiderMesh(col); if (raceModel) rd.position.y = -0.05; mesh.add(rd); scene.add(mesh);
-      SR.bots.push({ mesh, d: i === 2 ? 0 : 6, off, lane: off, v: 0, vmax: vmax * (0.96 + Math.random() * 0.06), ph: Math.random() * 6, pos: new THREE.Vector3(), head: 0, vy: 0, y: 0, done: 0 });
+      SR.bots.push({ mesh, d: i === 2 ? 0 : 6, off, lane: off, lane0: off, v: 0, vmax: vmax * (0.96 + Math.random() * 0.06), ph: Math.random() * 6, pos: new THREE.Vector3(), head: 0, vy: 0, y: 0, done: 0 });
     });
     V.pos.x += Math.cos(h.h) * 0; SR.hud.style.display = 'block'; if (SR.markers) SR.markers.visible = true;
     flash('Sled race: 3 · 2 · 1 …');
@@ -1173,7 +1173,13 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
     SR.bots.forEach((B) => {
       if (SR.count > 0) { B.v = 0; } else {
         const a = routeAt(B.d), b = routeAt(B.d + 25), bend = Math.abs(wrapA(b.h - a.h));
-        const want = B.vmax * (1 - Math.min(0.45, bend * 0.9)) * (B.done ? 0.2 : 1);
+        // rivals make mistakes: now and then one runs wide through a bend, or bobbles and backs off, and once in a
+        // while one spins out and stops dead for a moment
+        B.mis = B.mis || { next: 8 + Math.random() * 14, t: 0, kind: 0 };
+        if (!B.done && (B.mis.next -= dt) <= 0) { const r = Math.random(); B.mis = { next: 12 + Math.random() * 18, t: r < 0.15 ? 2.2 : 1.3, kind: r < 0.15 ? 2 : r < 0.6 ? 1 : 0 }; if (B.pos.distanceTo(P.pos) < 60 && B.mis.kind === 2) flash('A rival spun out!'); }
+        const mk = B.mis.t > 0 ? (B.mis.t -= dt, B.mis.kind === 2 ? 0.08 : B.mis.kind === 1 ? 0.55 : 0.75) : 1;
+        if (B.mis.t > 0 && B.mis.kind !== 1) B.lane += (Math.sign(B.lane || 1) * 5.5 - B.lane) * Math.min(1, dt * 2); else B.lane += (B.lane0 - B.lane) * Math.min(1, dt * 0.8);
+        const want = B.vmax * (1 - Math.min(0.45, bend * 0.9)) * (B.done ? 0.2 : 1) * mk;
         const gap = (SR.prog - B.d) / 80; const rubber = 1 + Math.max(-0.15, Math.min(0.12, gap * 0.1));   // keep it close
         B.v += (want * rubber - B.v) * Math.min(1, dt * 0.7); B.d += B.v * dt;
         if (B.d >= SR.L - 2 && !B.done) { B.done = SR.t; }
@@ -1184,6 +1190,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
       const n = normalAt(x, z), f = new THREE.Vector3(Math.sin(p.h), 0, Math.cos(p.h)); f.addScaledVector(n, -f.dot(n)).normalize();
       const r = new THREE.Vector3().crossVectors(n, f).normalize();
       B.mesh.position.copy(B.pos).addScaledVector(n, 0.03 * Math.sin(B.ph * 17)); B.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
+      if (B.mis && B.mis.t > 0 && B.mis.kind === 2) B.mesh.rotateY(Math.sin(B.mis.t * 2.8) * 1.2);
       if (B.v > 3 && Math.random() < 0.5) sprayAt(B.pos.clone().addScaledVector(f, -1.6), f.clone().multiplyScalar(-4), 1.5, 0.3, 1);
     });
     if (SR.count > 0) return;
@@ -2714,7 +2721,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const placeAtSafe = (x, z, head) => window.cranmore3d.placeAt(x, z, head);
   window.cranmore3d = { bear: () => bear, updateBear, camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
-    rider: () => rider, body: () => body, replay: () => replay, cond: () => cond, mogulAt: (x, z) => mogulAt(x, z), trails: () => W.trails, signs: () => signs.map((q) => [q.n, Math.round(q.sx), Math.round(q.sz)]), farTrees: () => farTrees, renderer, quality, night: () => night, skiers: () => skiers, sledRace: () => sledRace, goRace, sfx: () => sfx, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
+    rider: () => rider, body: () => body, replay: () => replay, runs: () => runs, cond: () => cond, mogulAt: (x, z) => mogulAt(x, z), trails: () => W.trails, signs: () => signs.map((q) => [q.n, Math.round(q.sx), Math.round(q.sz)]), farTrees: () => farTrees, renderer, quality, night: () => night, skiers: () => skiers, sledRace: () => sledRace, goRace, sfx: () => sfx, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); if (keys.world) { updateSkiers(1 / 60); updateBear(1 / 60); updateLoose(1 / 60); } T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
@@ -3200,6 +3207,76 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     function tick(dt) { if (offerT > 0 && (offerT -= dt) <= 0) btn.hidden = true; }
     return { record, start, stop, step, offer, tick, get on() { return !!play; } };
   })();
+  // ---- timed runs on every trail: start near a trail's top heading down and the clock runs until you reach its
+  // foot; your best time on each is kept in this browser, and so is the run itself, which comes back as a see-through
+  // ghost to race next time. In a terrain park the run is scored too: every trick point between its top and foot
+  const runs = (() => {
+    const el = document.createElement('div'); el.className = 'runclock'; el.hidden = true; document.body.appendChild(el);
+    let R = null, info = null, ghost = null, lastPos = new THREE.Vector3();
+    const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+    const best = (n) => +localStorage.getItem('cranmore3d.best.' + n) || 0;
+    function trailsInfo() {
+      if (info) return info; info = new Map();
+      W.trails.forEach((t) => { if (t.p.length < 2) return; const p = downhill(t.p); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+        const o = info.get(t.n); if (L > 120 && (!o || L > o.L)) info.set(t.n, { n: t.n, p, L, top: p[0], foot: p[p.length - 1], park: !!PARKS[t.n] }); });
+      return info;
+    }
+    function ghostMesh() {
+      const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: 0.42, depthWrite: false });
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.75, 4, 8), m); body.position.y = 1.05; body.rotation.x = 0.35; g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), m); head.position.set(0, 1.62, 0.2); g.add(head);
+      [-0.16, 0.16].forEach((x) => { const sk = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 1.7), m); sk.position.set(x, 0.03, 0.1); g.add(sk); const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.5, 3, 6), m); lg.position.set(x, 0.42, 0.05); lg.rotation.x = -0.35; g.add(lg); });
+      g.visible = false; scene.add(g); return g;
+    }
+    function start(T) {
+      let path = null; try { path = JSON.parse(localStorage.getItem('cranmore3d.ghost.' + T.n) || 'null'); } catch (e) { /* none */ }
+      R = { T, t: 0, rec: [], recT: 0, pts0: P.score || 0, off: 0, path };
+      if (!ghost) ghost = ghostMesh(); ghost.visible = !!path;
+      el.hidden = false; flash(`${T.n}: timed run${best(T.n) ? ` · best ${fmt(best(T.n))}` : ''}${path ? ' · race your ghost' : ''}`);
+    }
+    function stop() { R = null; el.hidden = true; if (ghost) ghost.visible = false; }
+    function finish() {
+      const T = R.T, t = R.t, b = best(T.n), pts = (P.score || 0) - R.pts0;
+      let msg = `${T.n}: ${fmt(t)}`;
+      if (!b || t < b) { localStorage.setItem('cranmore3d.best.' + T.n, t.toFixed(2)); try { localStorage.setItem('cranmore3d.ghost.' + T.n, JSON.stringify(R.rec)); } catch (e) { /* full */ } msg += b ? ` · new best! (was ${fmt(b)})` : ' · first run: your ghost is set'; }
+      else msg += ` · best ${fmt(b)} (+${(t - b).toFixed(1)} s)`;
+      if (T.park) { const pb = +localStorage.getItem('cranmore3d.park.' + T.n) || 0; if (pts > pb) localStorage.setItem('cranmore3d.park.' + T.n, pts); msg += ` · park score ${pts.toLocaleString()}${pts > pb && pb ? ' (best!)' : pb ? ` (best ${pb.toLocaleString()})` : ''}`; }
+      flash(msg); if (window.cranmoreMissions) window.cranmoreMissions.event('run', T.n);
+      stop();
+    }
+    function update(dt) {
+      if (!W || overview || replay.on) return;
+      const racing = (window.cranmoreMissions && window.cranmoreMissions.state && window.cranmoreMissions.state().race) || sledRace.on;
+      const jumped = lastPos.distanceTo(P.pos) > 30; lastPos.copy(P.pos);
+      if (R && (racing || P.riding || P.drive || jumped)) stop();
+      if (!R) {
+        if (racing || P.riding || P.drive || P.crash > 0 || !curTrail) return;
+        const T = trailsInfo().get(curTrail.n), sp = P.vel.length(); if (!T || sp < 3) return;
+        const d = Math.hypot(P.pos.x - T.top[0], P.pos.z - T.top[1]); if (d > 35) return;
+        const [x1, z1] = T.p[Math.min(3, T.p.length - 1)], dn = (P.vel.x * (x1 - T.top[0]) + P.vel.z * (z1 - T.top[1])); if (dn <= 0) return;
+        start(T); return;
+      }
+      R.t += dt; R.recT += dt;
+      if (R.recT >= 0.1) { R.recT = 0; if (R.rec.length < 3000) R.rec.push([+R.t.toFixed(1), Math.round(P.pos.x * 10) / 10, Math.round(P.pos.z * 10) / 10]); }
+      // wandered off onto another trail for good, or stopped a long while: the run's off
+      R.off = curTrail && curTrail.n === R.T.n ? 0 : R.off + dt;
+      if (R.off > 12 || (P.vel.length() < 0.5 && (R.still = (R.still || 0) + dt) > 20)) { flash(`${R.T.n}: run abandoned`); stop(); return; }
+      if (P.vel.length() >= 0.5) R.still = 0;
+      if (Math.hypot(P.pos.x - R.T.foot[0], P.pos.z - R.T.foot[1]) < 25) { finish(); return; }
+      // the ghost, where your best run was at this moment
+      let gap = '';
+      if (R.path && R.path.length > 1) {
+        const a = R.path; let i = 0; while (i < a.length - 2 && a[i + 1][0] < R.t) i++;
+        const u = Math.max(0, Math.min(1, (R.t - a[i][0]) / ((a[i + 1][0] - a[i][0]) || 0.1))), x = a[i][1] + (a[i + 1][1] - a[i][1]) * u, z = a[i][2] + (a[i + 1][2] - a[i][2]) * u;
+        ghost.position.set(x, heightAt(x, z), z); ghost.rotation.y = Math.atan2(a[i + 1][1] - a[i][1], a[i + 1][2] - a[i][2]); ghost.visible = R.t < a[a.length - 1][0];
+        // ahead or behind: how long ago the ghost was where you are now
+        let k = 0, bd = 1e9; for (let j = 0; j < a.length; j += 2) { const dd = (a[j][1] - P.pos.x) ** 2 + (a[j][2] - P.pos.z) ** 2; if (dd < bd) { bd = dd; k = j; } }
+        if (bd < 900) { const dtg = R.t - a[k][0]; gap = ` <small class="${dtg > 0 ? 'behind' : 'ahead'}">${dtg > 0 ? '+' : '−'}${Math.abs(dtg).toFixed(1)}</small>`; }
+      }
+      el.innerHTML = `⏱ ${fmt(R.t)}${gap}${R.T.park ? ` <small>${((P.score || 0) - R.pts0).toLocaleString()} pts</small>` : ''}`;
+    }
+    return { update, stop, get on() { return !!R; } };
+  })();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (started && !pause.open) quality.tick((now - (frame.prev || now)) / 1000); frame.prev = now;
@@ -3241,7 +3318,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt); sfx.throttle(inp.tuck || 0); sfx.update(pause.open ? 0 : dt);
       speedFx.update(dt, P.drive ? P.drive.v || 0 : P.vel.length(), P.drive ? 0 : P.rough || 0); flakes.update(dt);
-      if (!pause.open && !guide.open) replay.record(dt);
+      if (!pause.open && !guide.open) { replay.record(dt); runs.update(dt); }
       frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt); updateBear(dt);
       }
       night.update(camera.position.x, camera.position.z);

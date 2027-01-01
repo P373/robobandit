@@ -104,3 +104,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
   -webkit-mask: radial-gradient(ellipse at center, transparent 48%, #000 85%); mask: radial-gradient(ellipse at center, transparent 48%, #000 85%); }
 .replaybtn { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 6; border: 0; border-radius: 999px; padding: 10px 18px; font: 700 15px system-ui; background: rgba(16,42,67,.85); color: #fff; cursor: pointer; }
 .replaybar { position: absolute; left: 0; right: 0; top: 0; z-index: 6; text-align: center; padding: 10px; font: 800 16px system-ui; letter-spacing: .12em; color: #fff; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; }
+
+.runclock { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 5; padding: 6px 14px; border-radius: 999px; background: rgba(16,42,67,.78); color: #fff; font: 800 18px system-ui; font-variant-numeric: tabular-nums; pointer-events: none; }
+.runclock small { font-size: 13px; font-weight: 700; margin-left: 6px; opacity: .9; }
+.runclock small.ahead { color: #7ee2a8; } .runclock small.behind { color: #ffb4a8; }
