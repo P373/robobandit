@@ -39,7 +39,7 @@ for t in T['trails']:
         t['lines']=[[(2602.7,2733.8),(2586,2724),(2568,2716),(2550,2712),(2532,2719),(2514,2713),(2496,2706),(2478,2712),(2460,2703),(2442,2694),(2428,2684),(2416,2672),(2413.4,2661.9)]]
 dem=np.array(Image.open(S+'dl/dem2.tif')).astype(float); Hd,Wd=dem.shape
 # region (lon, lat) and grid
-LW,LE,LS,LN=-71.113,-71.079,44.045,44.067
+LW,LE,LS,LN=-71.122,-71.070,44.045,44.067
 E0,E1=(LW-lon0)*KX,(LE-lon0)*KX; N0,N1=(LS-lat0)*KY,(LN-lat0)*KY
 G=4.0; NX=int((E1-E0)/G)+1; NZ=int((N1-N0)/G)+1
 Ec,Nc=(E0+E1)/2,(N0+N1)/2
@@ -85,13 +85,23 @@ for e in osm:
         tw=[EN(p) for nid,p in zip(e['nodes'],e['geometry']) if PYL.get(nid)=='pylon']
         if hs[0]>hs[-1]: tw=tw[::-1]
         lifts.append({'n':nm,'k':t['aerialway'],'p':[[round(X(a),1),round(Z(b),1)] for a,b in (pts[0],pts[-1])],'towers':[[round(X(a),1),round(Z(b),1)] for a,b in tw]})
-blds=[]
+blds=[]; _park=Image.new('L',(RW,RH),0); _dp=ImageDraw.Draw(_park)
 for e in ext:
     t=e['tags']; P=[px(*EN(p)) for p in e['geometry']]
     if len(P)>2 and ('building' in t or t.get('amenity')=='parking'): dr.polygon(P,fill=255)
+    if len(P)>2 and t.get('amenity')=='parking': _dp.polygon(P,fill=255)
     if 'building' in t:
         xs=[X(EN(p)[0]) for p in e['geometry']]; zs=[Z(EN(p)[1]) for p in e['geometry']]
         blds.append({'n':t.get('name',''),'p':[[round(a,1),round(b,1)] for a,b in zip(xs,zs)]})
+# the roads (OpenStreetMap): ploughed, so grey, and clear of trees; the access roads and car parks round the base
+_RW={'trunk':11,'primary':10,'secondary':9,'tertiary':8,'unclassified':7,'residential':7,'service':5}
+try: _roads=json.load(open(S+'osm/roads.json'))['elements']
+except Exception: _roads=[]
+for e in _roads:
+    w=_RW.get(e.get('tags',{}).get('highway'))
+    if not w or 'geometry' not in e or e['tags'].get('service') in ('driveway',): continue
+    P=[px(*EN(p)) for p in e['geometry']]
+    if len(P)>1: dr.line(P,fill=255,width=w,joint='curve'); _dp.line(P,fill=255,width=max(3,w-2),joint='curve')
 # every trail joins the network: a loose end more than 12 m from any other trail or lift station gets a cut
 # through the trees to the nearest one (as the real ones do: a trail always runs out onto another or the base)
 def dseg(p,a,b):
@@ -128,7 +138,7 @@ _op=nd.binary_closing(nd.binary_opening(_score>0.6,iterations=3),iterations=4)
 _op=_op|(nd.binary_fill_holes(_op)&~nd.binary_opening(nd.binary_fill_holes(_op)&~_op,iterations=6))   # fill small holes
 def _lonlat_px(lon,lat):
     n2=2**17; xt=(lon+180)/360*n2; yt=(1-np.log(np.tan(np.radians(lat))+1/np.cos(np.radians(lat)))/math.pi)/2*n2
-    return (xt-39643)*256,(yt-47627)*256
+    return (xt-39641)*256,(yt-47626)*256
 _ce=E0+(np.arange(RW)+0.5)*R; _cn=N1-(np.arange(RH)+0.5)*R
 _px,_=_lonlat_px(lon0+_ce/KX,lat0*np.ones(RW)); _,_py=_lonlat_px(lon0*np.ones(RH),lat0+_cn/KY)
 _pxi=np.clip(_px.astype(int),0,_op.shape[1]-1); _pyi=np.clip(_py.astype(int),0,_op.shape[0]-1)
@@ -149,12 +159,12 @@ print('photo open: %.1f%% of the map, %d patches kept' % (photo_open.mean()*100,
 openA=openA|photo_open
 openm=Image.fromarray(np.maximum(np.array(openm),(photo_open*255).astype(np.uint8)))
 gladeA=np.array(glade)>0
-# ---- trees: crowns off the z17 imagery (origin z17 tile 39643, 47627; 256 px tiles)
+# ---- trees: crowns off the z17 imagery (origin z17 tile 39641, 47626; 256 px tiles)
 sat=np.array(Image.open(S+'z17/sat17.jpg').convert('RGB')).astype(float)
 z=17; n2=2**z
 def lonlat_px(lon,lat):
     xt=(lon+180)/360*n2; yt=(1-np.log(np.tan(np.radians(lat))+1/np.cos(np.radians(lat)))/math.pi)/2*n2
-    return (xt-39643)*256,(yt-47627)*256
+    return (xt-39641)*256,(yt-47626)*256
 lum=sat.mean(2)
 rng=np.random.default_rng(7)
 # 1. crowns: every crown top is a local peak of brightness in the z17 imagery (0.86 m a pixel; a crown spans 7-14
@@ -170,7 +180,7 @@ zf=lambda a:(a-np.median(a))/a.std()
 cscore=-zf(rel[py,pxx])+0.6*zf((b_/Lm)[py,pxx])-0.4*zf(((g_-r_)/Lm)[py,pxx])
 isCon=cscore>np.percentile(cscore,72)
 def px2EN(sx,sy):
-    xt=39643+sx/256; yt=47627+sy/256
+    xt=39641+sx/256; yt=47626+sy/256
     lon=xt/n2*360-180; lat=np.degrees(np.arctan(np.sinh(np.pi*(1-2*yt/n2))))
     return (lon-lon0)*KX,(lat-lat0)*KY
 EE,NN=px2EN(pxx+rng.uniform(-0.4,0.4,len(pxx)),py+rng.uniform(-0.4,0.4,len(py)))
@@ -232,7 +242,7 @@ with open(OUT+'trees.bin','wb') as f:
     f.write(np.round(crown*20).clip(0,255).astype(np.uint8).tobytes())
     f.write(kind.astype(np.uint8).tobytes())
 # ---- ground texture: 2048 wide; trails groomed white, forest floor snow with shade under trees
-TW=2048; TH=int(TW*RH/RW)
+TW=3072; TH=int(TW*RH/RW)
 om=np.array(openm.resize((TW,TH),Image.BILINEAR)).astype(float)/255
 gm=np.array(glade.resize((TW,TH),Image.BILINEAR)).astype(float)/255
 noise=nd.gaussian_filter(rng.random((TH,TW)),1.2)
@@ -242,6 +252,9 @@ snow=np.array([246,248,252.]); floor=np.array([200,190,206.])
 col=snow*om[...,None]+floor*(1-om[...,None])
 col-= (noise[...,None]-0.5)*40*(1-om[...,None])
 col=col*(1-0.04*gm[...,None])
+# the car parks: ploughed, grey asphalt under a dusting of snow
+pk=np.array(_park.resize((TW,TH),Image.BILINEAR)).astype(float)/255; pk=nd.gaussian_filter(pk,0.6)
+col=col*(1-pk[...,None])+(np.array([150,154,160.])-(noise[...,None]-0.5)*30)*pk[...,None]
 Image.fromarray(col.clip(0,255).astype(np.uint8)).save(OUT+'ground.webp',quality=82)
 # open mask at 2 m for the game (trees off, trail lookup) is the trail list itself
 _prev=json.load(open(OUT+'world.json')) if __import__('os').path.exists(OUT+'world.json') else {}

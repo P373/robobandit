@@ -33,9 +33,9 @@
   let markLoaded; const loadedP = new Promise((r) => (markLoaded = r));
   const COARSE = matchMedia('(pointer: coarse)').matches;
   const QL = [
-    { name: 'Low', pr: 1, shadow: 0, treeR: 170, far: 1600, skiers: 8 },
-    { name: 'Medium', pr: 1.25, shadow: 1024, treeR: 250, far: 3200, skiers: 16 },
-    { name: 'High', pr: COARSE ? 1.5 : 2, shadow: 2048, treeR: 340, far: 7000, skiers: 26 },
+    { name: 'Low', pr: 1, shadow: 0, treeR: 170, far: 9000, skiers: 8 },
+    { name: 'Medium', pr: 1.25, shadow: 1024, treeR: 250, far: 9000, skiers: 16 },
+    { name: 'High', pr: COARSE ? 1.5 : 2, shadow: 2048, treeR: 340, far: 9000, skiers: 26 },
   ];
   const quality = {
     pick: localStorage.getItem('cranmore3d.quality') || 'auto',   // 'auto' or 0-2
@@ -56,7 +56,7 @@
         if (farTrees) farTrees.uniforms.uFar.value = L.far;
         if (lastTreeAt) updateTrees(lastTreeAt[0], lastTreeAt[1], true);
       }
-      if (typeof crowds !== 'undefined' && crowds.stand) crowds.show(L.skiers > 8);
+      
       if (typeof resize === 'function') resize();
     },
     // called every frame: the average frame rate over the last two seconds, and a step down when it sags (or back
@@ -181,7 +181,7 @@
   const status = (kind, name) => report[kind][String(name).toLowerCase()];
 
   // ---- load the mountain
-const DV = '?v=20270105a';   // bumped whenever the map data changes, so browsers fetch it fresh
+const DV = '?v=20270106a';   // bumped whenever the map data changes, so browsers fetch it fresh
   // what's loading, with a bar: each file's bytes as they arrive (sizes known roughly ahead, in case the server
   // doesn't say)
   const prog = { items: [], show() {
@@ -1481,6 +1481,30 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
   const hold = (id, k) => { const b = $(id); if (!b) return; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = true; if (navigator.vibrate) navigator.vibrate(8); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => (touch[k] = false))); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
   hold('t-jump', 'jump'); hold('t-lift', 'lift'); hold('t-map', 'map'); hold('t-grab', 'grab');
   let padPrev = [], usingPad = false;
+  // ---- controller settings (as EBITDA Hero has them): stick dead zone, camera speed; saved with the game
+  const padCfg = Object.assign({ dead: 1, cam: 1 }, (() => { try { return JSON.parse(localStorage.getItem('cranmore3d.pad') || '{}'); } catch (e) { return {}; } })());
+  const DEADZ = [0.1, 0.18, 0.28], CAMSP = [0.65, 1, 1.45], DZN = ['Small', 'Medium', 'Large'], CSN = ['Slow', 'Normal', 'Fast'];
+  const savePad = () => localStorage.setItem('cranmore3d.pad', JSON.stringify(padCfg));
+  try { if ('gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = 'gamepad'; } catch (e) { /* old Xbox Edge only */ }
+  // every connected pad counts (a second controller, or one that reconnected under a new index): buttons from any of
+  // them, each stick from whichever is pushed furthest, and rumble goes to all of them
+  function mergePads(list) {
+    if (list.length === 1) return list[0];
+    const buttons = [], axes = [0, 0, 0, 0];
+    list.forEach((g) => { g.buttons.forEach((b, i) => { const o = buttons[i] || (buttons[i] = { pressed: false, value: 0 }); o.pressed = o.pressed || b.pressed; o.value = Math.max(o.value, b.value); }); for (let i = 0; i < 4; i++) if (Math.abs(g.axes[i] || 0) > Math.abs(axes[i])) axes[i] = g.axes[i] || 0; });
+    return { buttons, axes, id: list[0].id, vibrationActuator: { playEffect: (t, o) => { list.forEach((g) => { try { g.vibrationActuator && g.vibrationActuator.playEffect(t, o).catch(() => {}); } catch (e) { /* none */ } }); return Promise.resolve(); } } };
+  }
+  // menu moves from the D-pad or the left stick, repeating while held (a pause, then quicker)
+  const navRep = { dir: null, next: 0 };
+  function navDir(g, now) {
+    const b = (i) => g && g.buttons[i] && g.buttons[i].pressed, ax = g ? g.axes[0] || 0 : 0, ay = g ? g.axes[1] || 0 : 0;
+    const k = (...c) => c.some((x) => keys.has(x));
+    const dir = b(12) || ay < -0.55 ? 'up' : b(13) || ay > 0.55 ? 'down' : b(14) || ax < -0.55 ? 'left' : b(15) || ax > 0.55 ? 'right' : null;
+    let out = null; if (dir && (dir !== navRep.dir || now >= navRep.next)) { out = dir; navRep.next = now + (dir === navRep.dir ? 130 : 380); }
+    navRep.dir = dir; return out;
+  }
+  addEventListener('gamepadconnected', () => { usingPad = true; toast('🎮 Controller ready! Ⓐ to play · ☰ Menu to pause'); });
+  function toast(t) { let el = document.getElementById('padtoast'); if (!el) { el = document.createElement('div'); el.id = 'padtoast'; el.className = 'padtoast'; document.body.appendChild(el); } el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200); }
   function readInput() {
     const k = (...c) => c.some((x) => keys.has(x));
     const inp = {
@@ -1489,10 +1513,11 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
       jump: k('Space') || touch.jump, grab: k('ShiftLeft', 'ShiftRight') || touch.grab ? 'mute' : k('KeyG') ? 'tail' : '', flipAx: 0, spinAx: 0, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: false, flip: k('KeyQ'), map: k('KeyM') || touch.map, cam: k('KeyC'),
     };
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
-    const g = pads[0];
+    const g = pads.length ? mergePads(pads) : null;
     if (g) {
       const btn = (i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
-      const ax = Math.abs(g.axes[0]) > 0.12 ? g.axes[0] : 0;
+      // a radial dead zone, rescaled so the stick still reaches full lock
+      const DZ = DEADZ[padCfg.dead] ?? 0.18, lm = Math.hypot(g.axes[0] || 0, g.axes[1] || 0), ax = lm < DZ ? 0 : (g.axes[0] / lm) * Math.min(1, (lm - DZ) / (1 - DZ));
       if (ax || g.buttons.some((b) => b.pressed)) usingPad = true;
       inp.steer += ax;
       // triggers: a dead zone, since some pads rest a little pressed (that read as a constant half tuck)
@@ -1501,7 +1526,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
       inp.brake = Math.max(inp.brake, trig(6));
       inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.dLeft = btn(14) && !padPrev[14]; inp.dRight = btn(15) && !padPrev[15]; inp.bNew = btn(1) && !padPrev[1]; inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8); inp.cam = inp.cam || btn(11); inp.dUp = btn(12) && !padPrev[12]; inp.dDown = btn(13) && !padPrev[13];
       // a radial dead zone and a squared response: small pushes turn the camera gently, a full push swings it fast
-      const rm = Math.hypot(g.axes[2], g.axes[3]), rk = rm > 0.15 ? Math.pow((rm - 0.15) / 0.85, 2) / rm : 0, rx = g.axes[2] * rk, ry = g.axes[3] * rk;
+      const RD = Math.max(0.1, (DEADZ[padCfg.dead] ?? 0.18) - 0.02), CS = CAMSP[padCfg.cam] ?? 1, rm = Math.hypot(g.axes[2], g.axes[3]), rk = rm > RD ? Math.pow((rm - RD) / (1 - RD), 2) / rm : 0, rx = g.axes[2] * rk * CS, ry = g.axes[3] * rk * CS;
       // right stick circles the camera round you (click it to swing back behind); in the air the left stick spins
       // (left/right) and flips (up/down)
       camIn.x = rx; camIn.y = ry; if (btn(10)) camIn.reset = true;
@@ -1510,6 +1535,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
       inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
       padPrev = g.buttons.map((b) => b.pressed);
     }
+    inp.nav = navDir(g, performance.now()); inp.raw = g;
     inp.steer = Math.max(-1, Math.min(1, inp.steer));
     return inp;
   }
@@ -2772,6 +2798,9 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     { t: () => 'Missions and races', f: () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); } },
     { t: () => `Camera up/down: ${camInvert.y ? 'inverted' : 'normal'}`, f: () => { camInvert.y = !camInvert.y; localStorage.setItem('cranmore3d.invy', camInvert.y ? '1' : '0'); renderPause(); } },
     { t: () => `Camera left/right: ${camInvert.x ? 'inverted' : 'normal'}`, f: () => { camInvert.x = !camInvert.x; localStorage.setItem('cranmore3d.invx', camInvert.x ? '1' : '0'); renderPause(); } },
+    { t: () => 'Controller test and settings 🎮', f: () => { pauseMenu(false); padTest.show(true); } },
+    { t: () => `Stick dead zone: ${DZN[padCfg.dead]} ›`, f: () => { padCfg.dead = (padCfg.dead + 1) % 3; savePad(); renderPause(); } },
+    { t: () => `Camera speed: ${CSN[padCfg.cam]} ›`, f: () => { padCfg.cam = (padCfg.cam + 1) % 3; savePad(); renderPause(); } },
     { t: () => `Vibration: ${rumbleOn ? 'on' : 'off'}`, f: () => { rumbleOn = !rumbleOn; localStorage.setItem('cranmore3d.rumble', rumbleOn ? 'on' : 'off'); if (rumbleOn && lastPad) rumble(lastPad, 200, 0.6); renderPause(); } },
     { t: () => 'Explore the mountain (map)', f: () => { pauseMenu(false); keys.add('KeyM'); setTimeout(() => keys.delete('KeyM'), 120); } },
     { t: () => 'Main menu', f: () => { pauseMenu(false); $('menu').hidden = false; started = false; $('hud').hidden = true; } },
@@ -2787,6 +2816,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     }
     pause.el.querySelector('ol').innerHTML = PAUSE.map((it, i) => `<li data-i="${i}" style="padding:11px 14px;margin:4px 0;border-radius:10px;font-weight:600;cursor:pointer;background:${i === pause.sel ? '#102a43' : '#eef2f7'};color:${i === pause.sel ? '#fff' : '#102a43'}">${it.t()}</li>`).join('');
   }
+  const _rp = renderPause; renderPause = function () { _rp(); const li = pause.el && pause.el.querySelector(`li[data-i="${pause.sel}"]`); if (li) li.scrollIntoView({ block: 'nearest' }); };
   function pauseMenu(on) { pause.open = on; if (on) { pause.sel = 0; renderPause(); } if (pause.el) pause.el.style.display = on ? 'flex' : 'none'; }
   // ---- the controls, drawn: a first-run card (and Pause › Controls) with the controller, keyboard and touch layouts
   const guide = { open: false, el: null, i: 0, tab(d) { this.i = (this.i + d + 3) % 3; this.draw(); }, draw() {
@@ -2810,7 +2840,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     </g>
     <g font-family="system-ui" font-size="15" fill="#102a43" font-weight="600">
       ${L(250, 70, 90, 20, 'LT brake · backflip', 'end')}${L(250, 92, 90, 48, 'LB tail grab', 'end')}
-      ${L(270, 165, 90, 110, 'Left stick: steer · spin', 'end')}${L(308, 235, 90, 240, 'D-pad ↑ missions', 'end')}${L(355, 158, 90, 175, 'View: map', 'end')}
+      ${L(270, 165, 90, 110, 'Left stick: steer · spin', 'end')}${L(308, 235, 90, 240, 'D-pad ↑ missions · ↓ replay', 'end')}${L(355, 158, 90, 175, 'View: map', 'end')}
       ${L(510, 70, 670, 20, 'RT skate · tuck · flip', 'start')}${L(510, 92, 670, 48, 'RB grab', 'start')}
       ${L(510, 140, 670, 90, 'Y lift · drive', 'start')}${L(536, 165, 670, 120, 'B 180 · back', 'start')}${L(510, 190, 670, 150, 'A jump (hold, let go)', 'start')}
       ${L(484, 165, 670, 180, 'X ski ⇄ board', 'start')}${L(405, 158, 670, 210, 'Menu: pause', 'start')}${L(450, 240, 670, 260, 'Right stick: camera', 'start')}
@@ -2823,7 +2853,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       el.innerHTML = `<div class="gcard"><h2>How to ride</h2>
         <div class="gtabs"><button data-tab="0">🎮 Controller</button><button data-tab="1">⌨️ Keyboard</button><button data-tab="2">📱 Touch</button></div>
         <div data-pane="0">${PAD_SVG}<p class="gsub">Hold A to crouch and load a jump; let go at the lip to pop. In the air: stick ← → spins, RT/LT flip, RB/LB grab. Steer against a wobble to save a landing.</p></div>
-        <div data-pane="1"><table class="gkeys">${row('Steer · spin in the air', 'A / D or ← →')}${row('Skate (slow) · tuck (fast) · front flip', 'W or ↑')}${row('Brake · hockey stop · backflip', 'S or ↓')}${row('Jump: hold to load, let go to pop', 'Space')}${row('Grab (in the air)', 'Shift / G')}${row('Ride backwards (180)', 'Q')}${row('Lift · snowmobile · groomer', 'E')}${row('Ski ⇄ snowboard', 'Tab')}${row('Camera distance', 'C')}${row('Mountain map · free camera', 'M')}${row('Missions and races', 'J')}${row('Pause', 'Esc or R')}</table></div>
+        <div data-pane="1"><table class="gkeys">${row('Steer · spin in the air', 'A / D or ← →')}${row('Skate (slow) · tuck (fast) · front flip', 'W or ↑')}${row('Brake · hockey stop · backflip', 'S or ↓')}${row('Jump: hold to load, let go to pop', 'Space')}${row('Grab (in the air)', 'Shift / G')}${row('Ride backwards (180)', 'Q')}${row('Lift · snowmobile · groomer', 'E')}${row('Ski ⇄ snowboard', 'Tab')}${row('Camera distance', 'C')}${row('Mountain map · free camera', 'M')}${row('Missions and races', 'J')}${row('Trail map (you are here)', 'N')}${row('Instant replay', 'V')}${row('Pause', 'Esc or R')}</table></div>
         <div data-pane="2"><table class="gkeys">${row('Steer (a stick appears under your thumb)', 'Drag on the left half')}${row('Tuck / skate · brake', 'Push the stick up · pull it down')}${row('Camera', 'Drag on the right half')}${row('Jump', 'Hold Jump, let go to pop')}${row('Grab', 'Grab (in the air)')}${row('Lift · snowmobile', 'Ride button when it shows')}${row('Map', 'Map')}${row('Pause and settings', '❚❚')}</table></div>
         <button class="go gok">Let's ride (A · Enter)</button></div>`;
       el.addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { guide.i = +t.dataset.tab; guide.draw(); } else if (e.target.closest('.gok') || e.target === el) controlsGuide(false); });
@@ -3292,50 +3322,103 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   // the chairs (about two in five chairs going up carry someone). Simple figures, instanced, in all sorts of jackets
   const crowds = (() => {
     const JK = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#00838f', '#ef6c00', '#37474f', '#ad1457', '#4e342e', '#e0e0e0', '#283593'];
-    const merge = (list0) => { const list = list0.map((g) => (g.index ? g.toNonIndexed() : g)); let n = 0; list.forEach((g) => (n += g.attributes.position.count)); const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0; list.forEach((q) => { pos.set(q.attributes.position.array, o); nor.set(q.attributes.normal.array, o); o += q.attributes.position.array.length; }); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return out; };
-    const bx = (w, h, d, x, y, z, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g; };
-    // standing, facing +z: jacket (torso, arms) and dark parts (pants, helmet, boots, skis, poles)
-    const standJ = merge([bx(0.42, 0.55, 0.26, 0, 1.25, 0), bx(0.12, 0.5, 0.12, -0.28, 1.22, 0.04, -0.2), bx(0.12, 0.5, 0.12, 0.28, 1.22, 0.04, -0.2)]);
-    const standD = merge([bx(0.16, 0.75, 0.18, -0.11, 0.55, 0), bx(0.16, 0.75, 0.18, 0.11, 0.55, 0), new THREE.SphereGeometry(0.15, 8, 6).translate(0, 1.68, 0), bx(0.09, 0.03, 1.7, -0.12, 0.03, 0.1), bx(0.09, 0.03, 1.7, 0.12, 0.03, 0.1), bx(0.03, 1.1, 0.03, -0.34, 0.6, 0.15), bx(0.03, 1.1, 0.03, 0.34, 0.6, 0.15)]);
-    // seated on a chair, in the chair's frame (grip at 0, seat 2.3 m below), facing -z like the chair
-    const sitJ = merge([bx(0.42, 0.55, 0.26, 0, -1.72, 0.22, -0.1), bx(0.12, 0.42, 0.12, -0.28, -1.78, 0.12, 0.5), bx(0.12, 0.42, 0.12, 0.28, -1.78, 0.12, 0.5)]);
-    const sitD = merge([bx(0.16, 0.16, 0.5, -0.11, -2.15, -0.05), bx(0.16, 0.16, 0.5, 0.11, -2.15, -0.05), bx(0.14, 0.5, 0.16, -0.11, -2.42, -0.28), bx(0.14, 0.5, 0.16, 0.11, -2.42, -0.28), new THREE.SphereGeometry(0.15, 8, 6).translate(0, -1.27, 0.2), bx(0.09, 0.03, 1.6, -0.12, -2.68, -0.45), bx(0.09, 0.03, 1.6, 0.12, -2.68, -0.45)]);
-    const mJ = new THREE.MeshLambertMaterial({ color: '#ffffff' }), mD = new THREE.MeshLambertMaterial({ color: '#2a2f36' });
-    const out = { base: null, stand: null, sit: null, seatsOf: new Map() };
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-    out.build = () => {
-      const spots = [];
-      const open = lifts.filter((L) => L.moving && !L.carpet && L.up);
-      open.forEach((L) => {
-        const d = L.b.clone().sub(L.a).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x);
-        const n = 6 + Math.floor(Math.random() * 7);
-        for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), k = (i % 3) - 1, x = L.a.x - d.x * (7 + row * 2.2) + sd.x * k * 0.95 + (Math.random() - 0.5) * 0.3, z = L.a.z - d.z * (7 + row * 2.2) + sd.z * k * 0.95 + (Math.random() - 0.5) * 0.3; spots.push([x, z, Math.atan2(d.x, d.z) + (Math.random() - 0.5) * 0.4]); }
+    const out = { base: null, stand: [], sit: [], seatsOf: new Map() };
+    // the same Quaternius people as the rider (low-poly copies, about 1,800 triangles each), posed once and baked into
+    // plain meshes so a whole lift line costs a few draw calls: the jacket part takes each person's colour
+    const lo = new Promise((res) => {
+      if (!THREE.GLTFLoader) return res(null);
+      const L = new THREE.GLTFLoader(), get = (f) => new Promise((r) => L.load('people/' + f + DV, r, null, () => r(null)));
+      Promise.all([get('man-lo.glb'), get('woman-lo.glb'), peopleReady]).then(([m, f]) => res(m && f && PEOPLE ? { m, f } : null));
+    });
+    const C = (h) => new THREE.Color(h);
+    function bake(gl, clip, at, opts) {
+      const sc = THREE.SkeletonUtils.clone(gl.scene), holder = new THREE.Group(); holder.add(sc);
+      sc.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(sc), k = 1.74 / (bb.max.y - bb.min.y);
+      sc.scale.multiplyScalar(k); sc.position.y = -bb.min.y * k + (opts.y || 0);
+      const mixer = new THREE.AnimationMixer(sc), c = PEOPLE.clips[clip]; if (c) { mixer.clipAction(c).play(); mixer.update(at); }
+      holder.updateMatrixWorld(true);
+      const skin = opts.skin, jk = [], ot = [], jn = [], on = [], oc = [], v = new THREE.Vector3(), W = C('#ffffff');
+      const COL = { skin: C(skin), pants: C(opts.pants), glove: C('#15191f'), boot: C('#39424e'), hat: C(opts.hat) };
+      sc.traverse((o) => {
+        if (!o.isSkinnedMesh || /Hair/.test(o.material.name)) return;
+        const g = o.geometry, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = o.skeleton.bones, idx = g.index ? g.index.array : [...Array(g.attributes.position.count).keys()];
+        const part = (i) => { let best = 0, bw = -1; for (let q = 0; q < 4; q++) { const w = SW.getComponent(i, q); if (w > bw) { bw = w; best = SI.getComponent(i, q); } } const n = bones[best].name; return /^Head/.test(n) ? (/MI_Eyes/.test(o.material.name) ? 'eye' : 'skin') : /hand|thumb|index|middle|ring|pinky/.test(n) ? 'glove' : /foot|ball/.test(n) ? 'boot' : /pelvis|thigh|calf/.test(n) ? 'pants' : 'jacket'; };
+        for (let t = 0; t < idx.length; t += 3) {
+          const ps = [], kinds = [];
+          for (let q = 0; q < 3; q++) { const i = idx[t + q]; o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); ps.push(v.x, v.y, v.z); kinds.push(part(i)); }
+          const kd = kinds.sort()[1];
+          if (kd === 'jacket') jk.push(...ps); else { ot.push(...ps); const cc = kd === 'eye' ? C('#222') : COL[kd]; for (let q = 0; q < 3; q++) oc.push(cc.r, cc.g, cc.b); }
+        }
       });
-      // the base lodge: the biggest building near the foot of the lifts, a loose crowd out front (on its downhill side)
-      const bases = lifts.filter((L) => !L.carpet).map((L) => L.a); if (bases.length) { const c = bases.reduce((a, b) => a.clone().add(b), new THREE.Vector3()).multiplyScalar(1 / bases.length); out.base = c; }
+      // a beanie over the head, and (on skis) skis under the boots and poles from the fists to the snow
+      const bone = (n) => { const o = sc.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+      const extra = (geo, col) => { const q = geo.toNonIndexed(); ot.push(...q.attributes.position.array); const c2 = C(col); for (let i = 0; i < q.attributes.position.count; i++) oc.push(c2.r, c2.g, c2.b); };
+      const hd = bone('Head'); if (hd) extra(new THREE.SphereGeometry(0.125, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(hd.x, hd.y + 0.1, hd.z + 0.01), opts.hat);
+      if (opts.skis) {
+        ['l', 'r'].forEach((s) => { const f = bone('foot_' + s), h = bone('hand_' + s);
+          if (f) extra(new THREE.BoxGeometry(0.09, 0.03, 1.7).translate(f.x, opts.skiY, f.z + 0.12), opts.ski);
+          if (h) { const bot = new THREE.Vector3(h.x + (s === 'l' ? 0.1 : -0.1), opts.skiY, h.z + 0.2), dv = h.clone().sub(bot), len = dv.length(); extra(new THREE.CylinderGeometry(0.012, 0.012, len, 5).translate(0, len / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize())).translate(bot.x, bot.y, bot.z), '#8a8f96'); }
+        });
+      }
+      const mk = (arr, cols) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); if (cols) g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); return g; };
+      return [mk(jk), mk(ot, oc)];
+    }
+    const mJ = new THREE.MeshLambertMaterial({ color: '#ffffff' }), mO = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    const SK = ['#e0a98a', '#edbf9f', '#c68a64', '#8d5a3b', '#f1c9a8'], PN = ['#22303f', '#1b1b1b', '#3b3f46', '#4a5a6a', '#2c3e50'], HT = ['#1b1b1b', '#c62828', '#f0f0f0', '#1565c0', '#2e7d32', '#f9a825'];
+    // variants: each sex in a couple of looks, so the crowd isn't all twins
+    function variants(gl, clip, n, opts) { return [...Array(n)].map((_, i) => bake(gl, clip, 0.3 + i * 0.7, { ...opts, skin: SK[(i * 2 + (gl === LO.f ? 1 : 0)) % SK.length], pants: PN[(i * 3 + 1) % PN.length], hat: HT[(i * 5 + (gl === LO.f ? 2 : 0)) % HT.length] })); }
+    let LO = null;
+    function instanced(geos, spots, tag) {
+      // spots: [matrix, colour]; spread over the variants round-robin
+      const meshes = [];
+      geos.forEach(([gj, go], vi) => {
+        const mine = spots.filter((_, i) => i % geos.length === vi); const n = Math.max(1, mine.length);
+        const J = new THREE.InstancedMesh(gj, mJ, n), O = new THREE.InstancedMesh(go, mO, n); J.count = O.count = mine.length;
+        mine.forEach((sp, i) => { J.setMatrixAt(i, sp.m); O.setMatrixAt(i, sp.m); J.setColorAt(i, col.set(sp.c)); sp.ref = { J, O, i }; });
+        J.frustumCulled = O.frustumCulled = false; J.castShadow = O.castShadow = SHADOWS && tag === 'stand';
+        scene.add(J, O); meshes.push(J, O);
+      });
+      return meshes;
+    }
+    out.build = () => lo.then((L0) => {
+      if (!L0) return; LO = L0;
+      const stand = [...variants(LO.m, 'Idle_Loop', 2, { skis: true, skiY: 0.02, ski: '#c62828' }), ...variants(LO.f, 'Idle_Loop', 2, { skis: true, skiY: 0.02, ski: '#1565c0' })];
+      const walk = [...variants(LO.m, 'Idle_Loop', 1, {}), ...variants(LO.f, 'Idle_Loop', 1, {})];
+      const sit = [...variants(LO.m, 'Sitting_Idle_Loop', 2, { y: 0.05 }), ...variants(LO.f, 'Sitting_Idle_Loop', 2, { y: 0.05 })];
+      const spots = [], loose = [];
+      lifts.filter((L) => L.moving && !L.carpet && L.up).forEach((L) => {
+        const d = L.b.clone().sub(L.a).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x);
+        const n = 5 + Math.floor(Math.random() * 6);
+        for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), k = (i % 3) - 1, x = L.a.x - d.x * (7 + row * 2.2) + sd.x * k * 1.0 + (Math.random() - 0.5) * 0.3, z = L.a.z - d.z * (7 + row * 2.2) + sd.z * k * 1.0 + (Math.random() - 0.5) * 0.3; spots.push([x, z, Math.atan2(d.x, d.z) + (Math.random() - 0.5) * 0.4]); }
+      });
+      const bases = lifts.filter((L) => !L.carpet).map((L) => L.a); if (bases.length) out.base = bases.reduce((a, b) => a.clone().add(b), new THREE.Vector3()).multiplyScalar(1 / bases.length);
       const bl = (W.buildings || []).map((b) => { const xs = b.p.map((v) => v[0]), zs = b.p.map((v) => v[1]); return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2, a: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)), r: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 }; })
         .filter((b) => out.base && Math.hypot(b.x - out.base.x, b.z - out.base.z) < 250).sort((a, b) => b.a - a.a)[0];
-      if (bl) { const toward = out.base.clone().sub(new THREE.Vector3(bl.x, 0, bl.z)).setY(0).normalize(); for (let i = 0; i < 18; i++) { const a = (Math.random() - 0.5) * 1.6, r = bl.r + 4 + Math.random() * 14, dir = toward.clone().applyAxisAngle(up, a); const x = bl.x + dir.x * r, z = bl.z + dir.z * r; if (treeHit(x, z, 0.8) < 0) spots.push([x, z, Math.random() * 6.28]); } }
-      const J = new THREE.InstancedMesh(standJ, mJ, spots.length), D = new THREE.InstancedMesh(standD, mD, spots.length);
-      spots.forEach(([x, z, h], i) => { q.setFromAxisAngle(up, h); m4.compose(new THREE.Vector3(x, heightAt(x, z), z), q, one); J.setMatrixAt(i, m4); D.setMatrixAt(i, m4); J.setColorAt(i, col.set(JK[i % JK.length])); });
-      J.castShadow = D.castShadow = SHADOWS; J.frustumCulled = D.frustumCulled = false; scene.add(J, D); out.stand = [J, D];
-      // riders on the chairs: slots filled when the chairs are placed (placeChair)
-      let slots = 0; lifts.forEach((L) => { if (!L.moving || !L.chairs) return; L.chairs.forEach((c) => { if (!c.up || Math.random() > 0.4) return; const ns = c.seats || L.seats || 3, k = 1 + Math.floor(Math.random() * Math.min(ns, 3)); const seats = []; const pick = [...Array(ns).keys()].sort(() => Math.random() - 0.5).slice(0, k); pick.forEach((si) => seats.push({ off: (si - (ns - 1) / 2) * 0.52, idx: slots++ })); out.seatsOf.set(c, seats); }); });
-      const SJ = new THREE.InstancedMesh(sitJ, mJ, Math.max(1, slots)), SD = new THREE.InstancedMesh(sitD, mD, Math.max(1, slots)); SJ.count = SD.count = slots; SJ.frustumCulled = SD.frustumCulled = false;
-      for (let i = 0; i < slots; i++) SJ.setColorAt(i, col.set(JK[(i * 7) % JK.length]));
-      scene.add(SJ, SD); out.sit = [SJ, SD];
-      lifts.forEach((L) => L.chairs && L.chairs.forEach((c) => { const seats = out.seatsOf.get(c); if (seats) out.place(c, L.up ? along(c.up ? L.up : L.down, c.up ? c.t : 1 - c.t) : null); }));
-      out.show(QL[quality.cur].skiers > 8);
-    };
+      if (bl) { const toward = out.base.clone().sub(new THREE.Vector3(bl.x, 0, bl.z)).setY(0).normalize();
+        // little groups of two to four, chatting face to face
+        for (let gI = 0; gI < 6; gI++) { const a = (Math.random() - 0.5) * 1.6, r = bl.r + 5 + Math.random() * 14, dir = toward.clone().applyAxisAngle(up, a), cx = bl.x + dir.x * r, cz = bl.z + dir.z * r, n = 2 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2 + Math.random() * 0.4, x = cx + Math.sin(an) * 0.8, z = cz + Math.cos(an) * 0.8; if (treeHit(x, z, 0.8) < 0) loose.push([x, z, an + Math.PI]); } } }
+      const toM = ([x, z, h], i) => { q.setFromAxisAngle(up, h); return { m: m4.clone().compose(new THREE.Vector3(x, heightAt(x, z), z), q, one), c: JK[(i * 5 + 3) % JK.length] }; };
+      out.stand = [...instanced(stand, spots.map(toM), 'stand'), ...instanced(walk, loose.map(toM), 'stand')];
+      // riders on the chairs going up: about two in five chairs carry someone
+      const seatSpots = [];
+      lifts.forEach((L) => { if (!L.moving || !L.chairs) return; L.chairs.forEach((c) => { if (!c.up || Math.random() > 0.4) return; const ns = c.seats || L.seats || 3, k = 1 + Math.floor(Math.random() * Math.min(ns, 3)); const pick = [...Array(ns).keys()].sort(() => Math.random() - 0.5).slice(0, k); const seats = pick.map((si) => { const sp = { off: (si - (ns - 1) / 2) * 0.52 * (ns > 2 ? 1 : 1.4), L, m: new THREE.Matrix4().makeScale(0, 0, 0), c: JK[(seatSpots.length * 7) % JK.length] }; seatSpots.push(sp); return sp; }); out.seatsOf.set(c, seats); }); });
+      out.sit = instanced(sit, seatSpots, 'sit');
+      lifts.forEach((L) => L.chairs && L.chairs.forEach((c) => { if (out.seatsOf.has(c)) out.place(c, along(L.up, c.t)); }));
+      out.show(true);
+    });
     const _o = new THREE.Vector3();
     out.place = (c, p) => {
-      const seats = out.seatsOf.get(c); if (!seats || !out.sit || !p) return;
-      q.setFromAxisAngle(up, c.yaw + (c.up ? Math.PI : 0));
-      seats.forEach((st) => { if (P.riding && P.riding.chair === c && Math.abs(P.riding.off - st.off) < 0.3) { m4.makeScale(0, 0, 0); } else { _o.set(st.off, 0, 0).applyQuaternion(q).add(p); m4.compose(_o, q, one); } out.sit.forEach((im) => im.setMatrixAt(st.idx, m4)); });
+      const seats = out.seatsOf.get(c); if (!seats || !p || !seats[0].ref) return;
+      seats.forEach((st) => { const L = st.L, yaw = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z);
+        if (P.riding && P.riding.chair === c && Math.abs(P.riding.off - st.off) < 0.3) m4.makeScale(0, 0, 0);
+        else { _o.set(p.x + Math.cos(yaw) * st.off - Math.sin(yaw) * 0.32, p.y - CHAIR_DROP - 0.5, p.z - Math.sin(yaw) * st.off - Math.cos(yaw) * 0.32); q.setFromAxisAngle(up, yaw); m4.compose(_o, q, one); }
+        st.ref.J.setMatrixAt(st.ref.i, m4); st.ref.O.setMatrixAt(st.ref.i, m4); });
       out.dirty = true;
     };
-    out.flush = () => { if (out.dirty && out.sit) { out.sit.forEach((im) => (im.instanceMatrix.needsUpdate = true)); out.dirty = false; } };
-    out.show = (on) => { [...(out.stand || []), ...(out.sit || [])].forEach((m) => (m.visible = on)); };
+    out.flush = () => { if (out.dirty) { out.sit.forEach((im) => (im.instanceMatrix.needsUpdate = true)); out.dirty = false; } };
+    out.show = (on) => { [...out.stand, ...out.sit].forEach((m) => (m.visible = on)); };
     return out;
   })();
 
@@ -3381,7 +3464,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   // the top), every trail in its colour (closed ones faded), the lifts, and you. Tap a trail to go to its top
   const tmap = (() => {
     const el = document.createElement('div'); el.className = 'tmap'; el.hidden = true;
-    el.innerHTML = '<div class="tcard"><div class="thead"><b>Cranmore trail map</b><span>tap a trail to go to its top · N or B to close</span><button class="tx">✕</button></div><canvas></canvas></div>';
+    el.innerHTML = '<div class="tcard"><div class="thead"><b>Cranmore trail map</b><span>tap a trail to go to its top · 🎮 stick picks a trail, Ⓐ go · N or Ⓑ to close</span><button class="tx">✕</button></div><canvas></canvas></div>';
     document.body.appendChild(el);
     const cv = el.querySelector('canvas'), g = cv.getContext('2d');
     const COL = { novice: '#2e9d4a', easy: '#2e9d4a', beginner: '#2e9d4a', intermediate: '#1f6fd6', advanced: '#111', expert: '#111', freestyle: '#f08c00' };
@@ -3408,34 +3491,108 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       // names, along the longest piece of each trail
       g.font = '600 11px system-ui'; g.textAlign = 'center'; const done = new Set();
       W.trails.slice().sort((a, b) => b.p.length - a.p.length).forEach((t) => { if (done.has(t.n) || t.p.length < 3) return; done.add(t.n); const [x, z] = t.p[Math.floor(t.p.length / 2)], [sx, sy] = S2(x, z); g.fillStyle = 'rgba(255,255,255,.8)'; const tw = g.measureText(t.n).width; g.fillRect(sx - tw / 2 - 2, sy - 9, tw + 4, 13); g.fillStyle = st(t) === 'closed' ? '#8a96a3' : '#102a43'; g.fillText(t.n, sx, sy + 1); });
+      if (pick >= 0) { const N = names(), nm = N[pick % N.length]; g.strokeStyle = '#ffd84a'; g.lineWidth = 9; g.globalAlpha = 0.85; W.trails.filter((t) => t.n === nm).forEach((t) => { g.beginPath(); t.p.forEach(([x, z], i) => { const [sx, sy] = S2(x, z); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke(); }); g.globalAlpha = 1;
+        const [sx, sy] = S2(...W.trails.find((t) => t.n === nm).p[0]); g.font = '800 14px system-ui'; const tw = g.measureText(nm).width; g.fillStyle = '#102a43'; g.fillRect(sx - tw / 2 - 8, sy - 30, tw + 16, 22); g.fillStyle = '#ffd84a'; g.fillText(nm + ' · Ⓐ go', sx, sy - 14); g.font = '600 11px system-ui'; }
       // you are here
       const [px, py] = S2(P.pos.x, P.pos.z), hd = P.head;
       g.fillStyle = 'rgba(240,140,0,.25)'; g.beginPath(); g.arc(px, py, 16, 0, 7); g.fill();
       g.save(); g.translate(px, py); g.rotate(Math.atan2(Math.sin(hd), -Math.cos(hd))); g.fillStyle = '#f08c00'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore();
       g.font = '800 12px system-ui'; g.fillStyle = '#f08c00'; g.fillText('You are here', px, py - 20);
     }
+    // with a controller: the stick or D-pad steps through the trails (the picked one drawn thick in yellow), A goes there
+    let pick = -1; const names = () => [...new Set(W.trails.map((t) => t.n))].sort((a, b) => { const A = W.trails.find((t) => t.n === a), B2 = W.trails.find((t) => t.n === b); return S2(...A.p[0])[0] - S2(...B2.p[0])[0]; });
+    function padPick(inp) {
+      const N = names(); if (inp.nav) { if (pick < 0) { let bd = 1e9; N.forEach((n, i) => { const t = W.trails.find((q) => q.n === n), d = Math.hypot(t.p[0][0] - P.pos.x, t.p[0][1] - P.pos.z); if (d < bd) { bd = d; pick = i; } }); } else pick = (pick + (inp.nav === 'right' || inp.nav === 'down' ? 1 : N.length - 1)) % N.length; draw(); }
+      if (inp.aNew && pick >= 0) goTo(W.trails.find((t) => t.n === N[pick]));
+    }
     cv.addEventListener('click', (e) => {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 18 * 18;
       hits.forEach(([hx, hy, t]) => { const d = (hx - x) ** 2 + (hy - y) ** 2; if (d < bd) { bd = d; best = t; } });
-      if (!best) return;
+      if (best) goTo(best);
+    });
+    function goTo(best) {
       const t = W.trails.filter((q) => q.n === best.n).sort((a, b) => b.p.length - a.p.length)[0], p = downhill(t.p), [x0, z0] = p[0], [x1, z1] = p[Math.min(2, p.length - 1)];
       show(false); if (sledRace.on) endSledRace(); if (overview) keys.add('KeyM'), setTimeout(() => keys.delete('KeyM'), 120);
       placeAtSafe ? placeAtSafe(x0, z0, Math.atan2(x1 - x0, z1 - z0)) : 0; flash(`${best.n}${st2(best) === 'closed' ? ' (closed today)' : ''}`);
-    });
+    }
     const st2 = (t) => status('trails', t.n);
     el.querySelector('.tx').addEventListener('click', () => show(false));
     el.addEventListener('click', (e) => { if (e.target === el) show(false); });
-    function show(on) { el.hidden = !on; tmap.open = on; if (on) draw(); }
-    const tmap = { open: false, show, toggle: () => show(el.hidden) };
+    function show(on) { el.hidden = !on; tmap.open = on; if (on) { pick = -1; draw(); } }
+    const tmap = { open: false, show, toggle: () => show(el.hidden), pad: padPick };
     return tmap;
   })();
+  // ---- 🎮 the controller tester (like EBITDA Hero's): a pad that lights up every button as you press it, where each
+  // stick sits (and the dead zone round it), how far each trigger is in, plus the settings and a vibration test
+  const padTest = (() => {
+    const el = document.createElement('div'); el.className = 'tmap padtest'; el.hidden = true;
+    const B = (i, x, y, r, t, c) => `<circle data-b="${i}" cx="${x}" cy="${y}" r="${r}" fill="${c || '#3b4b5e'}"/>` + (t ? `<text x="${x}" y="${y + 4}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${t}</text>` : '');
+    el.innerHTML = `<div class="tcard ptcard"><div class="thead"><b>Controller</b><span id="ptname">No controller found: plug one in or press a button</span><button class="tx">✕</button></div>
+      <svg viewBox="0 0 600 300" class="ptsvg" font-family="system-ui">
+        <path d="M150 80 Q300 58 450 80 Q515 90 535 145 L565 245 Q575 292 530 296 Q492 298 468 252 L438 212 Q300 200 162 212 L132 252 Q108 298 70 296 Q25 292 35 245 L65 145 Q85 90 150 80Z" fill="#1f2d3d"/>
+        <rect data-b="4" x="110" y="52" width="80" height="20" rx="9" fill="#3b4b5e"/><rect data-b="5" x="410" y="52" width="80" height="20" rx="9" fill="#3b4b5e"/>
+        <rect x="120" y="14" width="60" height="34" rx="8" fill="#3b4b5e"/><rect id="lt" x="120" y="48" width="60" height="0" fill="#f0b429"/>
+        <rect x="420" y="14" width="60" height="34" rx="8" fill="#3b4b5e"/><rect id="rt" x="420" y="48" width="60" height="0" fill="#f0b429"/>
+        <text x="150" y="36" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">LT</text><text x="450" y="36" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">RT</text>
+        <circle cx="170" cy="140" r="34" fill="#2a3a4c"/><circle id="ldz" cx="170" cy="140" r="6" fill="none" stroke="#6b7f95" stroke-dasharray="3 3"/>${B(10, 170, 140, 16, '', '#566b82')}
+        <circle cx="380" cy="205" r="32" fill="#2a3a4c"/><circle id="rdz" cx="380" cy="205" r="6" fill="none" stroke="#6b7f95" stroke-dasharray="3 3"/>${B(11, 380, 205, 15, '', '#566b82')}
+        <rect data-b="12" x="212" y="172" width="18" height="20" rx="3" fill="#3b4b5e"/><rect data-b="13" x="212" y="214" width="18" height="20" rx="3" fill="#3b4b5e"/>
+        <rect data-b="14" x="190" y="194" width="20" height="18" rx="3" fill="#3b4b5e"/><rect data-b="15" x="232" y="194" width="20" height="18" rx="3" fill="#3b4b5e"/>
+        ${B(0, 450, 170, 15, 'A', '#2e8b57')}${B(1, 480, 140, 15, 'B', '#c0392b')}${B(2, 420, 140, 15, 'X', '#2f6fb5')}${B(3, 450, 110, 15, 'Y', '#d4a017')}
+        ${B(8, 265, 130, 10, '⧉')}${B(9, 335, 130, 10, '☰')}
+      </svg>
+      <ol class="ptset"></ol></div>`;
+    document.body.appendChild(el);
+    const svg = el.querySelector('svg'), setEl = el.querySelector('.ptset');
+    let sel = 0, open = false;
+    const rows = () => [
+      { t: `Stick dead zone: ${DZN[padCfg.dead]} ›`, f: () => { padCfg.dead = (padCfg.dead + 1) % 3; savePad(); } },
+      { t: `Camera speed: ${CSN[padCfg.cam]} ›`, f: () => { padCfg.cam = (padCfg.cam + 1) % 3; savePad(); } },
+      { t: `Camera up/down: ${camInvert.y ? 'inverted' : 'normal'} ›`, f: () => { camInvert.y = !camInvert.y; localStorage.setItem('cranmore3d.invy', camInvert.y ? '1' : '0'); } },
+      { t: `Camera left/right: ${camInvert.x ? 'inverted' : 'normal'} ›`, f: () => { camInvert.x = !camInvert.x; localStorage.setItem('cranmore3d.invx', camInvert.x ? '1' : '0'); } },
+      { t: `Vibration: ${rumbleOn ? 'on' : 'off'} ›`, f: () => { rumbleOn = !rumbleOn; localStorage.setItem('cranmore3d.rumble', rumbleOn ? 'on' : 'off'); } },
+      { t: 'Test vibration 📳', f: () => { const was = rumbleOn; rumbleOn = true; rumble(lastPad || mergePads([...navigator.getGamepads()].filter(Boolean)), 400, 0.8); rumbleOn = was; } },
+      { t: 'Done (B)', f: () => show(false) },
+    ];
+    function draw() { setEl.innerHTML = rows().map((r, i) => `<li data-i="${i}" class="${i === sel ? 'on' : ''}">${r.t}</li>`).join(''); }
+    setEl.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { sel = +li.dataset.i; rows()[sel].f(); draw(); } });
+    el.querySelector('.tx').addEventListener('click', () => show(false));
+    function show(on) { open = on; el.hidden = !on; if (on) { sel = 0; draw(); } }
+    function update(inp) {
+      const g = inp.raw, name = el.querySelector('#ptname');
+      name.textContent = g ? (g.id || 'Controller').replace(/\(.*?\)/g, '').trim().slice(0, 60) + ' · press anything' : 'No controller found: plug one in or press a button';
+      svg.querySelectorAll('[data-b]').forEach((n) => { const b = g && g.buttons[+n.dataset.b]; n.style.filter = b && (b.pressed || b.value > 0.5) ? 'brightness(2.2) drop-shadow(0 0 6px #ffd84a)' : ''; });
+      const dz = (DEADZ[padCfg.dead] ?? 0.18) * 34; svg.querySelector('#ldz').setAttribute('r', dz); svg.querySelector('#rdz').setAttribute('r', dz * 32 / 34);
+      const st = (i, id, cx, cy, R) => { const n = svg.querySelector(`[data-b="${id}"]`); n.setAttribute('cx', cx + (g ? g.axes[i] || 0 : 0) * R); n.setAttribute('cy', cy + (g ? g.axes[i + 1] || 0 : 0) * R); };
+      st(0, 10, 170, 140, 20); st(2, 11, 380, 205, 18);
+      const tr = (id, i) => { const v = g && g.buttons[i] ? g.buttons[i].value : 0, r = svg.querySelector(id); r.setAttribute('y', 48 - v * 34); r.setAttribute('height', v * 34); };
+      tr('#lt', 6); tr('#rt', 7);
+      if (inp.nav === 'down' || inp.nav === 'up') { sel = (sel + (inp.nav === 'down' ? 1 : rows().length - 1)) % rows().length; draw(); }
+      if (inp.aNew || inp.nav === 'right' || inp.nav === 'left') { if (inp.aNew || /›$/.test(rows()[sel].t)) { rows()[sel].f(); if (open) draw(); } }
+      if (inp.bNew) show(false);
+    }
+    return { show, update, get open() { return open; } };
+  })();
+
+  // the highlight the controller moves round the start menu (the nearest button in the pushed direction)
+  let menuFocus = null;
+  function setMenuFocus(el) { if (menuFocus) menuFocus.classList.remove('padfocus'); menuFocus = el; if (el) { el.classList.add('padfocus'); el.scrollIntoView({ block: 'nearest' }); } }
+  function spatial(from, list, dir) {
+    const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+    let best = null, bc = 1e9;
+    list.forEach((el) => { if (el === from) return; const b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, along = (bx - ax) * dx + (by - ay) * dy, side = Math.abs((bx - ax) * dy - (by - ay) * dx); if (along <= 4) return; const c = along + side * 2.2; if (c < bc) { bc = c; best = el; } });
+    return best;
+  }
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (started && !pause.open) quality.tick((now - (frame.prev || now)) / 1000); frame.prev = now;
     const inp = readInput();
     if (inp.aNew || inp.start) sfx.start();   // a pad press may count as the page's first gesture
     if (!started) {
-      if (inp.aNew && !go.disabled) begin();
+      const mb = [...document.querySelectorAll('#menu button')].filter((b) => b.offsetParent && !b.disabled);
+      if (inp.nav && mb.length) { const cur = mb.includes(menuFocus) ? menuFocus : null; setMenuFocus(cur ? spatial(cur, mb, inp.nav) || cur : mb.find((b) => b.id === 'go') || mb[0]); }
+      if (inp.aNew && menuFocus && mb.includes(menuFocus) && menuFocus.id !== 'go') menuFocus.click();
+      else if (inp.aNew && !go.disabled) begin();
       if (inp.pad && inp.swap) { sport = 'board'; document.querySelectorAll('.choice[data-sport]').forEach((x) => x.classList.toggle('on', x.dataset.sport === 'board')); }
     } else {
       if (inp.start && P.crash <= 0 && false) startAtSummit();
@@ -3448,17 +3605,20 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
         $('prompt').hidden = true;
       }
       mapHeld = inp.map;
+      if (document.body.classList.contains('explore') !== !!overview) { document.body.classList.toggle('explore', !!overview); $('t-map').textContent = overview ? 'Ski' : 'Map'; }
       if (inp.cam && !camHeld) { camMode = (camMode + 1) % 3; localStorage.setItem('cranmore3d.cam', camMode); flash(CAMS[camMode].n); }
       camHeld = inp.cam;
       if (window.cranmoreMissions && !overview && !pause.open) window.cranmoreMissions.update(dt, inp);
       if (inp.pad) lastPad = inp.pad;
       const nk = keys.has('KeyN'); if (nk && !frame.nHeld && !pause.open && !guide.open) tmap.toggle(); frame.nHeld = nk;
-      if (tmap.open && (inp.bNew || inp.start)) { tmap.show(false); inp.start = false; }
+      if (tmap.open) { if (inp.bNew || inp.start) { tmap.show(false); inp.start = false; } else tmap.pad(inp); }
+      if (padTest.open) { padTest.update(inp); inp.start = false; inp.aNew = inp.bNew = false; }
       if (guide.open) { if (inp.aNew || inp.bNew || inp.start) controlsGuide(false); else if (inp.dRight || inp.dLeft) guide.tab(inp.dRight ? 1 : -1); }
       else if (inp.start) pauseMenu(!pause.open);
       else if (pause.open) {
-        if (inp.dDown) { pause.sel = (pause.sel + 1) % PAUSE.length; renderPause(); }
-        if (inp.dUp) { pause.sel = (pause.sel + PAUSE.length - 1) % PAUSE.length; renderPause(); }
+        if (inp.nav === 'down') { pause.sel = (pause.sel + 1) % PAUSE.length; renderPause(); }
+        if (inp.nav === 'up') { pause.sel = (pause.sel + PAUSE.length - 1) % PAUSE.length; renderPause(); }
+        if (inp.nav === 'left' || inp.nav === 'right') { const it = PAUSE[pause.sel]; if (/›$/.test(it.t())) it.f(); }
         if (inp.aNew) PAUSE[pause.sel].f(); else if (inp.bNew) pauseMenu(false);
       }
       const rk = keys.has('KeyV'); if (rk && !frame.vHeld && !pause.open) { if (replay.on) replay.stop(); else replay.start(); } frame.vHeld = rk;
@@ -3467,7 +3627,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       replay.tick(dt);
       if (replay.on) { replay.step(dt); updateSpray(dt); flakes.update(dt); hud(dt); sfx.update(0); }
       else {
-      if (pause.open || guide.open || tmap.open) { /* paused */ }
+      if (pause.open || guide.open || tmap.open || padTest.open) { /* paused */ }
       else if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt); sfx.throttle(inp.tuck || 0); sfx.update(pause.open ? 0 : dt);

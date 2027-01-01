@@ -17,3 +17,5 @@ Girl Rigged Character" by Canino3d, https://sketchfab.com/3d-models/dcaa822909ae
 License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Changes (Snow Run's): ski suits assembled from the outfits and refitted to each skeleton, heads grafted on, hair recoloured
 and cut, meshes simplified. Changes here: suit colours set and the riders posed in code (cc-rider.js).
+
+man-lo.glb and woman-lo.glb: the same two bodies simplified to about 1,800 triangles (gltfpack -si 0.12) for the crowds.
