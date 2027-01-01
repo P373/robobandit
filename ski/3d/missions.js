@@ -18,8 +18,8 @@
     { id: 'r180', t: 'Ride switch', d: 'Land a 180 and ride away backwards', trick: (e) => Math.abs(e.halfs) % 2 === 1 },
     { id: 'r360', t: 'Land a 360', d: 'Spin with A/D (stick) in the air', trick: (e) => Math.abs(e.halfs) >= 2 },
     { id: 'grab', t: 'Stomp a grab', d: 'Shift / G (RB / LB) in the air, let go before you land', trick: (e) => e.grabs.length && e.grade === 'stomped' },
-    { id: 'back', t: 'Land a backflip', d: 'Off a jump, tap S (LT, or stick ↓) in the air', trick: (e) => e.flips < 0 },
-    { id: 'front', t: 'Land a front flip', d: 'Off a jump, tap W (RT, or stick ↑) in the air', trick: (e) => e.flips > 0 },
+    { id: 'back', t: 'Land a backflip', d: 'Off a jump, push the stick ↓ as you take off, or tap S / LT in the air', trick: (e) => e.flips < 0 },
+    { id: 'front', t: 'Land a front flip', d: 'Off a jump, push the stick ↑ as you take off, or tap W / RT in the air', trick: (e) => e.flips > 0 },
     { id: 'big', t: 'Two seconds of air', d: 'Find a big roller and pop off its lip', trick: (e) => e.air >= 2 },
     { id: 'r720', t: 'Go big: a 720 or a flip with a 360', d: 'Spin twice, or flip and spin', trick: (e) => Math.abs(e.halfs) >= 4 || (e.flips && Math.abs(e.halfs) >= 2) },
     { id: 'combo', t: 'Combo of three', d: 'Three tricks, each within 4 seconds of the last', check: (G) => G.P.combo.n >= 3 },
@@ -44,15 +44,25 @@
   .mtrack b { display: block; font-size: 14px; } .mtrack small { opacity: .75; }
   .mrace { position: absolute; top: 58px; left: 0; right: 0; text-align: center; color: #fff; font: 800 30px/1.2 system-ui, sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; pointer-events: none; }
   .mrace small { display: block; font-size: 15px; font-weight: 600; }
-  .mpanel { position: absolute; inset: 0; background: rgba(8,20,34,.55); display: flex; align-items: center; justify-content: center; z-index: 20; }
-  .mpanel .box { background: #f7f9fb; color: #102a43; border-radius: 16px; padding: 18px 20px; width: min(560px, 92vw); max-height: 86vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
-  .mpanel h2 { margin: 0 0 4px; font-size: 22px; } .mpanel p.s { margin: 0 0 10px; color: #486581; font-size: 13px; }
-  .mpanel ul { list-style: none; margin: 0; padding: 0; }
-  .mpanel li { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 10px; }
-  .mpanel li.sel { background: #dceefb; } .mpanel li .c { width: 26px; text-align: center; font-size: 18px; }
-  .mpanel li .x { flex: 1; } .mpanel li .x b { display: block; font-size: 15px; } .mpanel li .x span { font-size: 12px; color: #486581; }
-  .mpanel li button { background: #2463c5; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
-  .mpanel .close { margin-top: 10px; width: 100%; background: #102a43; color: #fff; border: 0; border-radius: 10px; padding: 10px; font-weight: 700; cursor: pointer; }`;
+  .mpanel { position: absolute; inset: 0; background: rgba(10,25,40,.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+  .mpanel .box { display: flex; flex-direction: column; background: #fff; color: #102a43; border-radius: 16px; width: min(560px, 100%); max-height: min(88vh, 860px); overflow: hidden; box-shadow: 0 24px 60px rgba(10,25,40,.35), 0 2px 6px rgba(10,25,40,.12); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .mpanel .mhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px 12px; }
+  .mpanel h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; } .mpanel p.s { margin: 2px 0 0; color: #829ab1; font-size: 12px; }
+  .mpanel .mcount { text-align: right; line-height: 1; } .mpanel .mcount b { font-size: 26px; font-weight: 800; color: #2f6fd0; } .mpanel .mcount span { display: block; margin-top: 2px; font-size: 12px; color: #829ab1; }
+  .mpanel .mprog { height: 4px; margin: 0 24px 8px; border-radius: 2px; background: #f0f4f8; overflow: hidden; } .mpanel .mprog i { display: block; height: 100%; background: #2f6fd0; border-radius: 2px; }
+  .mpanel ul { list-style: none; margin: 0; padding: 0 12px 8px; overflow: auto; overscroll-behavior: contain; }
+  .mpanel li.mh { padding: 14px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #829ab1; }
+  .mpanel li[data-i] { display: flex; gap: 12px; align-items: center; min-height: 52px; padding: 6px 12px; border-radius: 10px; cursor: default; }
+  .mpanel li[data-i]:hover { background: #f7fafc; }
+  .mpanel li.sel { background: #e6f0ff; box-shadow: inset 3px 0 0 #2f6fd0; } .mpanel li .c { width: 24px; flex: none; text-align: center; font-size: 18px; }
+  .mpanel .ck { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #d9e2ec; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 800; box-sizing: border-box; vertical-align: middle; }
+  .mpanel .ck.on { border-color: #2b8a3e; background: #2b8a3e; color: #fff; }
+  .mpanel li .x { flex: 1; min-width: 0; } .mpanel li .x b { display: block; font-size: 15px; font-weight: 600; color: #102a43; } .mpanel li .x span { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: #627d98; }
+  .mpanel li.done .x b { color: #627d98; } .mpanel li.done .x span { color: #9fb3c8; }
+  .mpanel li button { flex: none; min-height: 34px; padding: 0 14px; border: 1px solid #d9e2ec; border-radius: 8px; background: #fff; color: #102a43; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  .mpanel li button:hover { border-color: #2f6fd0; color: #2f6fd0; } .mpanel li.sel button { background: #2f6fd0; border-color: #2f6fd0; color: #fff; }
+  .mpanel .close { flex: none; margin: 8px 24px 20px; min-height: 48px; background: #102a43; color: #fff; border: 0; border-radius: 12px; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+  .mpanel .close:hover { background: #1d3a57; }`;
   document.head.appendChild(css);
   const hud = $('hud');
   const track = document.createElement('div'); track.className = 'mtrack'; hud.appendChild(track);
@@ -63,10 +73,11 @@
   function renderPanel() {
     const G = window.cranmore3d, pad = G && G.usingPad();
     const n = M.filter(isDone).length;
-    panel.innerHTML = `<div class="box"><h2>Missions</h2><p class="s">${n} of ${M.length} done · ${pad ? 'D-pad to choose, A to race, B to close' : 'J or Esc to close'}</p><ul>${M.map((m, i) => {
+    let firstRace = M.findIndex((m) => m.race);
+    panel.innerHTML = `<div class="box"><div class="mhead"><div><h2>Missions</h2><p class="s">${pad ? 'D-pad to choose · A to go · B to close' : 'Click Go or Race · J or Esc to close'}</p></div><div class="mcount"><b>${n}</b><span>of ${M.length}</span></div></div><div class="mprog"><i style="width:${(100 * n / M.length).toFixed(1)}%"></i></div><ul><li class="mh">Tricks and challenges</li>${M.map((m, i) => {
       const r = m.race && races[m.race];
       const sub = m.race ? (r ? `${Math.round(r.len)} m, ${r.gates.length} gates · 🥇 ${fmt(r.gold)} 🥈 ${fmt(r.silver)} 🥉 ${fmt(r.bronze)}${S.best[m.race] ? ` · best ${fmt(S.best[m.race])}` : ''}` : '') : m.d + (m.prog ? ` · ${m.prog()}` : '');
-      return `<li data-i="${i}" class="${i === sel ? 'sel' : ''}"><span class="c">${m.race ? medal(m.race) || '🏁' : isDone(m) ? '✅' : '◻️'}</span><span class="x"><b>${m.t}</b><span>${sub}</span></span>${m.race ? `<button data-race="${m.race}">Race</button>` : m.go ? `<button data-go="${i}">Go</button>` : ''}</li>`;
+      return `${i === firstRace ? '<li class="mh">Races</li>' : ''}<li data-i="${i}" class="${i === sel ? 'sel' : ''}${!m.race && isDone(m) ? ' done' : ''}"><span class="c">${m.race ? medal(m.race) || '🏁' : isDone(m) ? '<i class="ck on">✓</i>' : '<i class="ck"></i>'}</span><span class="x"><b>${m.t}</b><span>${sub}</span></span>${m.race ? `<button data-race="${m.race}">Race</button>` : m.go ? `<button data-go="${i}">Go</button>` : ''}</li>`;
     }).join('')}</ul><button class="close">Back to skiing</button></div>`;
     panel.querySelectorAll('button[data-race]').forEach((b) => b.addEventListener('click', () => { openPanel(false); startRace(b.dataset.race); }));
     panel.querySelectorAll('button[data-go]').forEach((b) => b.addEventListener('click', () => { openPanel(false); M[+b.dataset.go].go(); }));

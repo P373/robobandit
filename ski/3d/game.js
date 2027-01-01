@@ -2803,46 +2803,54 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const LOOKS = { bjorn: 'Bjorn', kira: 'Kira', penguin: 'Penguin 🐧', pro: 'Onirix (board)', classic: 'Classic' };
   const pause = { open: false, sel: 0, el: null };
   const setLook = (l) => { look = l; localStorage.setItem('cranmore3d.look', look); document.querySelectorAll('.choice[data-look]').forEach((x) => x.classList.toggle('on', x.dataset.look === look)); buildRider(); };
+  // each item: its group, its name, and for a setting its current value (shown right-aligned, a muted pill; ← → or
+  // a click steps it). t() keeps the old "Name: value ›" text for the controller's left/right stepping
+  const it = (g, k, f, v, icon) => ({ g, k, v, icon, f, t: () => (v ? `${k}: ${v()} ›` : k) });
   const PAUSE = [
-    { t: () => 'Resume', f: () => pauseMenu(false) },
-    { t: () => 'Back to the summit', f: () => { pauseMenu(false); if (sledRace.on) endSledRace(); startAtSummit(); if (window.cranmoreMissions) window.cranmoreMissions.event('reset'); } },
-    { t: () => 'Snowmobile race 🏁', f: () => { pauseMenu(false); goRace(); } },
-    { t: () => `Sound: ${sfx.on ? 'on' : 'off'}`, f: () => { sfx.toggle(); renderPause(); } },
-    { t: () => `Graphics: ${quality.label()} ›`, f: () => { quality.cycle(); renderPause(); } },
-    { t: () => 'Controls', f: () => { pauseMenu(false); controlsGuide(true); } },
-    { t: () => `Screen shake at speed: ${shakeOn ? 'on' : 'off'} ›`, f: () => { shakeOn = !shakeOn; localStorage.setItem('cranmore3d.shake', shakeOn ? '1' : '0'); renderPause(); } },
-    { t: () => `Time of day: ${night.on ? 'Night skiing 🌙' : 'Day'} ›`, f: () => { night.set(!night.on); renderPause(); } },
-    { t: () => `Moguls on Koessler and Split Decision: ${mogOn ? 'on' : 'off'} ›`, f: () => { mogOn = !mogOn; localStorage.setItem('cranmore3d.moguls', mogOn ? '1' : '0'); MOGM.forEach((m) => (m.visible = mogOn)); renderPause(); } },
-    { t: () => `Snow: ${cond.labelS()} ›`, f: () => { cond.cycleS(); renderPause(); } },
-    { t: () => `Weather: ${cond.labelW()} ›`, f: () => { cond.cycleW(); renderPause(); } },
-    { t: () => 'Instant replay ▶', f: () => { pauseMenu(false); replay.start(); } },
-    { t: () => 'Trail review: ski each trail, mark it right or wrong 📝', f: () => { pauseMenu(false); review.show(true); } },
-    { t: () => 'Trail map 🗺️', f: () => { pauseMenu(false); tmap.show(true); } },
-    { t: () => `Rider: ${LOOKS[look] || look} ›`, f: () => { const ks = Object.keys(LOOKS); setLook(ks[(ks.indexOf(look) + 1) % ks.length]); renderPause(); } },
-    { t: () => `Ride as: ${sport === 'ski' ? 'Skier' : 'Snowboarder'} ›`, f: () => { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); renderPause(); } },
-    { t: () => 'Missions and races', f: () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); } },
-    { t: () => `Camera up/down: ${camInvert.y ? 'inverted' : 'normal'}`, f: () => { camInvert.y = !camInvert.y; localStorage.setItem('cranmore3d.invy', camInvert.y ? '1' : '0'); renderPause(); } },
-    { t: () => `Camera left/right: ${camInvert.x ? 'inverted' : 'normal'}`, f: () => { camInvert.x = !camInvert.x; localStorage.setItem('cranmore3d.invx', camInvert.x ? '1' : '0'); renderPause(); } },
-    { t: () => 'Controller test and settings 🎮', f: () => { pauseMenu(false); padTest.show(true); } },
-    { t: () => `Stick dead zone: ${DZN[padCfg.dead]} ›`, f: () => { padCfg.dead = (padCfg.dead + 1) % 3; savePad(); renderPause(); } },
-    { t: () => `Camera speed: ${CSN[padCfg.cam]} ›`, f: () => { padCfg.cam = (padCfg.cam + 1) % 3; savePad(); renderPause(); } },
-    { t: () => `Vibration: ${rumbleOn ? 'on' : 'off'}`, f: () => { rumbleOn = !rumbleOn; localStorage.setItem('cranmore3d.rumble', rumbleOn ? 'on' : 'off'); if (rumbleOn && lastPad) rumble(lastPad, 200, 0.6); renderPause(); } },
-    { t: () => 'Explore the mountain (map)', f: () => { pauseMenu(false); keys.add('KeyM'); setTimeout(() => keys.delete('KeyM'), 120); } },
-    { t: () => 'Main menu', f: () => { pauseMenu(false); $('menu').hidden = false; started = false; $('hud').hidden = true; } },
+    it('', 'Resume', () => pauseMenu(false)),
+    it('', 'Back to the summit', () => { pauseMenu(false); if (sledRace.on) endSledRace(); startAtSummit(); if (window.cranmoreMissions) window.cranmoreMissions.event('reset'); }, null, '⛰️'),
+    it('', 'Instant replay', () => { pauseMenu(false); replay.start(); }, null, '▶'),
+    it('Play', 'Missions and races', () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); }, null, '🏆'),
+    it('Play', 'Snowmobile race', () => { pauseMenu(false); goRace(); }, null, '🏁'),
+    it('Play', 'Trail map', () => { pauseMenu(false); tmap.show(true); }, null, '🗺️'),
+    it('Play', 'Explore the mountain', () => { pauseMenu(false); keys.add('KeyM'); setTimeout(() => keys.delete('KeyM'), 120); }, null, '🔭'),
+    it('Play', 'Trail review', () => { pauseMenu(false); review.show(true); }, null, '📝'),
+    it('Rider', 'Ride as', () => { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); renderPause(); }, () => (sport === 'ski' ? 'Skier' : 'Snowboarder')),
+    it('Rider', 'Rider', () => { const ks = Object.keys(LOOKS); setLook(ks[(ks.indexOf(look) + 1) % ks.length]); renderPause(); }, () => LOOKS[look] || look),
+    it('Mountain', 'Time of day', () => { night.set(!night.on); renderPause(); }, () => (night.on ? 'Night 🌙' : 'Day')),
+    it('Mountain', 'Snow', () => { cond.cycleS(); renderPause(); }, () => cond.labelS()),
+    it('Mountain', 'Weather', () => { cond.cycleW(); renderPause(); }, () => cond.labelW()),
+    it('Mountain', 'Moguls (Koessler, Split Decision)', () => { mogOn = !mogOn; localStorage.setItem('cranmore3d.moguls', mogOn ? '1' : '0'); MOGM.forEach((m) => (m.visible = mogOn)); renderPause(); }, () => (mogOn ? 'On' : 'Off')),
+    it('Settings', 'Sound', () => { sfx.toggle(); renderPause(); }, () => (sfx.on ? 'On' : 'Off')),
+    it('Settings', 'Graphics', () => { quality.cycle(); renderPause(); }, () => quality.label()),
+    it('Settings', 'Screen shake at speed', () => { shakeOn = !shakeOn; localStorage.setItem('cranmore3d.shake', shakeOn ? '1' : '0'); renderPause(); }, () => (shakeOn ? 'On' : 'Off')),
+    it('Settings', 'Controls', () => { pauseMenu(false); controlsGuide(true); }, null, '⌨️'),
+    it('Controller', 'Test and settings', () => { pauseMenu(false); padTest.show(true); }, null, '🎮'),
+    it('Controller', 'Vibration', () => { rumbleOn = !rumbleOn; localStorage.setItem('cranmore3d.rumble', rumbleOn ? 'on' : 'off'); if (rumbleOn && lastPad) rumble(lastPad, 200, 0.6); renderPause(); }, () => (rumbleOn ? 'On' : 'Off')),
+    it('Controller', 'Stick dead zone', () => { padCfg.dead = (padCfg.dead + 1) % 3; savePad(); renderPause(); }, () => DZN[padCfg.dead]),
+    it('Controller', 'Camera speed', () => { padCfg.cam = (padCfg.cam + 1) % 3; savePad(); renderPause(); }, () => CSN[padCfg.cam]),
+    it('Controller', 'Camera up/down', () => { camInvert.y = !camInvert.y; localStorage.setItem('cranmore3d.invy', camInvert.y ? '1' : '0'); renderPause(); }, () => (camInvert.y ? 'Inverted' : 'Normal')),
+    it('Controller', 'Camera left/right', () => { camInvert.x = !camInvert.x; localStorage.setItem('cranmore3d.invx', camInvert.x ? '1' : '0'); renderPause(); }, () => (camInvert.x ? 'Inverted' : 'Normal')),
+    it('end', 'Main menu', () => { pauseMenu(false); $('menu').hidden = false; started = false; $('hud').hidden = true; }),
   ];
   let lastPad = null;
   function renderPause() {
     if (!pause.el) {
-      const el = pause.el = document.createElement('div');
-      el.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,25,40,.45);z-index:20';
-      el.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px 20px;min-width:min(340px,86vw);max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h2 style="margin:0 0 10px;font-size:22px">Paused</h2><ol style="list-style:none;margin:0;padding:0"></ol><p style="margin:10px 0 0;font-size:12px;color:#52606d">↑ ↓ and Enter · D-pad and A · or tap. Esc / Start / B to resume.</p></div>';
-      el.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { pause.sel = +li.dataset.i; PAUSE[pause.sel].f(); } else if (e.target === el) pauseMenu(false); });
+      const el = pause.el = document.createElement('div'); el.className = 'pmenu';
+      el.innerHTML = '<div class="pm-card" role="dialog" aria-label="Paused"><div class="pm-head"><h2>Paused</h2><span class="pm-keys">Esc to resume</span></div><div class="pm-body"></div></div>';
+      el.addEventListener('click', (e) => { const li = e.target.closest('[data-i]'); if (li) { pause.sel = +li.dataset.i; PAUSE[pause.sel].f(); } else if (e.target === el) pauseMenu(false); });
       document.body.appendChild(el);
     }
-    pause.el.querySelector('ol').innerHTML = PAUSE.map((it, i) => `<li data-i="${i}" style="padding:11px 14px;margin:4px 0;border-radius:10px;font-weight:600;cursor:pointer;background:${i === pause.sel ? '#102a43' : '#eef2f7'};color:${i === pause.sel ? '#fff' : '#102a43'}">${it.t()}</li>`).join('');
+    let html = '', g = null;
+    PAUSE.forEach((x, i) => {
+      if (x.g !== g) { if (g !== null) html += '</div>'; g = x.g; html += `<div class="pm-grp pm-g-${g || 'top'}">${g && g !== 'end' ? `<h3>${g}</h3>` : ''}`; }
+      const on = i === pause.sel ? ' on' : '', main = i === 0 ? ' pm-primary' : '';
+      html += `<button type="button" data-i="${i}" class="pm-row${on}${main}${x.v ? ' pm-set' : ''}">${x.icon ? `<span class="pm-ic" aria-hidden="true">${x.icon}</span>` : ''}<span class="pm-k">${x.k}</span>${x.v ? `<span class="pm-v">${x.v()}</span><span class="pm-chev" aria-hidden="true">›</span>` : ''}</button>`;
+    });
+    pause.el.querySelector('.pm-body').innerHTML = html + '</div>';
   }
-  const _rp = renderPause; renderPause = function () { _rp(); const li = pause.el && pause.el.querySelector(`li[data-i="${pause.sel}"]`); if (li) li.scrollIntoView({ block: 'nearest' }); };
-  function pauseMenu(on) { pause.open = on; if (on) { pause.sel = 0; renderPause(); } if (pause.el) pause.el.style.display = on ? 'flex' : 'none'; }
+  const _rp = renderPause; renderPause = function () { _rp(); const li = pause.el && pause.el.querySelector(`[data-i="${pause.sel}"]`); if (li) li.scrollIntoView({ block: 'nearest' }); };
+  function pauseMenu(on) { pause.open = on; if (on) { pause.sel = 0; renderPause(); } if (pause.el) pause.el.classList.toggle('show', on); }
   // ---- the controls, drawn: a first-run card (and Pause › Controls) with the controller, keyboard and touch layouts
   const guide = { open: false, el: null, i: 0, tab(d) { this.i = (this.i + d + 3) % 3; this.draw(); }, draw() {
     this.el.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', +b.dataset.tab === this.i));
