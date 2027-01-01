@@ -30,6 +30,7 @@
     { id: 'cat', t: 'Drive the groomer', d: 'It lays corduroy behind it', ev: (k, v) => k === 'drive' && v === 'cat' },
     { id: 'tokens', t: `Collect the ${TOKENS} gold snowflakes`, d: 'One on each of the longest trails, a little way down', prog: () => `${S.tokens.length}/${TOKENS}`, check: () => S.tokens.length >= TOKENS },
     ...RACES.map((n) => ({ id: 'race:' + n, t: `Race ${n}`, d: 'Through every gate, top to bottom', race: n })),
+    { id: 'sledwin', t: 'Win the sled race', d: 'Get on the orange race sled at the top of Upper Tommy\'s (press Enter / A here to go there)', go: () => window.cranmore3d.goSledRace(), ev: (k, v) => k === 'sledrace' && v === 1 },
     { id: 'race:Slalom', t: 'Slalom on Competition Slope', d: 'Tight gates, left and right: ski through the start arch or pick it here', race: 'Slalom' },
   ];
   const isDone = (m) => (m.race ? !!S.best[m.race] : !!S.done[m.id]);
@@ -64,9 +65,10 @@
     panel.innerHTML = `<div class="box"><h2>Missions</h2><p class="s">${n} of ${M.length} done · ${pad ? 'D-pad to choose, A to race, B to close' : 'J or Esc to close'}</p><ul>${M.map((m, i) => {
       const r = m.race && races[m.race];
       const sub = m.race ? (r ? `${Math.round(r.len)} m, ${r.gates.length} gates · 🥇 ${fmt(r.gold)} 🥈 ${fmt(r.silver)} 🥉 ${fmt(r.bronze)}${S.best[m.race] ? ` · best ${fmt(S.best[m.race])}` : ''}` : '') : m.d + (m.prog ? ` · ${m.prog()}` : '');
-      return `<li data-i="${i}" class="${i === sel ? 'sel' : ''}"><span class="c">${m.race ? medal(m.race) || '🏁' : isDone(m) ? '✅' : '◻️'}</span><span class="x"><b>${m.t}</b><span>${sub}</span></span>${m.race ? `<button data-race="${m.race}">Race</button>` : ''}</li>`;
+      return `<li data-i="${i}" class="${i === sel ? 'sel' : ''}"><span class="c">${m.race ? medal(m.race) || '🏁' : isDone(m) ? '✅' : '◻️'}</span><span class="x"><b>${m.t}</b><span>${sub}</span></span>${m.race ? `<button data-race="${m.race}">Race</button>` : m.go ? `<button data-go="${i}">Go</button>` : ''}</li>`;
     }).join('')}</ul><button class="close">Back to skiing</button></div>`;
     panel.querySelectorAll('button[data-race]').forEach((b) => b.addEventListener('click', () => { openPanel(false); startRace(b.dataset.race); }));
+    panel.querySelectorAll('button[data-go]').forEach((b) => b.addEventListener('click', () => { openPanel(false); M[+b.dataset.go].go(); }));
     panel.querySelector('.close').addEventListener('click', () => openPanel(false));
     const li = panel.querySelector('li.sel'); if (li) li.scrollIntoView({ block: 'nearest' });
   }
@@ -78,6 +80,7 @@
     if (e.code === 'Escape') { openPanel(false); e.stopImmediatePropagation(); }
     else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { sel = (sel + (e.code === 'ArrowDown' ? 1 : M.length - 1)) % M.length; renderPanel(); e.preventDefault(); }
     else if (e.code === 'Enter' && M[sel].race) { openPanel(false); startRace(M[sel].race); }
+    else if (e.code === 'Enter' && M[sel].go) { openPanel(false); M[sel].go(); }
   }, true);
 
   let toastT = 0;
@@ -244,6 +247,7 @@
         if (!panel.hidden) {
           if (inp.dDown) { sel = (sel + 1) % M.length; renderPanel(); }
           if (inp.aNew && M[sel].race) { openPanel(false); startRace(M[sel].race); }
+          else if (inp.aNew && M[sel].go) { openPanel(false); M[sel].go(); }
           if (inp.flip) openPanel(false);
         }
       }

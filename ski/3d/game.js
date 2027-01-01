@@ -87,7 +87,7 @@
     ]);
     W = w; G = w.grid; NX = G.nx; NZ = G.nz; CELL = G.cell; HQ = new Uint16Array(hb);
     HALFX = (NX - 1) * CELL / 2; HALFZ = (NZ - 1) * CELL / 2;
-    shapeTerrain(); buildTerrain(tex); buildPark(); buildTrees(tb); buildLifts(); liftModel.then((g) => g && upgradeLifts(g)); buildBuildings(); buildFar(fb, ftex); buildSigns(); buildVehicles();
+    shapeTerrain(); buildTerrain(tex); buildPark(); buildTrees(tb); buildLifts(); liftModel.then((g) => g && upgradeLifts(g)); buildBuildings(); buildFar(fb, ftex); buildSigns(); buildVehicles(); buildSledRace();
   };
 
   // ---- the snow as the groomers leave it: on every trail the hollows are filled and the humps cut down (the cats push
@@ -470,24 +470,7 @@
       scene.add(new THREE.Mesh(ribbon([sd * 0.42, 0.1], [sd * 0.55, 0.1], 1), alu));
       scene.add(new THREE.Mesh(ribbon([sd * 0.55, 0.1], [sd * 0.9, -0.08], 1), new THREE.MeshLambertMaterial({ color: '#eef2f7', side: THREE.DoubleSide })));
     });
-    // the tunnel: clear arched panels on grey hoops every 2.4 m, leaving the first and last few metres open
-    const hoops = [], panels = [], R = 1.15;
-    for (let s = 3; s < len - 3; s += 2.4) {
-      const i0 = Math.min(n, Math.round((s / len) * n)), i1 = Math.min(n, Math.round((Math.min(len - 3, s + 2.4) / len) * n));
-      if (i1 <= i0) continue;
-      const p0 = new THREE.Vector3(pts[i0][0], pts[i0][1], pts[i0][2]), p1 = new THREE.Vector3(pts[i1][0], pts[i1][1], pts[i1][2]);
-      const L = p0.distanceTo(p1), mid = p0.clone().add(p1).multiplyScalar(0.5), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), p1.clone().sub(p0).normalize());
-      const arch = new THREE.CylinderGeometry(R, R, L, 14, 1, true, -Math.PI / 2, Math.PI); arch.rotateX(-Math.PI / 2); arch.translate(0, 0.15, 0);
-      arch.applyQuaternion(q); arch.translate(mid.x, mid.y, mid.z); panels.push(arch);
-      const hoop = new THREE.TorusGeometry(R, 0.035, 4, 14, Math.PI); hoop.translate(0, 0.15, 0); hoop.applyQuaternion(q); hoop.translate(p0.x, p0.y, p0.z); hoops.push([hoop, '#8a96a3']);
-      [-1, 1].forEach((sd) => { const f = new THREE.BoxGeometry(0.06, 0.3, 0.06); f.translate(sd * R, 0.0, 0); f.applyQuaternion(q); f.translate(p0.x, p0.y, p0.z); hoops.push([f, '#8a96a3']); });
-    }
-    if (panels.length) {
-      const pm = new THREE.Mesh(THREE.BufferGeometryUtils ? THREE.BufferGeometryUtils.mergeGeometries(panels) : merge(panels.map((p) => [p, '#dbe9f5'])),
-        new THREE.MeshLambertMaterial({ color: '#dbe9f5', transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
-      scene.add(pm);
-      const hm = new THREE.Mesh(merge(hoops), new THREE.MeshLambertMaterial({ vertexColors: true })); hm.castShadow = true; scene.add(hm);
-    }
+    lift.belt = pts.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     // bottom: a flat loading deck with a comb plate; top: the drive housing and a ramp down off the belt
     const yaw = Math.atan2(dx, dz), P0 = pts[0], P1 = pts[n];
     const bot = new THREE.Mesh(merge([[bx(1.8, 0.14, 2.2, 0, 0.0, -1.3), '#c7d0d9'], [bx(0.9, 0.05, 0.25, 0, 0.1, -0.15), '#f0b429'], [bx(0.06, 0.9, 0.06, -0.75, 0.45, -2.2), '#f0b429'], [bx(0.06, 0.9, 0.06, 0.75, 0.45, -2.2), '#f0b429']]), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -681,8 +664,11 @@
     const n = normalAt(V.pos.x, V.pos.z), f = new THREE.Vector3(Math.sin(V.head), 0, Math.cos(V.head)); f.addScaledVector(n, -f.dot(n)).normalize();
     const r = new THREE.Vector3().crossVectors(n, f).normalize();
     V.mesh.position.copy(V.pos); V.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
+    if (V.roll || V.pitch) V.mesh.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(V.pitch || 0, 0, V.roll || 0)));
+    if (V.bob) V.mesh.position.addScaledVector(n, V.bob);
   }
   function drive(dt, inp) {
+    if (P.drive.kind !== 'cat') return driveSled(dt, inp);
     const V = P.drive, cat = V.kind === 'cat';
     const top = cat ? 6.5 : 24, acc = cat ? 2.2 : 9, turn = cat ? 0.9 : 1.9;
     const n = normalAt(V.pos.x, V.pos.z), f = new THREE.Vector3(Math.sin(V.head), 0, Math.cos(V.head));
@@ -700,6 +686,197 @@
     if (inp.pad && Math.abs(V.v) > 1) rumble(inp.pad, 60, cat ? 0.25 : 0.08 + Math.abs(V.v) / 120);
     // the rider goes with it: on the seat, or in the cab
     P.pos.copy(V.pos); P.head = V.head; P.vel.set(Math.sin(V.head) * V.v, 0, Math.cos(V.head) * V.v);
+  }
+
+  // ---- a snowmobile, driven: throttle (W / RT) drives the track, with its power falling off toward top speed;
+  // gravity pulls you along the slope; the skis grip across but let the back end slide out in a hard turn; it
+  // steers quicker slow than fast; it leaves the snow over crests and lands on its suspension; the body rolls out of
+  // a turn and pitches under the throttle while the rider leans in; the track throws up snow behind
+  function driveSled(dt, inp) {
+    const V = P.drive, race = V.kind === 'race';
+    const top = race ? 36 : 24, acc = race ? 14 : 8.5;
+    V.vel = V.vel || new THREE.Vector3(); V.vy = V.vy || 0; V.bob = V.bob || 0; V.bobV = V.bobV || 0; V.roll = V.roll || 0; V.pitch = V.pitch || 0;
+    const f = new THREE.Vector3(Math.sin(V.head), 0, Math.cos(V.head));
+    if (V.air) {
+      V.vy -= g * dt; V.pos.addScaledVector(V.vel, dt); V.pos.y += V.vy * dt;
+      V.pitch += (0.25 - V.pitch) * Math.min(1, dt * 1.2);   // the nose drops in the air
+      V.head -= inp.steer * 0.3 * dt;
+      const gy = heightAt(V.pos.x, V.pos.z);
+      if (V.pos.y <= gy) {
+        const n = normalAt(V.pos.x, V.pos.z), imp = Math.max(0, -(V.vel.x * n.x + V.vy * n.y + V.vel.z * n.z));
+        V.air = false; V.pos.y = gy; V.bobV -= imp * 0.5; V.pitch = 0;
+        if (imp > 4) sprayAt(V.pos, V.vel, Math.min(5, imp * 0.4), 0.45, 18);
+        if (inp.pad) rumble(inp.pad, 120, Math.min(1, imp / 10));
+      }
+    } else {
+      const n = normalAt(V.pos.x, V.pos.z), fw = f.clone().addScaledVector(n, -f.dot(n)).normalize();
+      const ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
+      V.vel.addScaledVector(ga, dt * 0.85);
+      let along = V.vel.dot(fw); const lat = V.vel.clone().addScaledVector(fw, -along); lat.addScaledVector(n, -lat.dot(n));
+      const thr = inp.tuck, brk = inp.brake;
+      along += (thr * acc * Math.max(0, 1 - along / top) - (brk ? (along > 0.5 ? 14 : -4.5 * Math.max(0, 1 + along / 6)) : 0)) * dt;
+      along -= (0.55 * Math.sign(along) + (race ? 0.008 : 0.012) * along * Math.abs(along)) * dt;
+      if (!thr && !brk && Math.abs(along) < 0.3) along *= 0.9;
+      // the skis steer it: quicker slow than fast, reversed going backwards; the back end slides out a little
+      const sp = Math.abs(along), yaw = inp.steer * (race ? 2.0 : 1.7) * Math.min(1, 0.25 + sp / 5) / (1 + sp / 28);
+      V.head -= yaw * Math.sign(along || 1) * dt;
+      lat.multiplyScalar(Math.exp(-(race ? 4.5 : 3.6) * dt));
+      V.vel.copy(fw).multiplyScalar(along).add(lat);
+      // over a crest: airborne
+      const T = 0.2, ax = V.pos.x + V.vel.x * T, az = V.pos.z + V.vel.z * T, arc = V.pos.y + V.vel.y * T - 0.5 * g * T * T;
+      const nx = V.pos.x + V.vel.x * dt, nz = V.pos.z + V.vel.z * dt;
+      if (treeHit(nx, nz, 1.1) >= 0) { if (inp.pad) rumble(inp.pad, 300, Math.min(1, V.vel.length() / 15)); if (V.vel.length() > 10) flash('Tree! 🌲'); V.vel.multiplyScalar(-0.2); }
+      else {
+        const py = V.pos.y; V.pos.x = Math.max(-HALFX + 8, Math.min(HALFX - 8, nx)); V.pos.z = Math.max(-HALFZ + 8, Math.min(HALFZ - 8, nz)); V.pos.y = heightAt(V.pos.x, V.pos.z);
+        if (sp > 9 && heightAt(ax, az) < arc - 0.35) { V.air = true; V.vy = (V.pos.y - py) / dt; }
+      }
+      // the track throws snow
+      if (thr > 0.2 && sp > 2 && Math.random() < 0.8) { const back = V.pos.clone().addScaledVector(fw, -1.6); sprayAt(back, fw.clone().multiplyScalar(-3 - sp * 0.15), 1.2 + sp * 0.05, 0.3, 2); }
+      V.roll += (inp.steer * Math.min(1, sp / 10) * 0.14 - V.roll) * Math.min(1, dt * 5);
+      V.pitch += ((thr - brk) * -0.05 * Math.min(1, sp / 6 + 0.3) - V.pitch) * Math.min(1, dt * 4);
+    }
+    // suspension: a spring under the seat, kicked by landings and by the ground's bumps
+    V.bobV += (-90 * V.bob - 9 * V.bobV) * dt; V.bob += V.bobV * dt; V.bob = Math.max(-0.18, Math.min(0.12, V.bob));
+    V.lean = -inp.steer * Math.min(1, V.vel.length() / 8);   // the rider leans into the turn
+    V.v = V.vel.length();
+    placeVehicle(V);
+    if (inp.pad && V.v > 1) rumble(inp.pad, 60, 0.08 + V.v / 120);
+    P.pos.copy(V.pos); P.head = V.head; P.vel.copy(V.vel);
+    if (race) sledRaceStep(dt);
+  }
+  // the race sled: a low, pointed racing snowmobile in a bright livery with a number board
+  function raceSledGeometry(col, num) {
+    const P2 = [], blk = '#15181c', gry = '#9aa5b1', wht = '#f4f6f8';
+    P2.push([bx(0.95, 0.32, 2.2, 0, 0.5, 0.1), col]);                                  // belly pan
+    const hood = new THREE.CylinderGeometry(0.2, 0.52, 1.15, 4, 1); hood.rotateY(Math.PI / 4); hood.rotateX(Math.PI / 2); hood.scale(1, 0.75, 1); hood.translate(0, 0.78, 1.0); P2.push([hood, col]);
+    P2.push([bx(0.98, 0.05, 1.5, 0, 0.67, 0.15), wht]);                                  // livery stripe
+    P2.push([bx(0.6, 0.22, 0.05, 0, 1.06, 0.5, -0.9), '#9fd0ea']);                        // short windscreen
+    P2.push([bx(0.5, 0.2, 1.25, 0, 0.9, -0.55), blk]);                                   // seat
+    P2.push([bx(1.0, 0.05, 0.06, 0, 1.08, 0.3), blk]); [-0.5, 0.5].forEach((x) => P2.push([bx(0.08, 0.1, 0.1, x, 1.08, 0.3), '#222']));   // bars and grips
+    P2.push([bx(0.55, 0.4, 2.3, 0, 0.24, -0.45), blk]);                                  // track tunnel
+    for (let k = 0; k < 14; k++) P2.push([bx(0.56, 0.05, 0.05, 0, 0.03, -1.55 + k * 0.16), '#2b2f36']);   // lugs
+    P2.push([bx(0.5, 0.35, 0.05, 0, 0.55, -1.62), blk]);                                 // snow flap
+    [-0.52, 0.52].forEach((x) => { P2.push([bx(0.11, 0.05, 1.15, x, 0.03, 1.25), gry]); P2.push([bx(0.05, 0.5, 0.08, x, 0.3, 1.15), col]); P2.push([bx(0.25, 0.06, 0.9, x * 0.92, 0.42, -0.35), gry]); });   // skis, struts, running boards
+    P2.push([bx(0.3, 0.12, 0.04, 0, 0.78, 1.55), '#fff6c2']);                             // light
+    const g2 = merge(P2);
+    // the number board on the nose
+    const c = document.createElement('canvas'); c.width = 128; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 96); x.fillStyle = '#111'; x.font = 'bold 72px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(num), 64, 52);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const grp = new THREE.Group(); grp.add(new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshLambertMaterial({ map: tx })); plate.position.set(0, 0.9, 1.33); plate.rotation.x = -0.65; grp.add(plate);
+    grp.traverse((o) => { if (o.isMesh) o.castShadow = SHADOWS; });
+    return grp;
+  }
+  // a rider on each racing sled: a simple suited figure crouched over the bars
+  function sledRiderMesh(col) {
+    const m = new THREE.MeshLambertMaterial({ color: col }), d = new THREE.MeshLambertMaterial({ color: '#222' }), grp = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.3), m); torso.position.set(0, 1.3, -0.3); torso.rotation.x = 0.55; grp.add(torso);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshLambertMaterial({ color: '#f4f6f8' })); helm.position.set(0, 1.62, -0.05); grp.add(helm);
+    [-1, 1].forEach((sd) => {
+      const th = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.5), d); th.position.set(sd * 0.17, 1.02, -0.35); grp.add(th);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.5, 0.14), d); sh.position.set(sd * 0.3, 0.72, -0.2); sh.rotation.x = 0.35; grp.add(sh);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.55), m); arm.position.set(sd * 0.3, 1.3, 0.05); arm.rotation.x = 0.45; grp.add(arm);
+    });
+    return grp;
+  }
+
+  // ---- the sled race, in the style of the old console snowmobile racers: get on the race sled at the top of Upper
+  // Tommy's Trail and you're on the grid with three other sleds; race them round the east and south side of the
+  // mountain down Upper Tommy's and on down Lower Beginner's Luck to the base, through the checkpoints
+  const sledRace = { route: null, L: 0, on: false, bots: [], cps: [], next: 0, t: 0, count: 0, sled: null, hud: null };
+  function buildSledRace() {
+    const tr = (n) => { const t = W.trails.filter((q) => q.n === n).sort((a, b) => b.p.length - a.p.length)[0]; return t ? downhill(t.p) : null; };
+    const a = tr("Upper Tommy's Trail"), b = tr("Lower Beginner's Luck"); if (!a) return;
+    const pts = a.concat(b && Math.hypot(b[0][0] - a[a.length - 1][0], b[0][1] - a[a.length - 1][1]) < 150 ? b : []);
+    // resample every 4 m, and smooth so the racing line flows
+    const raw = []; for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), n = Math.max(1, Math.ceil(L / 4)); for (let k = 0; k < n; k++) raw.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / n, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / n]); }
+    raw.push(pts[pts.length - 1]);
+    for (let it = 0; it < 6; it++) for (let i = 1; i < raw.length - 1; i++) raw[i] = [(raw[i - 1][0] + 2 * raw[i][0] + raw[i + 1][0]) / 4, (raw[i - 1][1] + 2 * raw[i][1] + raw[i + 1][1]) / 4];
+    const s = [0]; for (let i = 1; i < raw.length; i++) s.push(s[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+    sledRace.route = raw; sledRace.s = s; sledRace.L = s[s.length - 1];
+    for (let d = 60; d < sledRace.L - 20; d += 60) sledRace.cps.push(routeAt(d));
+    sledRace.cps.push(routeAt(sledRace.L - 2));
+    // the race sled, parked on the grid, and the start banner
+    const st = routeAt(6), m = raceSledGeometry('#e8541e', 1);
+    const V = { kind: 'race', mesh: m, pos: new THREE.Vector3(st.x, heightAt(st.x, st.z), st.z), head: st.h, v: 0, name: 'race sled', seat: [1.02, -0.5] };
+    scene.add(m); vehicles.push(V); placeVehicle(V); sledRace.sled = V; sledRace.home = { x: st.x, z: st.z, h: st.h };
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = '#111'; x.fillRect(0, 0, 512, 96); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#fff' : '#111'; x.fillRect(i * 32, 0, 32, 14); x.fillStyle = i % 2 ? '#111' : '#fff'; x.fillRect(i * 32, 82, 32, 14); }
+    x.fillStyle = '#ffd23f'; x.font = 'bold 50px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SLED RACE', 256, 50);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const ban = new THREE.Group(), post = new THREE.MeshLambertMaterial({ color: '#1f2933' }), b0 = routeAt(14);
+    for (const sd of [-1, 1]) { const px = b0.x + Math.cos(b0.h) * 6 * sd, pz = b0.z - Math.sin(b0.h) * 6 * sd, p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.2, 0.3), post); p.position.set(px, heightAt(px, pz) + 2.1, pz); ban.add(p); }
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.6), new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide })); pl.position.set(b0.x, heightAt(b0.x, b0.z) + 3.6, b0.z); pl.rotation.y = b0.h + Math.PI; ban.add(pl);
+    scene.add(ban);
+    const hud = document.createElement('div'); hud.style.cssText = 'position:absolute;right:16px;top:60px;background:rgba(16,42,67,.82);color:#fff;padding:8px 14px;border-radius:12px;font:600 15px system-ui,sans-serif;text-align:right;display:none;pointer-events:none';
+    document.body.appendChild(hud); sledRace.hud = hud;
+  }
+  function routeAt(d) {
+    const R = sledRace.route, s = sledRace.s; let i = 1; while (i < s.length - 1 && s[i] < d) i++;
+    const u = Math.max(0, Math.min(1, (d - s[i - 1]) / (s[i] - s[i - 1] || 1))), a = R[i - 1], b = R[i];
+    return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, h: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+  }
+  const routeProgress = (x, z, near) => {   // distance along the route nearest (x, z), searching round a guess
+    const R = sledRace.route, s = sledRace.s; let best = 1e9, bi = 0, ic = 0; while (ic < s.length - 1 && s[ic] < near) ic++;
+    const i0 = Math.max(0, ic - 30), i1 = Math.min(R.length - 1, ic + 60);
+    for (let i = i0; i <= i1; i++) { const d = (R[i][0] - x) ** 2 + (R[i][1] - z) ** 2; if (d < best) { best = d; bi = i; } }
+    return s[bi];
+  };
+  function startSledRace() {
+    const SR = sledRace; if (!SR.route) return;
+    SR.on = true; SR.next = 0; SR.t = 0; SR.count = 3; SR.prog = 6; SR.done = false;
+    const V = SR.sled, h = SR.home; V.pos.set(h.x, heightAt(h.x, h.z), h.z); V.head = h.h; V.vel = new THREE.Vector3(); V.air = false; placeVehicle(V);
+    // three rivals beside you on the grid, each with its own pace and line
+    SR.bots.forEach((B) => scene.remove(B.mesh)); SR.bots = [];
+    [['#1f6fd6', 2, 2.8, 24], ['#2fa84f', 3, -2.8, 22.5], ['#f2c12e', 4, 0, 23.3]].forEach(([col, num, off, vmax], i) => {
+      const mesh = raceSledGeometry(col, num); mesh.add(sledRiderMesh(col)); scene.add(mesh);
+      SR.bots.push({ mesh, d: i === 2 ? 0 : 6, off, lane: off, v: 0, vmax: vmax * (0.96 + Math.random() * 0.06), ph: Math.random() * 6, pos: new THREE.Vector3(), head: 0, vy: 0, y: 0, done: 0 });
+    });
+    V.pos.x += Math.cos(h.h) * 0; SR.hud.style.display = 'block';
+    flash('Sled race: 3 · 2 · 1 …');
+  }
+  function endSledRace() { const SR = sledRace; SR.on = false; SR.hud.style.display = 'none'; SR.bots.forEach((B) => scene.remove(B.mesh)); SR.bots = []; }
+  function sledRaceStep(dt) {
+    const SR = sledRace; if (!SR.on) return;
+    const V = SR.sled;
+    if (SR.count > 0) { SR.count -= dt; V.vel.set(0, 0, 0); const h = SR.home; V.pos.set(h.x, heightAt(h.x, h.z), h.z); V.head = h.h; placeVehicle(V); SR.hud.innerHTML = `<div style="font-size:34px">${Math.ceil(SR.count)}</div>Sled race`; if (SR.count <= 0) flash('Go!'); }
+    else if (!SR.done) SR.t += dt;
+    // rivals: follow the route at their pace (slower in the bends), weaving a little, bumping over the snow
+    SR.bots.forEach((B) => {
+      if (SR.count > 0) { B.v = 0; } else {
+        const a = routeAt(B.d), b = routeAt(B.d + 25), bend = Math.abs(wrapA(b.h - a.h));
+        const want = B.vmax * (1 - Math.min(0.45, bend * 0.9)) * (B.done ? 0.2 : 1);
+        const gap = (SR.prog - B.d) / 80; const rubber = 1 + Math.max(-0.15, Math.min(0.12, gap * 0.1));   // keep it close
+        B.v += (want * rubber - B.v) * Math.min(1, dt * 0.7); B.d += B.v * dt;
+        if (B.d >= SR.L - 2 && !B.done) { B.done = SR.t; }
+      }
+      B.ph += dt * 0.6; B.off += (B.lane + Math.sin(B.ph) * 2.5 - B.off) * Math.min(1, dt);
+      const p = routeAt(Math.min(SR.L, B.d)), x = p.x + Math.cos(p.h) * B.off, z = p.z - Math.sin(p.h) * B.off;
+      B.pos.set(x, heightAt(x, z), z); B.head = p.h;
+      const n = normalAt(x, z), f = new THREE.Vector3(Math.sin(p.h), 0, Math.cos(p.h)); f.addScaledVector(n, -f.dot(n)).normalize();
+      const r = new THREE.Vector3().crossVectors(n, f).normalize();
+      B.mesh.position.copy(B.pos).addScaledVector(n, 0.03 * Math.sin(B.ph * 17)); B.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, n, f));
+      if (B.v > 3 && Math.random() < 0.5) sprayAt(B.pos.clone().addScaledVector(f, -1.6), f.clone().multiplyScalar(-4), 1.5, 0.3, 1);
+    });
+    if (SR.count > 0) return;
+    // you: progress along the route and the checkpoints
+    SR.prog = routeProgress(V.pos.x, V.pos.z, SR.prog);
+    const cp = SR.cps[SR.next];
+    if (cp && Math.hypot(V.pos.x - cp.x, V.pos.z - cp.z) < 22) { SR.next++; if (SR.next === SR.cps.length) { SR.done = true; finishSledRace(); return; } }
+    const place = 1 + SR.bots.filter((B) => B.d > SR.prog || B.done).length;
+    const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+    SR.hud.innerHTML = `<div style="font-size:30px">${['1st', '2nd', '3rd', '4th'][place - 1]}</div>${fmt(SR.t)} · checkpoint ${SR.next + 1}/${SR.cps.length}`;
+    // stuck in the trees, or lost: back onto the route
+    SR.stuck = V.v < 1.5 ? (SR.stuck || 0) + dt : 0;
+    if (SR.stuck > 2.5 || (cp && Math.hypot(V.pos.x - cp.x, V.pos.z - cp.z) > 200)) { SR.stuck = 0; flash('Back on the course'); const q = routeAt(SR.prog); V.pos.set(q.x, heightAt(q.x, q.z), q.z); V.head = q.h; V.vel.set(0, 0, 0); }
+  }
+  function finishSledRace() {
+    const SR = sledRace, place = 1 + SR.bots.filter((B) => B.done && B.done <= SR.t).length;
+    const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+    showTrick(`${['🥇 1st', '🥈 2nd', '🥉 3rd', '4th'][place - 1]} · ${fmt(SR.t)}`, "Sled race: Upper Tommy's and Lower Beginner's Luck"); trickT = 5;
+    if (window.cranmoreMissions) window.cranmoreMissions.event('sledrace', place);
+    setTimeout(endSledRace, 4000);
   }
 
   // ---- a sign at the top of every trail: its name, its difficulty, and open or closed today
@@ -1020,7 +1197,7 @@
       if (inp.lift && !liftHeld) {   // get off beside it
         const V = P.drive, side = V.kind === 'cat' ? 3.2 : 1.6;
         P.pos.set(V.pos.x + Math.cos(V.head) * side, 0, V.pos.z - Math.sin(V.head) * side); P.pos.y = heightAt(P.pos.x, P.pos.z);
-        P.vel.set(0, 0, 0); P.drive = null; rider.visible = true; liftHeld = true; updateTrees(P.pos.x, P.pos.z, true); return;
+        P.vel.set(0, 0, 0); P.drive = null; rider.visible = true; liftHeld = true; updateTrees(P.pos.x, P.pos.z, true); if (V.kind === 'race' && sledRace.on) endSledRace(); return;
       }
       liftHeld = inp.lift; drive(dt, inp); return;
     }
@@ -1038,6 +1215,8 @@
     P.comp += (0 - P.comp) * Math.min(1, dt * 5);
     // W / RT: slow, you skate (push off one leg, then the other); fast, you tuck
     const skating = !P.air && inp.tuck > 0.3 && speed < 9;
+    // skating while sliding backwards: spin round to face the way you're going first, then skate forwards
+    if (skating && speed > 0.6 && Math.cos(P.head - Math.atan2(P.vel.x, P.vel.z)) < -0.2) { P.head += Math.PI; P.yawVis -= Math.PI; }
     P.skate += ((skating ? 1 : 0) - P.skate) * Math.min(1, dt * 6);
     P.tuck += ((skating || P.air ? 0 : inp.tuck) - P.tuck) * Math.min(1, dt * 6);
     P.brake += (inp.brake - P.brake) * Math.min(1, dt * 12);
@@ -1188,18 +1367,19 @@
     // keep to the mapped mountain
     P.pos.x = Math.max(-HALFX + 5, Math.min(HALFX - 5, P.pos.x)); P.pos.z = Math.max(-HALFZ + 5, Math.min(HALFZ - 5, P.pos.z));
     // lifts: at a bottom station, ride
-    const near = lifts.find((L) => !L.carpet && L.up && Math.hypot(P.pos.x - L.a.x, P.pos.z - L.a.z) < 22);
+    const near = lifts.find((L) => (L.carpet ? L.belt && Math.hypot(P.pos.x - L.a.x, P.pos.z - L.a.z) < 6 : L.up && Math.hypot(P.pos.x - L.a.x, P.pos.z - L.a.z) < 22));
     const pr = $('prompt'), tl = $('t-lift');
     const car = vehicles.find((V) => Math.hypot(P.pos.x - V.pos.x, P.pos.z - V.pos.z) < (V.kind === 'cat' ? 7 : 4.5));
     if (car && P.vel.length() < 4) {
       pr.hidden = false; tl.hidden = false; tl.textContent = 'Drive';
       pr.textContent = `${usingPad ? 'Y' : matchMedia('(pointer: coarse)').matches ? 'Drive' : 'E'}: drive the ${car.name}`;
-      if (inp.lift && !liftHeld) { if (window.cranmoreMissions) window.cranmoreMissions.event('drive', car.kind); P.drive = car; car.v = 0; rider.visible = car.kind !== 'cat'; pr.hidden = true; flash(`${usingPad ? 'RT go · LT brake/reverse · Y get off' : 'W go · S brake/reverse · E get off'}`); }
+      if (inp.lift && !liftHeld) { if (window.cranmoreMissions) window.cranmoreMissions.event('drive', car.kind === 'race' ? 'sled' : car.kind); P.drive = car; if (car.kind === 'race') startSledRace(); car.v = 0; rider.visible = car.kind !== 'cat'; pr.hidden = true; flash(`${usingPad ? 'RT go · LT brake/reverse · Y get off' : 'W go · S brake/reverse · E get off'}`); }
     } else if (near && P.vel.length() < 6) { tl.textContent = 'Ride';
       const st = status('lifts', near.name), closed = st === 'closed';
       pr.hidden = false; tl.hidden = closed;
       pr.textContent = closed ? `${near.name} is closed today` : `${usingPad ? 'Y' : matchMedia('(pointer: coarse)').matches ? 'Ride' : 'E'}: ride the ${near.name}`;
-      if (!closed && inp.lift && !liftHeld) { P.riding = { L: near, t: 0 }; if (window.cranmoreMissions) window.cranmoreMissions.event('lift', near.name); const seat = body.getObjectByName('seat'); seat.clear(); const cm = new THREE.Mesh(chairGeometry(near.seats || 3, (LIFT_KIND[near.name.toLowerCase()] || {}).color || '#3e4c59'), new THREE.MeshLambertMaterial({ vertexColors: true })); cm.position.set(0.28 * ((near.seats || 3) - 1) / 2 - 0.28 * ((near.seats || 3) - 1), 2.75, 0.05); seat.add(cm); pr.hidden = true; tl.hidden = true; }
+      if (!closed && inp.lift && !liftHeld && near.carpet) { P.riding = { L: near, t: 0, carpet: true }; pr.hidden = true; tl.hidden = true; }
+      else if (!closed && inp.lift && !liftHeld) { P.riding = { L: near, t: 0 }; if (window.cranmoreMissions) window.cranmoreMissions.event('lift', near.name); const seat = body.getObjectByName('seat'); seat.clear(); const cm = new THREE.Mesh(chairGeometry(near.seats || 3, (LIFT_KIND[near.name.toLowerCase()] || {}).color || '#3e4c59'), new THREE.MeshLambertMaterial({ vertexColors: true })); cm.position.set(0.28 * ((near.seats || 3) - 1) / 2 - 0.28 * ((near.seats || 3) - 1), 2.75, 0.05); seat.add(cm); pr.hidden = true; tl.hidden = true; }
     } else { pr.hidden = true; tl.hidden = true; }
     liftHeld = inp.lift;
   }
@@ -1445,6 +1625,18 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function rideLift(dt, inp) {
     const R = P.riding, L = R.L;
+    if (R.carpet) {
+      // standing on the belt as it creeps up the hill (about 1.5 m/s here; hold jump to hurry it)
+      R.fast = (R.fast || 1) + ((inp && inp.jump ? 4 : 1) - (R.fast || 1)) * Math.min(1, dt * 4);
+      R.t += dt * 1.5 * R.fast / L.len;
+      const p = along(L.belt, Math.min(1, R.t)); P.pos.copy(p); P.head = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z); P.vel.set(0, 0, 0);
+      if (R.t >= 1) {
+        const dir = new THREE.Vector3(L.b.x - L.a.x, 0, L.b.z - L.a.z).normalize();
+        P.pos.set(L.b.x + dir.x * 4, 0, L.b.z + dir.z * 4); P.pos.y = heightAt(P.pos.x, P.pos.z);
+        const n = normalAt(P.pos.x, P.pos.z); P.head = Math.atan2(n.x, n.z); P.riding = null;
+      }
+      return;
+    }
     // a sped-up ride; hold jump (Space / A) to fast-forward to the top
     R.fast = (R.fast || 1) + ((inp && inp.jump ? 4 : 1) - (R.fast || 1)) * Math.min(1, dt * 4);
     R.t += dt * 40 * R.fast / L.len;
@@ -1577,7 +1769,8 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   function poseRider(dt) {
     rider.position.copy(P.pos);
     let n;
-    if (P.riding) n = new THREE.Vector3(0, 1, 0);
+    if (P.riding && !P.riding.carpet) n = new THREE.Vector3(0, 1, 0);
+    else if (P.riding) { n = new THREE.Vector3(0, 1, 0); rider.position.y = P.pos.y; }
     else if (!P.air && !P.drive && !P.grind) { const fp = footprint(P.pos.x, P.pos.z, P.head + (P.skid || 0), sport === 'ski' ? 0.85 : 0.75); n = fp.n.clone(); rider.position.y = fp.y + 0.01; }
     else n = P.grind ? new THREE.Vector3(0, 1, 0) : normalAt(P.pos.x, P.pos.z);
     // ease the stance onto the new plane so crossing from one patch of snow to the next doesn't twitch
@@ -1591,7 +1784,8 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       const off = new THREE.Vector3(0, 0.9, 0).sub(new THREE.Vector3(0, 0.9, 0).applyQuaternion(qf)).applyQuaternion(rider.quaternion);
       rider.position.add(off); rider.quaternion.multiply(qf);
     }
-    const riding = !!P.riding || !!P.drive, crash = P.crash > 0;
+    const onCarpet = !!(P.riding && P.riding.carpet), onSled = !!(P.drive && P.drive.kind !== 'cat');
+    const riding = (!!P.riding && !onCarpet) || !!P.drive, crash = P.crash > 0;
     if (crash && P.rag) {
       // down: laid out on the snow, rolling over sideways (or head over heels) about your middle as you tumble
       const R = P.rag, ng = normalAt(P.pos.x, P.pos.z), yaw = R.dir + R.yaw;
@@ -1605,9 +1799,9 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       rider.quaternion.copy(q);
       rider.position.set(P.pos.x, heightAt(P.pos.x, P.pos.z), P.pos.z).addScaledVector(ng, 0.9 + (lieH - 0.9) * bb).sub(new THREE.Vector3(0, 0.9, 0).applyQuaternion(q));
     }
-    if (P.drive) { const V = P.drive; rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, 0.62, 0).applyQuaternion(V.mesh.quaternion)).add(new THREE.Vector3(-Math.sin(V.head) * 0.35, 0, -Math.cos(V.head) * 0.35)); rider.quaternion.copy(V.mesh.quaternion); }
+    if (P.drive) { const V = P.drive, seat = V.seat || (V.kind === 'sled' ? [0.86, -0.42] : [0.62, -0.35]); rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, seat[0], seat[1]).applyQuaternion(V.mesh.quaternion)); rider.quaternion.copy(V.mesh.quaternion); }
     body.rotation.z = crash || riding ? 0 : P.lean * (sport === 'board' ? 0.8 : 1);
-    body.getObjectByName('seat').visible = !!P.riding;
+    body.getObjectByName('seat').visible = !!P.riding && !onCarpet;
     body.getObjectByName('gear').position.y = riding ? 0.12 : 0;
     const pro = body.userData.pro, usePro = !!pro && !P.riding && !P.drive;
     if (pro) {
@@ -1679,7 +1873,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       const rag = crash && P.rag ? { t: P.rag.t, a: sat(P.vel.length() / 5) * (P.rag.rest > 0 ? 0 : 1), seed: P.rag.seed } : null;
       person.pose({ crouch: P.air ? 0.45 + 0.3 * P.grabMix : k + S * 0.25, tuck: P.tuck, grab: P.grabMix, lean: P.air || sport === 'board' ? 0 : P.lean, skid: P.air ? 0 : P.skid,
         load: P.air || crash ? 0 : ch, knees, twist: air ? Math.max(-1, Math.min(1, P.spinRate / 8.1)) * 0.5 : 0, hug, spread, flail: P.recover ? Math.min(1, Math.abs(P.recover.bal)) : 0, rag,
-        sit: riding ? 1 : 0, fall: crash ? 1 : 0, board: sport === 'board', legs, swing: S * swing, pole,
+        sit: riding && !onSled ? 1 : 0, sled: onSled ? { lean: P.drive.lean || 0 } : null, fall: crash ? 1 : 0, board: sport === 'board', legs, swing: S * swing, pole,
         plant: P.plant && !P.air ? { sd: P.plant.i ? 'R' : 'L', k: Math.sin(Math.PI * (1 - P.plant.t / 0.42)) } : null });
       // the body rides over the gliding ski
       person.holder.position.x = S * (pushL ? -1 : 1) * 0.1 * ext; person.holder.rotation.z = S * (pushL ? 1 : -1) * 0.1 * ext;
@@ -1696,7 +1890,8 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       // a deeper crouch: hold the landing clip a little later into its compression as you tuck
       if (A.land) A.land.time = person.tc;
       if (person.mixer) person.mixer.update(dt);
-      person.holder.position.y = riding ? (person.cc ? -0.05 : 0.05) : 0;
+      person.holder.position.y = riding ? (person.cc ? (onSled ? -(person.hipY || 0.9) : -0.05) : 0.05) : 0;
+      if (person.cc && person.hipY == null) { person.holder.updateMatrixWorld(true); const hp = person.bone.Hip.getWorldPosition(new THREE.Vector3()); person.holder.worldToLocal(hp); person.hipY = hp.y; }
       // boot soles on the skis' top, not through them, however deep the crouch
       if (!riding) {
         body.updateMatrixWorld(true);
@@ -1816,9 +2011,10 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     return (body.userData.contacts = out);
   }
 
+  const placeAtSafe = (x, z, head) => window.cranmore3d.placeAt(x, z, head);
   window.cranmore3d = { camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
-    rider: () => rider, body: () => body, skiers: () => skiers, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
+    rider: () => rider, body: () => body, skiers: () => skiers, sledRace: () => sledRace, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
