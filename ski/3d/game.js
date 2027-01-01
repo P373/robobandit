@@ -39,7 +39,8 @@
   }
 
   let W, G, HQ, NX, NZ, CELL, HALFX, HALFZ;
-  const heightAt = (x, z) => {
+  const heightAt = (x, z) => gridAt(x, z) + (FEAT.length ? featAt(x, z) : 0);
+  const gridAt = (x, z) => {
     let fx = (x + HALFX) / CELL, fz = (z + HALFZ) / CELL;
     fx = Math.max(0, Math.min(NX - 1.001, fx)); fz = Math.max(0, Math.min(NZ - 1.001, fz));
     const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
@@ -86,8 +87,132 @@
     ]);
     W = w; G = w.grid; NX = G.nx; NZ = G.nz; CELL = G.cell; HQ = new Uint16Array(hb);
     HALFX = (NX - 1) * CELL / 2; HALFZ = (NZ - 1) * CELL / 2;
-    buildTerrain(tex); buildTrees(tb); buildLifts(); liftModel.then((g) => g && upgradeLifts(g)); buildBuildings(); buildFar(fb, ftex); buildSigns(); buildVehicles();
+    shapeTerrain(); buildTerrain(tex); buildPark(); buildTrees(tb); buildLifts(); liftModel.then((g) => g && upgradeLifts(g)); buildBuildings(); buildFar(fb, ftex); buildSigns(); buildVehicles();
   };
+
+  // ---- the snow as the groomers leave it: on every trail the hollows are filled and the humps cut down (the cats push
+  // snow off the high spots into the low ones), so the pistes run smooth across; Competition Slope is groomed flat
+  // across like a race hill, with a few big rollers left in it
+  const HW = { novice: 19, easy: 17, beginner: 17, intermediate: 15, advanced: 13, expert: 12, freestyle: 12 };
+  const downhill = (p) => (gridAt(p[0][0], p[0][1]) < gridAt(p[p.length - 1][0], p[p.length - 1][1]) ? p.slice().reverse() : p);
+  function shapeTerrain() {
+    const N = NX * NZ, Hf = new Float32Array(N), mask = new Float32Array(N), comp = new Float32Array(N), sC = new Float32Array(N);
+    for (let k = 0; k < N; k++) Hf[k] = HQ[k] * G.scale;
+    const paint = (p, hw, arr, sArr) => {
+      let s0 = 0;
+      for (let q = 1; q < p.length; q++) {
+        const [ax, az] = p[q - 1], [bx, bz] = p[q], L = Math.hypot(bx - ax, bz - az) || 1e-6, ux = (bx - ax) / L, uz = (bz - az) / L;
+        const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - hw + HALFX) / CELL)), i1 = Math.min(NX - 1, Math.ceil((Math.max(ax, bx) + hw + HALFX) / CELL));
+        const j0 = Math.max(0, Math.floor((Math.min(az, bz) - hw + HALFZ) / CELL)), j1 = Math.min(NZ - 1, Math.ceil((Math.max(az, bz) + hw + HALFZ) / CELL));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          const x = i * CELL - HALFX, z = j * CELL - HALFZ, t = Math.max(0, Math.min(L, (x - ax) * ux + (z - az) * uz));
+          const d = Math.hypot(x - ax - ux * t, z - az - uz * t), m = d < hw - 6 ? 1 : d < hw ? (hw - d) / 6 : 0, k = j * NX + i;
+          if (m > arr[k]) { arr[k] = m; if (sArr) sArr[k] = s0 + t; }
+        }
+        s0 += L;
+      }
+      return s0;
+    };
+    const blur = (src, r) => {
+      let a = Float32Array.from(src), b = new Float32Array(N);
+      for (let pass = 0; pass < 2; pass++) {
+        for (let j = 0; j < NZ; j++) { let acc = 0; const row = j * NX; for (let i = -r; i <= r; i++) acc += a[row + Math.max(0, Math.min(NX - 1, i))];
+          for (let i = 0; i < NX; i++) { b[row + i] = acc / (2 * r + 1); acc += a[row + Math.min(NX - 1, i + r + 1)] - a[row + Math.max(0, i - r)]; } }
+        for (let i = 0; i < NX; i++) { let acc = 0; for (let j = -r; j <= r; j++) acc += b[Math.max(0, Math.min(NZ - 1, j)) * NX + i];
+          for (let j = 0; j < NZ; j++) { a[j * NX + i] = acc / (2 * r + 1); acc += b[Math.min(NZ - 1, j + r + 1) * NX + i] - b[Math.max(0, j - r) * NX + i]; } }
+      }
+      return a;
+    };
+    let compL = 0;
+    W.trails.forEach((t) => {
+      if (t.g) return;
+      paint(t.p, HW[t.d] || 15, mask);
+      if (t.n === 'Competition Slope') compL = paint(downhill(t.p), (HW[t.d] || 15) + 3, comp, sC);
+    });
+    const B = blur(Hf, 3);
+    for (let k = 0; k < N; k++) if (mask[k]) { const d = B[k] - Hf[k]; Hf[k] += mask[k] * (d > 0 ? 0.85 * d : 0.4 * d); }
+    if (compL) {
+      const B2 = blur(Hf, 6);
+      for (let k = 0; k < N; k++) if (comp[k]) {
+        Hf[k] += comp[k] * (B2[k] - Hf[k]);
+        // rollers: big, smooth swells across the whole slope, 18 m long and 1.4 m high
+        for (const f of [0.3, 0.5, 0.7]) { const u = (sC[k] - f * compL) / 9; if (Math.abs(u) < 1) Hf[k] += comp[k] * 1.4 * Math.cos(u * Math.PI / 2) ** 2; }
+      }
+    }
+    for (let k = 0; k < N; k++) HQ[k] = Math.max(0, Math.min(65535, Math.round(Hf[k] / G.scale)));
+  }
+
+  // ---- terrain parks: snow features built on the park trails. Morton's 60 gets the big line: four tabletops (a
+  // kicker, a flat deck to clear, a long landing) and two rails; the other parks small kickers, boxes and a rail.
+  // The features are part of the snow (heightAt), so you ride up them, pop off the lips and land on the knuckles
+  const FEAT = [], RAILS = [];
+  const PARKS = {
+    "Morton's 60": [['t', 45, 0, 2.6, 9, 8, 16, 10], ['t', 103, 0, 2.8, 9, 11, 17, 10], ['t', 164, 0, 3.0, 10, 13, 18, 11], ['t', 230, 0, 2.8, 9, 11, 17, 10], ['r', 288, -3.5, 0.95, 10], ['b', 318, 3.5, 0.7, 9]],
+    'The 38 Terrain Park': [['t', 22, 0, 1.0, 5, 2, 7, 6], ['b', 55, 0, 0.55, 7]],
+    "Reed's Progression Park": [['t', 40, 0, 0.9, 5, 2, 7, 7], ['t', 85, 0, 1.2, 6, 3, 8, 7], ['b', 130, -2, 0.5, 7], ['t', 170, 0, 1.4, 6, 4, 9, 8], ['r', 220, 2, 0.7, 8]],
+    "Tschol's Terrain Garden": [['t', 35, 0, 1.2, 6, 3, 8, 7], ['b', 80, 2, 0.55, 7], ['t', 120, 0, 1.6, 7, 5, 10, 8], ['r', 170, -2, 0.8, 8]],
+  };
+  const runPt = (p, s) => { let acc = 0; for (let q = 1; q < p.length; q++) { const L = Math.hypot(p[q][0] - p[q - 1][0], p[q][1] - p[q - 1][1]); if (acc + L >= s || q === p.length - 1) { const u = Math.min(1, (s - acc) / L), dx = (p[q][0] - p[q - 1][0]) / L, dz = (p[q][1] - p[q - 1][1]) / L; return [p[q - 1][0] + dx * L * u, p[q - 1][1] + dz * L * u, dx, dz]; } acc += L; } };
+  const tableH = (f, u, v) => {
+    const av = Math.abs(v), hw = f.w / 2 + 1.5; if (av > hw) return 0;
+    let h; if (u < -f.Lr) return 0; else if (u < 0) h = f.H * ((u + f.Lr) / f.Lr) ** 2; else if (u < f.Ld) h = f.H; else if (u < f.Ld + f.Ll) h = f.H * 0.5 * (1 + Math.cos(Math.PI * (u - f.Ld) / f.Ll)); else return 0;
+    const sv = Math.min(1, (hw - av) / 1.5); return h * sv * sv * (3 - 2 * sv);
+  };
+  function featAt(x, z) {
+    let h = 0;
+    for (const f of FEAT) {
+      if (Math.abs(x - f.cx) > f.R || Math.abs(z - f.cz) > f.R) continue;
+      const rx = x - f.x, rz = z - f.z; h = Math.max(h, tableH(f, rx * f.dx + rz * f.dz, -rx * f.dz + rz * f.dx));
+    }
+    return h;
+  }
+  function buildPark() {
+    const geos = [];
+    for (const name in PARKS) {
+      const t = W.trails.filter((q) => q.n === name).sort((a, b) => b.p.length - a.p.length)[0]; if (!t) continue;
+      const p = downhill(t.p);
+      PARKS[name].forEach(([k, s, off, H, a, b, c, w]) => {
+        const at = runPt(p, s); if (!at) return;
+        const [x0, z0, dx, dz] = at, x = x0 - dz * off, z = z0 + dx * off;
+        if (k === 't') { const f = { x, z, dx, dz, H, Lr: a, Ld: b, Ll: c, w }; const mid = (b + c - a) / 2; f.cx = x + dx * mid; f.cz = z + dz * mid; f.R = (a + b + c) / 2 + w; FEAT.push(f); }
+        else {
+          // a rail or a box, with a little snow ramp up to it
+          const ramp = { x, z, dx, dz, H: H - 0.12, Lr: 4, Ld: 0.8, Ll: 1.2, w: 3 }; ramp.cx = x; ramp.cz = z; ramp.R = 6; FEAT.push(ramp);
+          const L = a, xs = x + dx * 0.6, zs = z + dz * 0.6;
+          RAILS.push({ x0: xs, z0: zs, dx, dz, L, box: k === 'b', h: H, y0: 0, y1: 0 });
+        }
+      });
+    }
+    // rails follow the ground under them (set after every feature is in place)
+    RAILS.forEach((R) => { R.y0 = gridAt(R.x0, R.z0) + R.h; R.y1 = gridAt(R.x0 + R.dx * R.L, R.z0 + R.dz * R.L) + R.h; });
+    // the features' snow, drawn finer than the terrain: white, with blue dye lines on the lips and knuckles
+    const snowM = new THREE.MeshLambertMaterial({ vertexColors: true });
+    FEAT.forEach((f) => {
+      const u0 = -f.Lr - 0.5, u1 = f.Ld + f.Ll + 0.5, v0 = f.w / 2 + 1.7, nu = Math.ceil((u1 - u0) / 0.5), nv = Math.ceil(v0 * 2 / 0.5);
+      const geo = new THREE.PlaneGeometry(1, 1, nu, nv), pa = geo.attributes.position, col = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) {
+        const u = u0 + (pa.getX(i) + 0.5) * (u1 - u0), v = (pa.getY(i)) * v0 * 2, x = f.x + f.dx * u - f.dz * v, z = f.z + f.dz * u + f.dx * v;
+        const fh = tableH(f, u, v); pa.setXYZ(i, x, gridAt(x, z) + featAt(x, z) + (fh > 0.02 ? 0.03 : -0.25), z);
+        const dye = fh > 0.3 && (Math.abs(u) < 0.22 || (f.Ld > 1.5 && Math.abs(u - f.Ld) < 0.22)) ? 1 : 0;
+        col.set(dye ? [0.2, 0.45, 0.95] : [0.95, 0.965, 0.99], i * 3);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      // PlaneGeometry faces +z; after placing vertices in world space make sure the faces point up
+      const nrm = geo.attributes.normal; let up = 0; for (let i = 0; i < nrm.count; i++) up += nrm.getY(i);
+      if (up < 0) { const idx = geo.index.array; for (let i = 0; i < idx.length; i += 3) { const tmp = idx[i]; idx[i] = idx[i + 2]; idx[i + 2] = tmp; } geo.computeVertexNormals(); }
+      const m = new THREE.Mesh(geo, snowM); m.receiveShadow = true; m.castShadow = SHADOWS; scene.add(m);
+    });
+    const steel = new THREE.MeshLambertMaterial({ color: '#c2cad3' }), dark = new THREE.MeshLambertMaterial({ color: '#2f3a45' }), top = new THREE.MeshLambertMaterial({ color: '#f2c12e' });
+    RAILS.forEach((R) => {
+      const yaw = Math.atan2(R.dx, R.dz), pitch = Math.atan2(R.y1 - R.y0, R.L), len = Math.hypot(R.L, R.y1 - R.y0);
+      const grp = new THREE.Group(); grp.position.set(R.x0, R.y0, R.z0); grp.rotation.set(0, yaw, 0, 'YXZ'); scene.add(grp);
+      const inner = new THREE.Group(); inner.rotation.x = -pitch; grp.add(inner);
+      if (R.box) { const bx3 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, len), top); bx3.position.set(0, -0.06, len / 2); inner.add(bx3); const side = new THREE.Mesh(new THREE.BoxGeometry(0.46, R.h - 0.1, len), dark); side.position.set(0, -0.06 - (R.h - 0.1) / 2, len / 2); inner.add(side); }
+      else { const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 10), steel); pipe.rotation.x = Math.PI / 2; pipe.position.set(0, -0.05, len / 2); inner.add(pipe); }
+      for (let u = 0.3; u < R.L; u += R.box ? 100 : 2.2) { const gy = gridAt(R.x0 + R.dx * u, R.z0 + R.dz * u), ry = R.y0 + (R.y1 - R.y0) * u / R.L, post = new THREE.Mesh(new THREE.BoxGeometry(0.07, ry - gy + 0.3, 0.07), dark); post.position.set(R.x0 + R.dx * u, (ry + gy - 0.3) / 2 - 0.08, R.z0 + R.dz * u); scene.add(post); }
+      grp.traverse((o) => { if (o.isMesh) o.castShadow = SHADOWS; });
+    });
+  }
 
   function buildTerrain(tex) {
     const geo = new THREE.PlaneGeometry((NX - 1) * CELL, (NZ - 1) * CELL, NX - 1, NZ - 1);
@@ -702,11 +827,17 @@
       const ax = Math.abs(g.axes[0]) > 0.12 ? g.axes[0] : 0;
       if (ax || g.buttons.some((b) => b.pressed)) usingPad = true;
       inp.steer += ax;
-      inp.tuck = Math.max(inp.tuck, g.buttons[7] ? g.buttons[7].value : 0);
-      inp.brake = Math.max(inp.brake, g.buttons[6] ? g.buttons[6].value : 0);
+      // triggers: a dead zone, since some pads rest a little pressed (that read as a constant half tuck)
+      const trig = (i) => { const v = g.buttons[i] ? g.buttons[i].value : 0; return v < 0.15 ? 0 : (v - 0.15) / 0.85; };
+      inp.tuck = Math.max(inp.tuck, trig(7));
+      inp.brake = Math.max(inp.brake, trig(6));
       inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8); inp.cam = inp.cam || btn(11); inp.dUp = btn(12) && !padPrev[12]; inp.dDown = btn(13) && !padPrev[13];
       const rx = Math.abs(g.axes[2]) > 0.3 ? g.axes[2] : 0, ry = Math.abs(g.axes[3]) > 0.3 ? g.axes[3] : 0;
-      inp.spinAx = rx; inp.flipAx = -ry; if (!inp.grab) inp.grab = btn(5) ? 'mute' : btn(4) ? 'tail' : '';
+      // right stick circles the camera round you (click it to swing back behind); in the air the left stick spins
+      // (left/right) and flips (up/down)
+      camIn.x = rx; camIn.y = ry; if (btn(10)) camIn.reset = true;
+      const ly = Math.abs(g.axes[1]) > 0.5 ? g.axes[1] : 0;
+      inp.spinAx = 0; inp.flipAx = -ly; if (!inp.grab) inp.grab = btn(5) ? 'mute' : btn(4) ? 'tail' : '';
       inp.pad = g; inp.start = btn(9) && !padPrev[9]; inp.aNew = btn(0) && !padPrev[0];
       padPrev = g.buttons.map((b) => b.pressed);
     }
@@ -866,13 +997,15 @@
   const sat = (v) => Math.max(0, Math.min(1, v));
   const CHARGE = 0.9;   // seconds of holding jump for the deepest crouch and the biggest pop
   const P = { drive: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0, skate: 0, skateT: 0, leg: 0, charge: 0, yawVis: 0, spin: 0,
-    edge: 0, side: 1, skid: 0, brake: 0, wobble: 0, comp: 0, flip: 0, spinRate: 0, flipRate: 0, flipArm: true, airT: 0, peak: 0, popped: false, grab: '', grabMix: 0, grabs: [], grabT: 0, hold: 0, landT: 0, score: 0, lift: 0, combo: { n: 0, pts: 0, t: 0 } };
+    edge: 0, side: 1, skid: 0, brake: 0, wobble: 0, comp: 0, flip: 0, spinRate: 0, flipRate: 0, flipArm: true, airT: 0, peak: 0, popped: false, grab: '', grabMix: 0, grabs: [], grabT: 0, hold: 0, landT: 0, score: 0, lift: 0, combo: { n: 0, pts: 0, t: 0 },
+    slopeS: 0.2, grind: null, railT: 0, railName: '', recover: null, rag: null, popT: 0, skateDur: 0.45 };
   const startAtSummit = () => {
     // the top of Middle, below the summit hut, pointing down the fall line
     const t = W.trails.find((x) => x.n === 'Middle') || W.trails[0];
     const [ax, az] = t.p[0];
     P.pos.set(ax, 0, az); P.pos.y = heightAt(ax, az);
     const n = normalAt(ax, az); P.head = Math.atan2(n.x, n.z); P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true;
+    P.rag = null; P.grind = null; P.recover = null; clearGear();
     updateTrees(P.pos.x, P.pos.z, true);
   };
   const g = 9.81;
@@ -892,11 +1025,7 @@
       liftHeld = inp.lift; drive(dt, inp); return;
     }
     if (P.riding) { rideLift(dt, inp); return; }
-    if (P.crash > 0) {
-      P.crash -= dt; P.vel.multiplyScalar(Math.exp(-3 * dt)); P.pos.addScaledVector(P.vel, dt); P.pos.y = heightAt(P.pos.x, P.pos.z);
-      if (P.crash <= 0) { P.vel.set(0, 0, 0); }
-      return;
-    }
+    if (P.crash > 0) { ragStep(dt); return; }
     const n = footprint(P.pos.x, P.pos.z, P.head).n.clone();
     const ski = sport === 'ski';
     const speed = P.vel.length();
@@ -923,8 +1052,9 @@
     P.charge = inp.jump ? P.charge + dt : 0;
     const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
     const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
+    if (P.grind) { grindStep(dt, inp, pop); jumpHeld = inp.jump; return; }
     if (P.air) {
-      P.airT += dt;
+      P.airT += dt; P.popT = Math.max(0, P.popT - dt);
       // popped just as you leave a lip: timed right, the lip throws you much higher
       if (pop && !P.popped && P.airT < 0.16) { P.vy += pop * (1.75 - 2 * P.airT); P.popped = true; if (P.airT < 0.1) flash('Perfect pop!'); }
       // spins (A/D, stick) and flips (W/S, right stick: pressed after you leave the snow) build while held; let go
@@ -932,7 +1062,7 @@
       if (!inp.tuck && !inp.brake && !inp.flipAx) P.flipArm = true;
       const flipIn = P.flipArm ? clamp1((inp.tuck > 0.5 ? 1 : 0) - (inp.brake > 0.5 ? 1 : 0) + (inp.flipAx || 0)) : 0;
       const turnInAir = (angle, rate, input, top, interval) => {
-        if (input) return rate + (input * top - rate) * Math.min(1, 13 * dt);
+        if (input) return rate + (input * top - rate) * Math.min(1, 8 * dt);   // a body takes a moment to wind up
         const target = Math.round((angle + rate * 0.085) / interval) * interval, delta = target - angle;
         if (Math.abs(delta) > 1.26) return rate + (0 - rate) * Math.min(1, (rate * delta < 0 ? 6 : 1.1) * dt);
         return rate + (Math.max(-top, Math.min(top, delta * 10)) - rate) * Math.min(1, 24 * dt);
@@ -951,6 +1081,7 @@
       P.vy -= g * dt; P.pos.addScaledVector(P.vel, dt); P.pos.y += P.vy * dt;
       P.peak = Math.max(P.peak, P.pos.y - heightAt(P.pos.x, P.pos.z));
       const gy = heightAt(P.pos.x, P.pos.z);
+      if (P.vy < 1 && tryGrind()) { jumpHeld = inp.jump; return; }
       if (P.pos.y <= gy) { P.pos.y = gy; land(n, inp, ski); if (P.crash > 0) return; }
     } else {
       // the edge rolls toward the stick; the turn it carves tightens with speed, up to a limit
@@ -959,19 +1090,32 @@
       // a new turn: plant the inside pole to mark it (steering right plants the right pole)
       if (e > 0.2 && Math.sign(P.edge) !== P.side && speed > 4 && ski) P.plant = { i: P.edge > 0 ? 1 : 0, t: 0.42 };
       if (e > 0.2) P.side = Math.sign(P.edge);
+      // a hard landing: a moment to catch your balance (steer against the way you're tipping) or you go down
+      if (P.recover) {
+        const R = P.recover; R.t += dt;
+        R.bal += (R.bal * (2.4 + 1.6 * R.sev) + inp.steer * 4.2 + R.dir * 0.4) * dt;
+        P.wobble = Math.max(P.wobble, 0.8);
+        if (Math.abs(R.bal) > 1) { P.recover = null; wipeout(speed, 'Lost it!'); return; }
+        if (R.t > R.win) { P.recover = null; flash('Saved it!'); R.award(); P.wobble = 0.55; }
+      }
       const leanT = (P.edge * Math.min(1, speed / 8) * 0.55 - Math.sign(P.skid) * Math.min(1, Math.abs(P.skid)) * 0.45 * sat(speed / 3)) * (1 + 0.3 * P.wobble * Math.sin(performance.now() / 60));
-      P.lean += (leanT - P.lean) * Math.min(1, dt * 8);
+      P.lean += (leanT + (P.recover ? P.recover.bal * 0.55 : 0) - P.lean) * Math.min(1, dt * 8);
       // a carved turn follows the ski's sidecut: radius = sidecut radius × cos(edge angle) (16 m for a carving ski,
       // 8 m for a board; edges up to 65°), until the sideways pull passes what the edges can hold (about 1.3 g)
       const Rsc = ski ? 16 : 8, phi = e * 1.13, Rt = Rsc * Math.cos(phi);
       let rate = Math.min(speed / Math.max(3, Rt) + 0.55 * sat(1 - speed / 6), 12.7 / Math.max(1, speed) + 0.25) + 0.35 * P.brake;
       rate = Math.max(rate, 1.8 * sat(1 - speed / 7));   // slow, you skid or step round
-      P.head -= Math.sign(P.edge) * e * rate * (ski ? 1 : 0.92) * (1 - 0.55 * P.wobble) * dt;
+      const sw = isSwitch();   // riding backwards: turns come slower and less sure
+      P.head -= Math.sign(P.edge) * e * rate * (ski ? 1 : 0.92) * (sw ? 0.78 : 1) * (1 - 0.55 * P.wobble) * dt;
+      if (sw && speed > 12) P.wobble = Math.max(P.wobble, 0.12 * sat((speed - 12) / 10));
       // gravity along the slope, snow friction, air drag
       const ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
-      // a flat-backed tuck pointed down the fall line runs away with you (more than real physics on a hill this size
-      // would give, so the steepest pitches reach 100 mph and more)
-      if (P.tuck > 0.1 && ga.dot(fwd) > 0) ga.multiplyScalar(1 + 1.6 * P.tuck * sat(ga.dot(fwd) / ga.length()));
+      // how steep it's been lately (the last second or so): the top speed you can hold comes from it, about 30 mph
+      // on a gentle pitch, 50 on a blue, 100+ tucked on the steepest chutes; a tuck on the steep stuff runs away
+      // with you (a little more than real physics on a hill this size would give)
+      const sinS = Math.sqrt(Math.max(0, 1 - n.y * n.y));
+      P.slopeS += (sinS - P.slopeS) * Math.min(1, dt * 0.9);
+      if (P.tuck > 0.1 && ga.dot(fwd) > 0) ga.multiplyScalar(1 + 1.3 * P.tuck * sat((P.slopeS - 0.17) / 0.2) * sat(ga.dot(fwd) / ga.length()));
       P.vel.addScaledVector(ga, dt);
       P.vel.addScaledVector(n, -P.vel.dot(n));
       const along = P.vel.dot(fwd);
@@ -983,13 +1127,18 @@
       // braking at speed is a hockey stop: the skis come round sideways and scrub hard
       const sv = Math.abs(a2);
       const decel = (0.045 * n.y * g) + (0.0062 * (1 - 0.68 * P.tuck) + 0.0012 * e * e) * sv * sv + 0.9 * e * e * sat(sv / 5)
-        + P.brake * (5 + 0.45 * sv) + (isSwitch() ? 0.3 : 0) + P.wobble * 0.9;
+        + P.brake * (5 + 0.45 * sv) + (isSwitch() ? 0.3 : 0) + P.wobble * 0.9
+        + Math.min(3, Math.max(0, sv - Math.max(10, (5 + 84 * P.slopeS) * (0.7 + 0.3 * P.tuck) * (sw ? 0.88 : 1))) * 0.5);
       a2 = Math.sign(a2) * Math.max(0, sv - decel * dt);
       P.skid += ((P.brake > 0.3 && sv > 4 ? -P.side * P.brake * 1.45 : -P.edge * 0.08) - P.skid) * Math.min(1, dt * 9);
       // skating: a push every half second, off alternate legs, along the way you're pointing
+      // skating: strokes off alternate legs; the thrust comes while the leg drives out and back (the first 55% of the
+      // stroke), so the body surges forward with each push. Strokes lengthen as you get going
       if (skating) {
         P.skateT -= dt;
-        if (P.skateT <= 0) { P.skateT = ski ? 0.45 : 0.65; P.leg ^= 1; a2 += (a2 < -0.5 ? -1 : 1) * (ski ? 1.9 : 1.3); if (inp.pad) rumble(inp.pad, 50, 0.2); }
+        if (P.skateT <= 0) { P.skateDur = (ski ? 0.42 : 0.62) + 0.025 * Math.min(8, sv); P.skateT = P.skateDur; P.leg ^= 1; if (inp.pad) rumble(inp.pad, 50, 0.2); }
+        const ph = 1 - P.skateT / P.skateDur;
+        if (ph < 0.55) a2 += (ski ? 1.9 : 1.3) * (Math.PI / 2) * Math.sin(Math.PI * ph / 0.55) / (0.55 * P.skateDur) * dt * (1 - 0.6 * sat((sv - 8) / 3));
       }
       a2 = Math.max(-52, Math.min(52, a2));
       P.vel.copy(fwd).multiplyScalar(a2).add(lat);
@@ -998,7 +1147,7 @@
       const hit = treeHit(nx, nz, 0.35);
       if (hit >= 0) {
         const sp = P.vel.length();
-        if (sp > 6) { P.crash = 1.6; P.vel.multiplyScalar(-0.15); flash('Tree! 🌲'); endCombo(); if (inp.pad) rumble(inp.pad, 400, 1); }
+        if (sp > 6) { P.vel.multiplyScalar(-0.25); wipeout(sp, 'Tree! 🌲'); if (inp.pad) rumble(inp.pad, 400, 1); }
         else {   // slow: glance off the trunk and slide round it
           const tx = P.pos.x - TX[hit], tz = P.pos.z - TZ[hit], tl = Math.hypot(tx, tz) || 1, into = (P.vel.x * tx + P.vel.z * tz) / tl;
           if (into < 0) { P.vel.x -= into * tx / tl; P.vel.z -= into * tz / tl; }
@@ -1010,8 +1159,10 @@
       P.pos.x = nx; P.pos.z = nz;
       const gy = heightAt(P.pos.x, P.pos.z);
       P.pos.y = gy;
-      const takeoff = (vy, popped) => { P.air = true; P.vy = vy; P.vel.y = 0; P.pos.y += 0.05; P.popped = popped; P.airT = 0; P.peak = 0;
-        P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabs = []; P.grabT = 0; P.hold = 0; P.grabMix = 0; P.flipArm = !(inp.tuck > 0.3 || inp.brake > 0.3); };
+      if (tryGrind()) { jumpHeld = inp.jump; return; }
+      // a hockey stop or a hard carve throws up snow
+      if (Math.abs(P.skid) > 0.6 && speed > 6 && Math.random() < 0.7) sprayAt(P.pos, P.vel, Math.min(4, speed * 0.2), 0.3);
+      const takeoff = (vy, popped) => goAir(vy, popped, inp.tuck > 0.3 || inp.brake > 0.3);
       if (pop && speed < 40) {
         // timing: pop on the lip of a bump or a kicker (the snow ahead falls away from the line you're on, or you're
         // riding up a ramp) and the pop is far bigger than on a flat pitch
@@ -1073,41 +1224,222 @@
     const flips = Math.round(P.flip / (Math.PI * 2)), flipErr = P.flip - flips * Math.PI * 2;
     const halfs = Math.round(P.spin / Math.PI);
     const impact = Math.max(0, -(P.vel.x * n.x + P.vy * n.y + P.vel.z * n.z));
-    const offAxis = Math.hypot(spinErr / (ski ? 1.06 : 0.95), flipErr / 0.95);
+    // forgiving: up to about 55° off square you ride it out, to about 70° you get a moment to catch it; past that you
+    // catch an edge and go down
+    const offAxis = Math.hypot(spinErr / (ski ? 1.25 : 1.15), flipErr / 1.1);
     const load = impact + Math.max(0, hs - 24) * 0.15 + offAxis * 2.5 + P.wobble * 2.4;
-    const grade = P.grabMix > 0.62 || offAxis > 1 || load > 13.8 ? 'crash'
-      : offAxis > 0.6 || P.grabMix > 0.28 || P.wobble > 0.72 ? 'back-seat' : load > 7.6 || offAxis > 0.38 ? 'heavy' : 'stomped';
-    const name = trickName(halfs, flips, P.grabs);
+    const grade = offAxis > 1.0 || load > 24 || P.grabMix > 0.9 ? 'crash'
+      : load > 12.5 || offAxis > 0.7 || P.grabMix > 0.45 ? 'recover'
+      : offAxis > 0.5 || P.grabMix > 0.25 || P.wobble > 0.72 ? 'back-seat' : load > 7.6 || offAxis > 0.38 ? 'heavy' : 'stomped';
+    let name = trickName(halfs, flips, P.grabs);
+    if (P.railT > 0.25) name = [P.railName, name].filter(Boolean).join(' to ');
     P.lastLand = { impact: +impact.toFixed(2), spinErr: +spinErr.toFixed(2), flipErr: +flipErr.toFixed(2), load: +load.toFixed(2), wob: +P.wobble.toFixed(2), grade };
     P.air = false; P.flip = 0; P.flipRate = 0; P.spinRate = 0; P.landT = 0;
     if (inp.pad) rumble(inp.pad, 90 + impact * 20, Math.min(1, 0.2 + impact / 12));
+    if (impact > 5) sprayAt(P.pos, P.vel, Math.min(5, impact * 0.35), 0.45, 20);
     if (grade === 'crash') {
-      P.crash = 1.6; P.spin = 0; P.vel.multiplyScalar(0.4);
-      flash(P.grabMix > 0.62 ? 'Still grabbing!' : offAxis > 1 ? 'Landed sideways!' : 'Too hard a landing!');
-      endCombo(); if (inp.pad) rumble(inp.pad, 400, 1); return;
+      P.spin = 0; P.vel.y += P.vy;
+      wipeout(Math.hypot(hs, impact), P.grabMix > 0.9 ? 'Still grabbing!' : offAxis > 1.0 ? 'Caught an edge!' : 'Too hard a landing!');
+      if (inp.pad) rumble(inp.pad, 400, 1); return;
     }
     // keep the speed along the snow, along the line you land on (backwards if you came round that way)
     P.head = back ? vh + Math.PI : vh;
     if (halfs % 2 && !back) P.head = vh;   // spotted round: the heading already says which way you face
     const fwd = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head)); fwd.addScaledVector(n, -fwd.dot(n)).normalize();
     const v = P.vel.clone().add(new THREE.Vector3(0, P.vy, 0)); v.addScaledVector(n, -v.dot(n));
-    const along = v.dot(fwd), loss = { stomped: 0.02, heavy: 0.11, 'back-seat': 0.23 }[grade];
+    const along = v.dot(fwd), loss = { stomped: 0.02, heavy: 0.11, 'back-seat': 0.23, recover: 0.3 }[grade];
     P.vel.copy(fwd).multiplyScalar(along * (1 - loss)).addScaledVector(v.sub(fwd.clone().multiplyScalar(along)), 0.3);
     P.comp = Math.min(1, impact / 12 + P.peak * 0.03);
     if (grade === 'back-seat') P.wobble = 0.93; else if (grade === 'heavy') P.wobble = Math.max(P.wobble, 0.31);
+    if (grade === 'recover') {
+      // about to go down: tipping one way; half a second or so to catch it
+      const sev = Math.min(1, Math.max(0, (load - 12.5) / 10) + Math.max(0, offAxis - 0.7) * 2.5);
+      const dir = Math.sign(spinErr || (Math.random() - 0.5)) || 1;
+      P.recover = { t: 0, win: 0.75 - 0.25 * sev, sev, dir, bal: dir * (0.25 + 0.2 * sev), award: () => {} };
+      flash(`Catch it! ${dir > 0 ? '← A' : 'D →'}`);
+    }
     // points: air time, rotation, flips and grabs, scaled by how clean the landing was
-    const air = P.airT, pts0 = (air > 0.6 ? Math.round(air * 60) : 0) + Math.abs(halfs) * 90 + Math.abs(flips) * 450
+    const air = P.airT; let pts0 = (air > 0.6 ? Math.round(air * 60) : 0) + Math.abs(halfs) * 90 + Math.abs(flips) * 450
       + P.grabs.length * 120 + Math.round(P.grabT * 150);
-    const mult = { stomped: 1, heavy: 0.6, 'back-seat': 0.3 }[grade];
+    const mult = { stomped: 1, heavy: 0.6, 'back-seat': 0.3, recover: 0.3 }[grade];
     P.spin = 0;
+    if (P.railT > 0.25) { pts0 += 150 + Math.round(P.railT * 250); P.railT = 0; }
     if (!name && air < 0.9) return;
+    if (grade === 'recover') { const g0 = P.recover; g0.award = () => scoreIt(name, halfs, flips, air, grade, pts0, mult); return; }
+    scoreIt(name, halfs, flips, air, grade, pts0, mult);
+  }
+  function scoreIt(name, halfs, flips, air, grade, pts0, mult) {
     if (name) P.combo.n++;
     const pts = Math.round(pts0 * mult * Math.max(1, P.combo.n));
     P.combo.pts += pts; P.combo.t = 4; P.score += pts;
     if (window.cranmoreMissions) window.cranmoreMissions.trick({ name, halfs, flips, grabs: P.grabs.slice(), air, grade, pts, switchLand: isSwitch() });
-    showTrick(name || `${air.toFixed(1)} s of air`, `${{ stomped: 'Stomped!', heavy: 'Heavy landing', 'back-seat': 'Back seat…' }[grade]}  +${pts.toLocaleString()}${P.combo.n > 1 ? ` ×${P.combo.n}` : ''}${halfs % 2 ? ' · to switch' : ''}`);
+    showTrick(name || `${air.toFixed(1)} s of air`, `${{ stomped: 'Stomped!', heavy: 'Heavy landing', 'back-seat': 'Back seat…', recover: 'Saved it!' }[grade]}  +${pts.toLocaleString()}${P.combo.n > 1 ? ` ×${P.combo.n}` : ''}${halfs % 2 ? ' · to switch' : ''}`);
     $('score').hidden = false; $('score').textContent = `${P.score.toLocaleString()} pts`;
   }
+  // leaving the snow (off a lip, a pop, or the end of a rail)
+  function goAir(vy, popped, armed) {
+    P.air = true; P.vy = vy; P.vel.y = 0; P.pos.y += 0.05; P.popped = popped; P.airT = 0; P.peak = 0; P.popT = popped ? 0.14 : 0;
+    P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabs = []; P.grabT = 0; P.hold = 0; P.grabMix = 0; P.flipArm = !armed; P.railT = 0;
+  }
+  // ---- rails and boxes: ride or drop onto one moving along it and you slide it to the end (Space pops you off)
+  function tryGrind() {
+    for (const R of RAILS) {
+      const rx = P.pos.x - R.x0, rz = P.pos.z - R.z0, u = rx * R.dx + rz * R.dz;
+      if (u < 0 || u > R.L - 0.6) continue;
+      if (Math.abs(-rx * R.dz + rz * R.dx) > (R.box ? 0.5 : 0.38)) continue;
+      const ry = R.y0 + (R.y1 - R.y0) * u / R.L, dy = P.pos.y - ry;
+      if (dy < -0.35 || dy > 0.7) continue;
+      const va = P.vel.x * R.dx + P.vel.z * R.dz; if (va < 2) continue;
+      const railYaw = Math.atan2(R.dx, R.dz), ang = wrapA(P.head - railYaw), side = Math.abs(ang) > 0.6 && Math.abs(ang) < Math.PI - 0.6;
+      if (!side) P.head = Math.abs(ang) < Math.PI / 2 ? railYaw : railYaw + Math.PI;
+      else P.head = railYaw + Math.sign(ang) * Math.PI / 2;
+      P.air = false; P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabMix = 0; P.recover = null;
+      P.grind = { R, u, v: va, t: 0, name: side ? (sport === 'ski' ? (R.box ? 'Box slide' : 'Rail slide') : (R.box ? 'Boardslide' : 'Boardslide')) : (R.box ? 'Box 50-50' : '50-50') };
+      flash(P.grind.name);
+      return true;
+    }
+    return false;
+  }
+  function grindStep(dt, inp, pop) {
+    const G_ = P.grind, R = G_.R, sl = (R.y1 - R.y0) / R.L;
+    G_.t += dt; G_.v += (-g * sl / Math.sqrt(1 + sl * sl) - 0.7) * dt; G_.u += G_.v * dt;
+    P.pos.set(R.x0 + R.dx * G_.u, R.y0 + sl * G_.u + (R.box ? 0.0 : 0.02), R.z0 + R.dz * G_.u);
+    P.vel.set(R.dx * G_.v, 0, R.dz * G_.v);
+    P.lean = 0.08 * Math.sin(G_.t * 9); P.tuck = 0; P.skid = 0;
+    if (pop || G_.u >= R.L || G_.u < 0 || G_.v < 0.6) {
+      P.grind = null; goAir(sl * G_.v + (pop ? pop * 0.75 : 0.3), !!pop, false); P.railT = G_.t; P.railName = G_.name;
+    }
+  }
+
+  // ---- wipeouts, yard-sale style: you go down like a rag doll and tumble on down the hill, sliding to a stop, skis
+  // and poles flying off (the harder the fall, the more of them), in a burst of snow; then you get up and your gear's
+  // back on
+  function wipeout(sp, msg) {
+    P.crash = 1; P.air = false; P.recover = null; P.grind = null; P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabMix = 0; P.skate = 0; P.tuck = 0;
+    const h = Math.hypot(P.vel.x, P.vel.z), k = h > 0.1 ? Math.min(1, 30 / h) * 0.85 : 0;
+    P.vel.set(P.vel.x * k, 0, P.vel.z * k);
+    const dir = h > 0.5 ? Math.atan2(P.vel.x, P.vel.z) : P.head;
+    P.rag = { t: 0, rest: 0, roll: 0, dir, sp0: sp, seed: Math.random() * 10, mode: sp > 9 && Math.random() < 0.45 ? 'tumble' : 'roll', side: Math.random() < 0.5 ? 1 : -1, lost: { ski: [false, false], pole: [false, false] }, yaw: 0, spin: (Math.random() - 0.5) * 3 };
+    flash(msg); endCombo();
+    sprayAt(P.pos, P.vel, 1.5 + sp * 0.22, 0.3 + Math.min(1, sp / 20) * 0.45, Math.min(200, 20 + sp * 7));
+    yardSale(sp);
+  }
+  function ragStep(dt) {
+    const R = P.rag; if (!R) { P.crash = 0; return; }
+    R.t += dt;
+    const n = normalAt(P.pos.x, P.pos.z), ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
+    P.vel.addScaledVector(ga, dt); P.vel.addScaledVector(n, -P.vel.dot(n));
+    const sp = P.vel.length(), mu = 0.45 + 0.35 * R.t, dec = mu * g * n.y + 0.02 * sp * sp;
+    if (sp > 1e-3) P.vel.multiplyScalar(Math.max(0, sp - dec * dt) / sp);
+    const nx = P.pos.x + P.vel.x * dt, nz = P.pos.z + P.vel.z * dt;
+    if (treeHit(nx, nz, 0.4) >= 0) P.vel.multiplyScalar(-0.2); else { P.pos.x = nx; P.pos.z = nz; }
+    P.pos.y = heightAt(P.pos.x, P.pos.z);
+    // rolling over and over while there's speed in it, then settling flat on your back or front
+    const rate = Math.min(9, sp / 0.35) * (R.mode === 'tumble' ? 0.8 : 1);
+    if (sp > 1.2) R.roll += rate * dt; else R.roll += (Math.round(R.roll / Math.PI) * Math.PI - R.roll) * Math.min(1, dt * 4);
+    R.yaw += R.spin * dt * sat(sp / 4);
+    if (sp > 3 && Math.random() < 0.4) sprayAt(P.pos, P.vel, 0.6 + sp * 0.08, 0.3, 2);
+    if (sp < 0.35 && R.t > 0.9) { R.rest += dt; P.vel.set(0, 0, 0); }
+    if (R.rest > 1.4) {
+      // back up: facing down the hill, gear back on
+      P.crash = 0; P.rag = null; P.vel.set(0, 0, 0); P.head = Math.atan2(n.x, n.z) || R.dir; P.lean = 0; P.wobble = 0; clearGear();
+      flash('Back on your feet');
+    }
+  }
+  // skis and poles off the rider: copies of them thrown clear, bouncing and sliding to a stop
+  const loose = [];
+  function yardSale(sp) {
+    const L = P.rag.lost, skis = body.userData.skis, poles = body.userData.poles;
+    if (!skis || (body.userData.pro && body.userData.pro.holder.visible)) return;
+    const r = Math.random;
+    if (sp > 15) { L.ski = [true, true]; L.pole = [true, true]; }
+    else if (sp > 8) { const i = r() < 0.5 ? 0 : 1; L.ski[i] = true; L.pole[i] = true; if (r() < 0.5) L.pole[1 - i] = true; }
+    else if (sp > 4.5) { if (r() < 0.6) L.pole[r() < 0.5 ? 0 : 1] = true; if (r() < 0.3) L.ski[r() < 0.5 ? 0 : 1] = true; }
+    body.updateMatrixWorld(true);
+    const throwIt = (m, isSki) => {
+      if (!m) return;
+      const c = m.clone(true); if (isSki && m.geometry) c.geometry = m.geometry.clone();
+      m.matrixWorld.decompose(c.position, c.quaternion, c.scale); scene.add(c);
+      const v = P.vel.clone().multiplyScalar(0.5 + 0.5 * r()).add(new THREE.Vector3((r() - 0.5) * 5, 2 + r() * 2 + sp * 0.12, (r() - 0.5) * 5));
+      const w = new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize().multiplyScalar(5 + sp * 0.5);
+      loose.push({ m: c, v, w, ski: isSki, rest: false });
+    };
+    L.ski.forEach((x, i) => x && throwIt(skis[i], true));
+    if (poles) L.pole.forEach((x, i) => x && throwIt(poles[i], false));
+  }
+  function clearGear() { loose.forEach((o) => scene.remove(o.m)); loose.length = 0; }
+  const _lq2 = new THREE.Quaternion(), _m3 = new THREE.Matrix4();
+  function updateLoose(dt) {
+    loose.forEach((o) => {
+      if (o.rest) return;
+      const p = o.m.position, gy = heightAt(p.x, p.z) + (o.ski ? 0.03 : 0.02);
+      if (p.y > gy + 0.02 || o.v.y > 0.5) {
+        o.v.y -= g * dt; p.addScaledVector(o.v, dt);
+        _lq2.setFromAxisAngle(o.w.clone().normalize(), o.w.length() * dt); o.m.quaternion.premultiply(_lq2);
+        if (p.y < gy) { p.y = gy; if (o.v.y < -2) { o.v.y *= -0.3; o.v.x *= 0.7; o.v.z *= 0.7; o.w.multiplyScalar(0.55); } else o.v.y = 0; }
+      } else {
+        // sliding flat on the snow
+        const n = normalAt(p.x, p.z), ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
+        o.v.y = 0; o.v.addScaledVector(ga, dt); o.v.addScaledVector(n, -o.v.dot(n));
+        const s = o.v.length(), dec = (o.ski ? 0.3 : 0.7) * g * n.y + 0.5;
+        if (s > 1e-3) o.v.multiplyScalar(Math.max(0, s - dec * dt) / s);
+        p.addScaledVector(o.v, dt); p.y = heightAt(p.x, p.z) + (o.ski ? 0.03 : 0.02);
+        // lie down flat, long way along the snow
+        const ax = new THREE.Vector3(0, o.ski ? 0 : 1, o.ski ? 1 : 0).applyQuaternion(o.m.quaternion); ax.addScaledVector(n, -ax.dot(n));
+        if (ax.lengthSq() < 1e-4) ax.set(1, 0, 0); ax.normalize();
+        const side = new THREE.Vector3().crossVectors(n, ax);
+        if (o.ski) _m3.makeBasis(side, n, ax); else _m3.makeBasis(side, ax, n.clone().negate());
+        _lq2.setFromRotationMatrix(_m3); o.m.quaternion.slerp(_lq2, Math.min(1, dt * 8));
+        if (s < 0.05) o.rest = true;
+      }
+    });
+  }
+  // ---- snow spray: soft white puffs that burst out and drift down, fading
+  const SPRAY_N = 700, spray = { pos: new Float32Array(SPRAY_N * 3), vel: new Float32Array(SPRAY_N * 3), life: new Float32Array(SPRAY_N), life0: new Float32Array(SPRAY_N), s0: new Float32Array(SPRAY_N), a: new Float32Array(SPRAY_N), s: new Float32Array(SPRAY_N), next: 0, mesh: null };
+  function sprayMesh() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(spray.pos, 3)); geo.setAttribute('a', new THREE.BufferAttribute(spray.a, 1)); geo.setAttribute('s', new THREE.BufferAttribute(spray.s, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { k: { value: 600 } }, transparent: true, depthWrite: false,
+      vertexShader: `#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float a; attribute float s; uniform float k; varying float va;
+void main() { va = a; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = s * k / max(0.5, -mv.z); gl_Position = projectionMatrix * mv;
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader: `#include <common>
+#include <logdepthbuf_pars_fragment>
+varying float va;
+void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) discard; gl_FragColor = vec4(0.96, 0.975, 1.0, va * smoothstep(0.5, 0.05, d));
+#include <logdepthbuf_fragment>
+}`,
+    });
+    spray.mesh = new THREE.Points(geo, mat); spray.mesh.frustumCulled = false; scene.add(spray.mesh);
+  }
+  function sprayAt(p, v, power, size, count = 2) {
+    if (!spray.mesh) sprayMesh();
+    for (let c = 0; c < count; c++) {
+      const i = spray.next; spray.next = (spray.next + 1) % SPRAY_N;
+      const th = Math.random() * Math.PI * 2, up = 0.3 + Math.random() * 0.9, m = power * (0.35 + Math.random() * 0.8);
+      spray.pos[i * 3] = p.x + (Math.random() - 0.5) * 0.8; spray.pos[i * 3 + 1] = p.y + 0.15 + Math.random() * 0.3; spray.pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.8;
+      spray.vel[i * 3] = Math.cos(th) * m + v.x * 0.35; spray.vel[i * 3 + 1] = up * m; spray.vel[i * 3 + 2] = Math.sin(th) * m + v.z * 0.35;
+      spray.life0[i] = spray.life[i] = 0.7 + Math.random() * 1.1; spray.s0[i] = size * (0.6 + Math.random() * 0.8);
+    }
+  }
+  function updateSpray(dt) {
+    if (!spray.mesh) return;
+    spray.mesh.material.uniforms.k.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    const dr = Math.exp(-2.2 * dt);
+    for (let i = 0; i < SPRAY_N; i++) {
+      if (spray.life[i] <= 0) { spray.a[i] = 0; continue; }
+      spray.life[i] -= dt; const f = Math.max(0, spray.life[i] / spray.life0[i]);
+      spray.vel[i * 3] *= dr; spray.vel[i * 3 + 2] *= dr; spray.vel[i * 3 + 1] = spray.vel[i * 3 + 1] * dr - 4 * dt;
+      spray.pos[i * 3] += spray.vel[i * 3] * dt; spray.pos[i * 3 + 1] += spray.vel[i * 3 + 1] * dt; spray.pos[i * 3 + 2] += spray.vel[i * 3 + 2] * dt;
+      spray.a[i] = 0.85 * f * Math.min(1, (1 - f) * 8); spray.s[i] = spray.s0[i] * (1 + (1 - f) * 1.6);
+    }
+    const ga = spray.mesh.geometry.attributes; ga.position.needsUpdate = ga.a.needsUpdate = ga.s.needsUpdate = true;
+  }
+
   let trickT = 0;
   function showTrick(a, b) { const t = $('trick'); t.innerHTML = `<b>${a}</b><span>${b}</span>`; t.classList.remove('out'); t.hidden = false; trickT = 2.2; }
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1158,7 +1490,7 @@
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
     if (overview) $('hint').textContent = usingPad ? 'Left stick move · right stick turn · RT/LT zoom · View: back to skiing' : 'Drag to turn · right-drag or WASD to move · wheel or Q/E to zoom · arrows tilt · M back to skiing';
-    else $('hint').textContent = usingPad ? 'View: map · Stick steer · RT skate/tuck · LT brake · hold A, let go to jump · in the air: sticks spin and flip, RB/LB grab · B 180 · Y lift · X ski/board' : 'A/D steer · W skate/tuck · S brake · hold Space, let go to jump · in the air: A/D spin, W/S flip, Shift/G grab · Q 180 · E lift · M map · R summit';
+    else $('hint').textContent = usingPad ? 'View: map · Stick steer · RT skate/tuck · LT brake · hold A, let go to jump · right stick: camera · in the air: left stick spins and flips, RB/LB grab · B 180 · Y lift · X ski/board' : 'A/D steer · W skate/tuck · S brake · hold Space, let go to jump · in the air: A/D spin, W/S flip, Shift/G grab · Q 180 · E lift · M map · R summit';
   }
 
   // ---- camera: behind and above, swinging round with your line
@@ -1210,6 +1542,7 @@
   }
   const CAMS = [{ n: 'Chase camera', k: 1 }, { n: 'Close camera', k: 0.62 }, { n: 'Far camera', k: 1.75 }];
   let camMode = +(localStorage.getItem('cranmore3d.cam') || 0) % 3, camHeld = false;
+  const camIn = { x: 0, y: 0, reset: false }; let camOrbit = 0, camTilt = 0;
   function updateCamera(dt, first) {
     if (overview > 0.01) {
       // a free camera round the mountain: orbit, zoom and pan
@@ -1227,12 +1560,14 @@
     let d = travel - camHead; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     camHead += d * Math.min(1, dt * 3);
     if (first) camHead = travel;
+    camOrbit += camIn.x * 2.4 * dt; camTilt = Math.max(-0.5, Math.min(1.2, camTilt - camIn.y * 1.4 * dt));
+    if (camIn.reset) { camOrbit = 0; camTilt = 0; camIn.reset = false; }
     const big = P.drive && P.drive.kind === 'cat', back = (big ? 13 : 7) + Math.min(4, sp * 0.12), up = (big ? 5.5 : 2.8) + Math.min(2, sp * 0.05);
-    const cz = CAMS[camMode].k, want = new THREE.Vector3(P.pos.x - Math.sin(camHead) * back * cz, 0, P.pos.z - Math.cos(camHead) * back * cz);
-    want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + up * cz);
+    const cz = CAMS[camMode].k, ch = camHead + camOrbit, tb = Math.cos(camTilt * 0.6), want = new THREE.Vector3(P.pos.x - Math.sin(ch) * back * cz * tb, 0, P.pos.z - Math.cos(ch) * back * cz * tb);
+    want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + (up + camTilt * back * 0.6) * cz);
     if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
     camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 1.2);   // never inside the hill
-    const look = P.pos.clone().add(new THREE.Vector3(Math.sin(camHead) * 6, 1.2, Math.cos(camHead) * 6));
+    const la = Math.max(0, 1 - Math.abs(Math.sin(camOrbit / 2)) * 1.6), look = P.pos.clone().add(new THREE.Vector3(Math.sin(ch) * 6 * la, 1.2, Math.cos(ch) * 6 * la));
     if (first) camLook.copy(look); else camLook.lerp(look, Math.min(1, dt * 8));
     camera.fov += ((62 + Math.min(14, sp * 0.4)) - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
     camera.position.copy(camPos); camera.lookAt(camLook);
@@ -1243,8 +1578,8 @@
     rider.position.copy(P.pos);
     let n;
     if (P.riding) n = new THREE.Vector3(0, 1, 0);
-    else if (!P.air && !P.drive) { const fp = footprint(P.pos.x, P.pos.z, P.head + (P.skid || 0), sport === 'ski' ? 0.85 : 0.75); n = fp.n.clone(); rider.position.y = fp.y + 0.01; }
-    else n = normalAt(P.pos.x, P.pos.z);
+    else if (!P.air && !P.drive && !P.grind) { const fp = footprint(P.pos.x, P.pos.z, P.head + (P.skid || 0), sport === 'ski' ? 0.85 : 0.75); n = fp.n.clone(); rider.position.y = fp.y + 0.01; }
+    else n = P.grind ? new THREE.Vector3(0, 1, 0) : normalAt(P.pos.x, P.pos.z);
     // ease the stance onto the new plane so crossing from one patch of snow to the next doesn't twitch
     poseN.lerp(n, Math.min(1, dt * 20)).normalize(); if (!P.riding && !P.drive) n = poseN.clone(); else poseN.copy(n);
     // stand on the slope, facing the way you point, leaning into the turn
@@ -1257,6 +1592,19 @@
       rider.position.add(off); rider.quaternion.multiply(qf);
     }
     const riding = !!P.riding || !!P.drive, crash = P.crash > 0;
+    if (crash && P.rag) {
+      // down: laid out on the snow, rolling over sideways (or head over heels) about your middle as you tumble
+      const R = P.rag, ng = normalAt(P.pos.x, P.pos.z), yaw = R.dir + R.yaw;
+      const fr = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); fr.addScaledVector(ng, -fr.dot(ng)).normalize();
+      const rr = new THREE.Vector3().crossVectors(ng, fr).normalize();
+      const qb = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rr, ng, fr));
+      let ql, lieH;
+      if (R.mode === 'tumble') { ql = qb.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 + R.roll)); lieH = 0.24 + 0.6 * Math.abs(Math.sin(R.roll)); }
+      else { ql = qb.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), R.side * Math.PI / 2)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R.roll * R.side)); lieH = 0.24; }
+      const b = sat(R.t / 0.35), bb = b * b * (3 - 2 * b), q = rider.quaternion.clone().slerp(ql, bb);
+      rider.quaternion.copy(q);
+      rider.position.set(P.pos.x, heightAt(P.pos.x, P.pos.z), P.pos.z).addScaledVector(ng, 0.9 + (lieH - 0.9) * bb).sub(new THREE.Vector3(0, 0.9, 0).applyQuaternion(q));
+    }
     if (P.drive) { const V = P.drive; rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, 0.62, 0).applyQuaternion(V.mesh.quaternion)).add(new THREE.Vector3(-Math.sin(V.head) * 0.35, 0, -Math.cos(V.head) * 0.35)); rider.quaternion.copy(V.mesh.quaternion); }
     body.rotation.z = crash || riding ? 0 : P.lean * (sport === 'board' ? 0.8 : 1);
     body.getObjectByName('seat').visible = !!P.riding;
@@ -1285,7 +1633,7 @@
         for (const key in w) if (A[key]) { if (!A[key].isRunning()) A[key].play(); A[key].setEffectiveWeight(w[key]); }
         if (A.Turn_Left) A.Turn_Left.time = 0.5; if (A.Turn_Right) A.Turn_Right.time = 0.5;
       }
-      const crouch = Math.min(1, Math.min(1, P.charge / CHARGE) * 0.6 + P.grabMix + P.comp * 0.8);
+      const crouch = Math.min(1, Math.min(1, P.charge / CHARGE) * 0.9 + P.grabMix + P.comp * 0.8);
       pro.holder.rotation.x = crash && pro.kind === 'ski' ? -1.2 : crouch * 0.38;
       pro.holder.scale.y = 1 - crouch * 0.16;
       pro.holder.rotation.z = P.skate * (P.leg ? 0.12 : -0.12);
@@ -1304,11 +1652,11 @@
     if (person && person.cc) {
       // crouch: loading a jump sinks you lower the longer you hold it; landings and tucks fold you too
       const ch = Math.min(1, P.charge / CHARGE);
-      const k = Math.min(1, 0.25 + 0.4 * ch + P.comp * 0.8);
+      const k = Math.min(1, 0.12 + 0.5 * ch + P.comp * 0.8);
       // skating, as the pros do it (a V2 skate): skis in a V, one leg drives out and back off an edged ski while the
       // other glides flat under the body; the pushing leg then lifts and comes back in; both poles plant as each push
       // begins and drive back through it
-      const Tsk = sport === 'ski' ? 0.45 : 0.65, ph = Math.min(1, Math.max(0, 1 - P.skateT / Tsk)), S = P.skate;
+      const Tsk = P.skateDur || 0.45, ph = Math.min(1, Math.max(0, 1 - P.skateT / Tsk)), S = P.skate;
       const ext = ph < 0.55 ? Math.sin((ph / 0.55) * Math.PI / 2) : Math.cos(((ph - 0.55) / 0.45) * Math.PI / 2);
       const lift = ph > 0.55 ? Math.sin(((ph - 0.55) / 0.45) * Math.PI) * 0.1 : 0;
       const pushL = P.leg === 0;   // which leg drives this stroke
@@ -1316,7 +1664,21 @@
       pl.out = S * 0.34 * ext; pl.back = S * 0.16 * ext; pl.lift = S * lift;
       const swing = S ? Math.cos(Math.min(1, ph / 0.6) * Math.PI) : 0;   // 1: poles planted ahead; -1: pushed through
       const pole = S > 0.2 ? [0, 1].map((i) => new THREE.Vector3((i ? -1 : 1) * 0.1, -0.7 - 0.25 * Math.abs(swing), 0.55 * swing).normalize()) : null;
+      // in the air: legs snap straight as you pop, then the knees come up (more in a flip or a fast spin) and reach
+      // back down for the landing; the shoulders lead a spin and the head turns ahead to spot the landing; arms
+      // pulled in to spin or flip fast, out wide to slow down and balance
+      const air = P.air && !riding && !crash, sr = sat(Math.abs(P.spinRate) / 8.1), fr = sat(Math.abs(P.flipRate) / 6.25);
+      let knees = 0;
+      if (air) {
+        const hAG = P.pos.y - heightAt(P.pos.x, P.pos.z);
+        knees = P.popT > 0 ? 0 : sat(P.airT / 0.25) * (0.45 + 0.4 * fr + 0.15 * sr);
+        if (P.vy < 0 && hAG < 1.4) knees *= 0.3 + 0.7 * sat((hAG - 0.2) / 1.2);
+      }
+      const hug = air ? Math.max(sr, fr) * (1 - P.grabMix) : 0;
+      const spread = air ? (1 - hug) * 0.5 * (1 - P.grabMix) : P.recover ? 0.5 + 0.5 * Math.min(1, Math.abs(P.recover.bal)) : 0;
+      const rag = crash && P.rag ? { t: P.rag.t, a: sat(P.vel.length() / 5) * (P.rag.rest > 0 ? 0 : 1), seed: P.rag.seed } : null;
       person.pose({ crouch: P.air ? 0.45 + 0.3 * P.grabMix : k + S * 0.25, tuck: P.tuck, grab: P.grabMix, lean: P.air || sport === 'board' ? 0 : P.lean, skid: P.air ? 0 : P.skid,
+        load: P.air || crash ? 0 : ch, knees, twist: air ? Math.max(-1, Math.min(1, P.spinRate / 8.1)) * 0.5 : 0, hug, spread, flail: P.recover ? Math.min(1, Math.abs(P.recover.bal)) : 0, rag,
         sit: riding ? 1 : 0, fall: crash ? 1 : 0, board: sport === 'board', legs, swing: S * swing, pole,
         plant: P.plant && !P.air ? { sd: P.plant.i ? 'R' : 'L', k: Math.sin(Math.PI * (1 - P.plant.t / 0.42)) } : null });
       // the body rides over the gliding ski
@@ -1356,7 +1718,8 @@
       }
       // skis under the boots
       const skis = body.userData.skis;
-      if (skis) skis.forEach((sk) => (sk.visible = !P.drive));
+      const lost = P.rag && crash ? P.rag.lost : null;
+      if (skis) skis.forEach((sk, i) => (sk.visible = !P.drive && !(lost && lost.ski[i])));
       if (skis && person.cc && !riding) {
         // each ski under its own boot: centred under the boot, lifted with it (the inside ski in a carve, the
         // pushing ski as it comes back in), in a V when skating, rolled onto its inside edge as a leg pushes
@@ -1370,6 +1733,7 @@
           sk.position.set(mid.x, heel[i].y - low, mid.z - 0.09);
           const pushing = (i === 0) === sk8.pushL, sg = i ? -1 : 1;
           sk.rotation.set(0, sg * sk8.S * (pushing ? 0.42 : 0.22), -sg * (pushing ? sk8.S * 0.35 * sk8.ext : 0));
+          if (crash) { sk.position.y = heel[i].y - 0.05; sk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), toe[i].clone().sub(heel[i]).normalize()); }   // tumbling: on the boots whichever way they point
         });
       } else if (skis && person.feet[0]) skis.forEach((sk, i) => { person.feet[i].getWorldPosition(_hv); body.worldToLocal(_hv); sk.position.x += (Math.max(-0.2, Math.min(0.2, _hv.x)) - sk.position.x) * Math.min(1, dt * 20); });
       // the skis bend under load: the outside ski most in a carve, both in a hockey stop, both as you land
@@ -1388,11 +1752,11 @@
         body.updateMatrixWorld(true);
         const bq = body.getWorldQuaternion(new THREE.Quaternion()).invert();
         poles.forEach((p, i) => {
-          p.visible = !crash && !P.drive && !usePro;
+          p.visible = !(lost && lost.pole[i]) && !P.drive && !usePro;
           const G = person.grip(i), d = G.d.clone().applyQuaternion(bq);
           const top = G.p.clone().addScaledVector(G.d, -0.07);
           let L = 1.2; const tip = top.clone().addScaledVector(G.d, L), under = heightAt(tip.x, tip.z) + 0.02 - tip.y;
-          if (under > 0 && !riding) L = Math.max(0.5, L - under / Math.max(0.35, -G.d.y));   // the tip rests on the snow
+          if (under > 0 && !riding && !crash) L = Math.max(0.5, L - under / Math.max(0.35, -G.d.y));   // the tip rests on the snow
           p.position.copy(body.worldToLocal(top));
           p.scale.set(1, L, 1);
           p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
@@ -1415,7 +1779,7 @@
     }
     // ground contact, as foot IK does it: whatever the pose and lean, the lowest points of the skis or board rest on
     // the snow, never in it and never above it
-    if (!riding && !P.air && !crash) {
+    if (!riding && !P.air && !crash && !P.grind) {
       rider.updateMatrixWorld(true);
       const C = contactsFor(usePro ? pro : null);
       let gap = 1e9;
@@ -1453,7 +1817,7 @@
   }
 
   window.cranmore3d = { camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
-    placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; updateTrees(x, z, true); first = true; },
+    placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
     rider: () => rider, body: () => body, skiers: () => skiers, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
@@ -1585,7 +1949,7 @@
       if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
-      frameN++; updateSkiers(dt);
+      frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt);
       if (window.__camHook) window.__camHook();   // tests
       if (SHADOWS) { followSun(overview ? orb.target : P.pos); rider.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
     }

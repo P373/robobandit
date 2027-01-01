@@ -10,7 +10,7 @@
   const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   const RACES = ['Skimeister', 'Arlberg', 'Hurricane', 'East Slope', 'The Ledges', 'South Slope'];
   const TOKENS = 15;
-  const BOT = { Skimeister: 37, Arlberg: 33, Hurricane: 23.5, 'East Slope': 33.5, 'The Ledges': 34, 'South Slope': 32 };
+  const BOT = { Skimeister: 43, Arlberg: 26, Hurricane: 26, 'East Slope': 37, 'The Ledges': 26, 'South Slope': 36, Slalom: 66 };
 
   // ---- the list
   const M = [
@@ -18,8 +18,8 @@
     { id: 'r180', t: 'Ride switch', d: 'Land a 180 and ride away backwards', trick: (e) => Math.abs(e.halfs) % 2 === 1 },
     { id: 'r360', t: 'Land a 360', d: 'Spin with A/D (stick) in the air', trick: (e) => Math.abs(e.halfs) >= 2 },
     { id: 'grab', t: 'Stomp a grab', d: 'Shift / G (RB / LB) in the air, let go before you land', trick: (e) => e.grabs.length && e.grade === 'stomped' },
-    { id: 'back', t: 'Land a backflip', d: 'S (right stick ↓) once you are in the air', trick: (e) => e.flips < 0 },
-    { id: 'front', t: 'Land a front flip', d: 'W (right stick ↑) once you are in the air', trick: (e) => e.flips > 0 },
+    { id: 'back', t: 'Land a backflip', d: 'S (left stick ↓) once you are in the air', trick: (e) => e.flips < 0 },
+    { id: 'front', t: 'Land a front flip', d: 'W (left stick ↑) once you are in the air', trick: (e) => e.flips > 0 },
     { id: 'big', t: 'Two seconds of air', d: 'Find a big roller and pop off its lip', trick: (e) => e.air >= 2 },
     { id: 'r720', t: 'Go big: a 720 or a flip with a 360', d: 'Spin twice, or flip and spin', trick: (e) => Math.abs(e.halfs) >= 4 || (e.flips && Math.abs(e.halfs) >= 2) },
     { id: 'combo', t: 'Combo of three', d: 'Three tricks, each within 4 seconds of the last', check: (G) => G.P.combo.n >= 3 },
@@ -30,6 +30,7 @@
     { id: 'cat', t: 'Drive the groomer', d: 'It lays corduroy behind it', ev: (k, v) => k === 'drive' && v === 'cat' },
     { id: 'tokens', t: `Collect the ${TOKENS} gold snowflakes`, d: 'One on each of the longest trails, a little way down', prog: () => `${S.tokens.length}/${TOKENS}`, check: () => S.tokens.length >= TOKENS },
     ...RACES.map((n) => ({ id: 'race:' + n, t: `Race ${n}`, d: 'Through every gate, top to bottom', race: n })),
+    { id: 'race:Slalom', t: 'Slalom on Competition Slope', d: 'Tight gates, left and right: ski through the start arch or pick it here', race: 'Slalom' },
   ];
   const isDone = (m) => (m.race ? !!S.best[m.race] : !!S.done[m.id]);
   const medal = (n) => { const r = races[n], b = S.best[n]; if (!r || !b) return ''; return b <= r.gold ? '🥇' : b <= r.silver ? '🥈' : b <= r.bronze ? '🥉' : '✓'; };
@@ -119,34 +120,62 @@
       const ref = BOT[n] || len / 13;
       races[n] = { n, p, gates, len, gold: Math.round(ref), silver: Math.round(ref * 1.2), bronze: Math.round(ref * 1.5) };
     }
+    buildSlalom(G);
+  }
+  // ---- the slalom: a course set on Competition Slope that stays up, gates every 18 m swinging 4.5 m either side of
+  // the fall line, a start arch at the top (ski through it and the clock starts) and a finish across the bottom
+  function buildSlalom(G) {
+    const W = G.W(), t = W.trails.filter((x) => x.n === 'Competition Slope').sort((a, b) => b.p.length - a.p.length)[0]; if (!t) return;
+    let p = t.p.slice(); if (G.heightAt(p[0][0], p[0][1]) < G.heightAt(p[p.length - 1][0], p[p.length - 1][1])) p.reverse();
+    const at = (s) => { let acc = 0; for (let i = 1; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + L >= s || i === p.length - 1) { const u = Math.min(1, (s - acc) / L), dx = (p[i][0] - p[i - 1][0]) / L, dz = (p[i][1] - p[i - 1][1]) / L; return { x: p[i - 1][0] + dx * L * u, z: p[i - 1][1] + dz * L * u, dx, dz }; } acc += L; } };
+    let len = 0; for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    const gates = []; let k = 0;
+    for (let s = 40; s < len - 25; s += 18, k++) { const a = at(s), off = (k % 2 ? 1 : -1) * 4.5; gates.push({ x: a.x - a.dz * off, z: a.z + a.dx * off, dx: a.dx, dz: a.dz, half: 2.4, vis: 1.6 }); }
+    const e = at(len - 8); gates.push({ x: e.x, z: e.z, dx: e.dx, dz: e.dz, finish: true });
+    const st = at(22), ref = BOT.Slalom || len / 10.5;
+    const r = races.Slalom = { n: 'Slalom', p, gates, len, start: st, gold: Math.round(ref), silver: Math.round(ref * 1.2), bronze: Math.round(ref * 1.5), perm: [] };
+    // the gates, always up
+    r.gates.forEach((gt, i) => r.perm.push(gateMesh(G, gt, i)));
+    // the start arch: two posts and a banner across the top
+    const arch = new THREE.Group(), y = G.heightAt(st.x, st.z), post = new THREE.MeshLambertMaterial({ color: '#1f2933' });
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.4, 0.25), post); m.position.set(st.x - st.dz * 3.5 * sd, G.heightAt(st.x - st.dz * 3.5 * sd, st.z + st.dx * 3.5 * sd) + 1.7, st.z + st.dx * 3.5 * sd); arch.add(m); }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = '#c8102e'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#fff'; x.font = 'bold 60px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SLALOM  START', 256, 50);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.2), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+    ban.position.set(st.x, y + 3.0, st.z); ban.rotation.y = Math.atan2(st.dx, st.dz) + Math.PI; arch.add(ban);
+    G.scene.add(arch);
+  }
+  function gateMesh(G, gt, i) {
+    const grp = new THREE.Group(), col = gt.finish ? '#2b9a3e' : i % 2 ? '#2463c5' : '#d64545';
+    const pm = new THREE.MeshLambertMaterial({ color: col }), fm = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
+    const half = gt.finish ? 9 : gt.vis || 6.5;
+    for (const sd of [-1, 1]) {
+      const x = gt.x - gt.dz * half * sd, z = gt.z + gt.dx * half * sd;
+      const pole = new THREE.Mesh(poleGeo, pm); pole.position.set(x, G.heightAt(x, z), z); grp.add(pole);
+      const fl = new THREE.Mesh(flagGeo, fm); fl.position.copy(pole.position); fl.rotation.y = Math.atan2(gt.dx, gt.dz) + (sd > 0 ? Math.PI : 0) + Math.PI / 2; grp.add(fl);
+    }
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.18, depthWrite: false }));
+    beam.position.set(gt.x, G.heightAt(gt.x, gt.z), gt.z); beam.visible = false; grp.add(beam); grp.userData.beam = beam;
+    G.scene.add(grp); return grp;
   }
   const poleGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.9, 6); poleGeo.translate(0, 0.95, 0);
   const flagGeo = new THREE.PlaneGeometry(0.9, 0.55); flagGeo.translate(0.45, 1.55, 0);
   const beamGeo = new THREE.CylinderGeometry(1.2, 1.2, 40, 12, 1, true); beamGeo.translate(0, 20, 0);
-  function startRace(n) {
+  function startRace(n, rolling) {
     const G = window.cranmore3d, r = races[n]; if (!r) return;
     endRace(); $('trick').hidden = true; toastT = 0;
-    const g0 = r.gates[0], s = [g0.x - g0.dx * 30, g0.z - g0.dz * 30];   // on the trail, 30 m above the first gate
-    G.placeAt(s[0], s[1], Math.atan2(g0.dx, g0.dz));
-    r.gates.forEach((gt, i) => {
-      const grp = new THREE.Group(), col = gt.finish ? '#2b9a3e' : i % 2 ? '#2463c5' : '#d64545';
-      const pm = new THREE.MeshLambertMaterial({ color: col }), fm = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
-      const half = gt.finish ? 9 : 6.5;
-      for (const sd of [-1, 1]) {
-        const x = gt.x - gt.dz * half * sd, z = gt.z + gt.dx * half * sd;
-        const pole = new THREE.Mesh(poleGeo, pm); pole.position.set(x, G.heightAt(x, z), z); grp.add(pole);
-        const fl = new THREE.Mesh(flagGeo, fm); fl.position.copy(pole.position); fl.rotation.y = Math.atan2(gt.dx, gt.dz) + (sd > 0 ? Math.PI : 0) + Math.PI / 2; grp.add(fl);
-      }
-      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.18, depthWrite: false }));
-      beam.position.set(gt.x, G.heightAt(gt.x, gt.z), gt.z); beam.visible = false; grp.add(beam); grp.userData.beam = beam;
-      G.scene.add(grp); gateMeshes.push(grp);
-    });
-    race = { n, r, next: 0, t: 0, count: 3, missed: 0, hold: { x: s[0], z: s[1] } };
+    const g0 = r.gates[0], s = r.start ? [r.start.x - r.start.dx * 6, r.start.z - r.start.dz * 6] : [g0.x - g0.dx * 30, g0.z - g0.dz * 30];   // above the start arch, or 30 m above the first gate
+    if (!rolling) G.placeAt(s[0], s[1], Math.atan2(g0.dx, g0.dz));
+    if (r.perm) { gateMeshes = r.perm; gateMeshes.forEach((m) => (m.visible = true)); }
+    else r.gates.forEach((gt, i) => gateMeshes.push(gateMesh(G, gt, i)));
+    race = { n, r, next: 0, t: 0, count: rolling ? 0 : 3, missed: 0, hold: { x: s[0], z: s[1] } };
+    if (rolling) G.flash('Slalom: go!');
     raceEl.hidden = false; refreshTrack();
   }
   function endRace() {
     const G = window.cranmore3d;
-    gateMeshes.forEach((m) => G.scene.remove(m)); gateMeshes = [];
+    gateMeshes.forEach((m) => { if (race && race.r.perm) { m.visible = true; m.userData.beam.visible = false; } else G.scene.remove(m); }); gateMeshes = [];
     race = null; raceEl.hidden = true; refreshTrack();
   }
   function updateRace(dt, G) {
@@ -160,7 +189,7 @@
     gateMeshes.forEach((m, i) => (m.userData.beam.visible = i === race.next));
     // a gate is passed by crossing its line between the poles; reaching a later gate first misses the ones before
     for (let j = race.next; j < Math.min(r.gates.length, race.next + 4); j++) {
-      const gt = r.gates[j], half = gt.finish ? 10 : 7.5;
+      const gt = r.gates[j], half = gt.finish ? 10 : gt.half || 7.5;
       const along = (P.pos.x - gt.x) * gt.dx + (P.pos.z - gt.z) * gt.dz, side = Math.abs(-(P.pos.x - gt.x) * gt.dz + (P.pos.z - gt.z) * gt.dx);
       if (along > -0.5 && along < 6 && side < half) {
         if (j > race.next) { race.missed += j - race.next; G.flash(`Missed ${j - race.next > 1 ? (j - race.next) + ' gates' : 'a gate'}: +${2 * (j - race.next)} s`); }
@@ -221,6 +250,10 @@
       if (api.paused) return;
       const P = G.P;
       if (race) updateRace(dt, G);
+      else if (races.Slalom && !P.crash && !P.air) {   // through the start arch, heading down: the clock starts
+        const st = races.Slalom.start, rx = P.pos.x - st.x, rz = P.pos.z - st.z, along = rx * st.dx + rz * st.dz;
+        if (along > 0 && along < 2.5 && Math.abs(-rx * st.dz + rz * st.dx) < 3.5 && P.vel.x * st.dx + P.vel.z * st.dz > 1) startRace('Slalom', true);
+      }
       for (const m of M) if (m.check && !isDone(m) && m.check(G)) complete(m);
       const tm = performance.now() / 1000;
       for (const tk of tokens) {

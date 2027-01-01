@@ -95,18 +95,24 @@
     function pose(s) {
       rest.forEach((q, b) => b.quaternion.copy(q));
       const c = Math.min(1, s.crouch || 0), t = s.tuck || 0, g = s.grab || 0, sit = s.sit || 0, fall = s.fall || 0, lean = s.lean || 0;
-      const board = !!s.board, skid = s.skid || 0;
+      const board = !!s.board, skid = s.skid || 0, load = s.load || 0, knees = s.knees || 0, rag = s.rag;
       holder.updateMatrixWorld(true);
       const H = pos(bone.Hip), legLen = sides[0].Lt + sides[0].Ls;
       // --- legs: where the ankles go
-      const fold = sit ? 0 : Math.min(0.62, 0.1 + 0.16 * c + 0.34 * t + 0.25 * g + 0.2 * fall + 0.12 * Math.min(1, Math.abs(skid)));
+      // loading a jump sinks you deep; in the air the knees come up toward the chest
+      let fold = sit ? 0 : Math.min(0.62 + 0.2 * Math.max(load, knees), 0.1 + 0.16 * c + 0.34 * t + 0.25 * g + 0.2 * fall + 0.12 * Math.min(1, Math.abs(skid)) + 0.4 * load + 0.42 * knees);
+      // a rag doll: limbs thrown about while there's speed in it, then lying loose
+      const ra = rag ? rag.a : 0, rt = rag ? rag.t : 0, rs = rag ? rag.seed : 0;
+      if (rag) fold = 0.12 + 0.25 * ra * (0.5 + 0.5 * Math.sin(rt * 7 + rs));
       const inside = lean > 0 ? 'R' : 'L', carve = Math.min(1, Math.abs(lean) / 0.45);
       sides.forEach((q) => {
         if (sit) {   // on a chair: thighs level, shins hanging
           const kx = pos(q.thigh).add(new THREE.Vector3(q.sg * 0.03, -0.05, q.Lt));
           aim(q.thigh, q.calf, kx.clone().sub(pos(q.thigh))); aim(q.calf, q.foot, new THREE.Vector3(0, -1, 0.15));
         } else {
-          const lg = (s.legs && s.legs[q.sd]) || { out: 0, back: 0, lift: 0 }, out = lg.out;
+          let lg = (s.legs && s.legs[q.sd]) || { out: 0, back: 0, lift: 0 };
+          if (rag) lg = { out: 0.15 * (1 - ra) + ra * (0.1 + 0.22 * (0.5 + 0.5 * Math.sin(rt * (6 + q.sg) + rs))), back: 0.32 * ra * Math.sin(rt * 5.2 + rs * q.sg), lift: 0.25 * ra * (0.5 + 0.5 * Math.sin(rt * 6.6 + rs * 2 + q.sg)) };
+          const out = lg.out;
           const w = board ? 0.24 : 0.1 + 0.03 * carve;
           // the ankle below the hip joint and a touch ahead of it (hips over the boots); the inside boot lifts
           // by what the roll asks, plus a little more, and leads by a few centimetres
@@ -121,13 +127,14 @@
       });
       // --- body: forward from the hips at about the shins' angle; flat in a tuck; upright on a chair
       const shin = dir(sides[0].calf, sides[0].foot), shinA = Math.atan2(-shin.z, -shin.y);
-      const torso = sit ? -0.12 : fall ? -0.45 : Math.min(1.35, Math.max(0.2, shinA + 0.08) + 0.75 * t + 0.35 * g);
+      const torso = sit ? -0.12 : rag ? 0.35 * ra * Math.sin(rt * 4.3 + rs) - 0.1 : fall ? -0.45 : Math.min(1.35, Math.max(0.2, shinA + 0.08) + 0.75 * t + 0.35 * g + 0.25 * load + 0.15 * knees);
       aim(bone.Waist, bone.Spine02, new THREE.Vector3(0, Math.cos(torso), Math.sin(torso)));
       // angulation: the upper body stays more level than the legs in a turn; in a hockey stop it faces down the hill
       turn(bone.Waist, Z, -lean * 0.55);
-      turn(bone.Waist, Y, -skid * 0.65);
-      // the head up, eyes ahead
+      turn(bone.Waist, Y, -skid * 0.65 + (s.twist || 0));
+      // the head up, eyes ahead (and turned on round a spin, spotting the landing)
       turn(bone.Head, X, -Math.max(0, torso) * 0.85);
+      if (s.twist) turn(bone.Head, Y, s.twist * 0.7);
       // --- arms
       sides.forEach((q) => {
         const sg = q.sg;
@@ -141,7 +148,13 @@
         const pk = s.plant && s.plant.sd === q.sd ? s.plant.k : 0;
         if (pk) { up = lerp3(up, [sg * 0.36, -0.62, 0.7], pk); fo = lerp3(fo, [sg * 0.18, -0.72, 0.67], pk); }
         if (sit) { up = [sg * 0.2, -0.9, 0.3]; fo = [sg * 0.05, -0.25, 0.97]; }
-        if (fall) { up = lerp3(up, [sg * 0.8, 0.35, 0.2], fall); fo = lerp3(fo, [sg * 0.9, 0.4, 0], fall); }
+        if (load) { up = lerp3(up, [sg * 0.3, -0.62, 0.72], 0.5 * load); fo = lerp3(fo, [sg * 0.12, -0.5, 0.86], 0.5 * load); }
+        const hug = s.hug || 0, spread = s.spread || 0, fl = s.flail || 0;
+        if (hug) { up = lerp3(up, [sg * 0.22, -0.72, 0.62], hug); fo = lerp3(fo, [-sg * 0.55, 0.05, 0.83], hug); }
+        if (spread) { up = lerp3(up, [sg * 0.85, -0.38, 0.35], spread); fo = lerp3(fo, [sg * 0.9, -0.22, 0.38], spread); }
+        if (fl) { const tt = performance.now() / 1000, w = Math.sin(tt * 11 + sg); up = lerp3(up, [sg * 0.7, 0.2 + 0.45 * w, 0.35 * Math.cos(tt * 11)], fl); fo = lerp3(fo, [sg * 0.8, 0.4 * w, 0.4], fl); }
+        if (rag) { up = [sg * (0.72 + 0.2 * Math.sin(rt * 8 + rs + sg)), 0.5 * ra * Math.sin(rt * 7.3 + rs * sg) - 0.12 * (1 - ra), 0.1 + 0.45 * ra * Math.cos(rt * 6.1 + rs)]; fo = [sg * 0.8, 0.45 * ra * Math.sin(rt * 8.7 + rs), 0.2 + 0.4 * ra * Math.cos(rt * 7.7 + sg)]; }
+        else if (fall) { up = lerp3(up, [sg * 0.8, 0.35, 0.2], fall); fo = lerp3(fo, [sg * 0.9, 0.4, 0], fall); }
         aim(q.upper, q.fore, new THREE.Vector3(...up));
         aim(q.fore, q.hand, new THREE.Vector3(...fo));
         if (!q.fingers) return;
