@@ -10,7 +10,7 @@
   const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   const RACES = ['Skimeister', 'Arlberg', 'Hurricane', 'East Slope', 'The Ledges', 'South Slope'];
   const TOKENS = 15;
-  const BOT = { Skimeister: 50, Arlberg: 36, Hurricane: 32, 'East Slope': 44, 'The Ledges': 34, 'South Slope': 43 };
+  const BOT = { Skimeister: 37, Arlberg: 33, Hurricane: 23.5, 'East Slope': 33.5, 'The Ledges': 34, 'South Slope': 32 };
 
   // ---- the list
   const M = [

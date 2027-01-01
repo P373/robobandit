@@ -247,12 +247,46 @@
     P.push([bx(0.04, 0.04, 0.55, -W2 * 0.45, -1.75, 0.3), frame], [bx(0.04, 0.04, 0.55, W2 * 0.45, -1.75, 0.3), frame]);
     return merge(P);
   }
-  function towerGeometry(h) {
-    const P = [];
-    const t = new THREE.CylinderGeometry(0.28, 0.42, h, 10); t.translate(0, h / 2, 0); P.push([t, '#7b8794']);
-    P.push([bx(6.2, 0.35, 0.35, 0, h + 0.1, 0), '#7b8794']);                            // crossarm
-    [-2.3, 2.3].forEach((x) => { P.push([bx(0.35, 0.3, 2.2, x, h - 0.15, 0), '#3e4c59']); for (let k = -2; k <= 2; k++) P.push([cyl(0.13, 0.08, x, h - 0.3, k * 0.42, 'x'), '#1f2933']); });   // sheave trains
-    P.push([bx(5.4, 0.06, 0.6, 0, h + 0.4, 0.5), '#9aa5b1']);                            // catwalk
+  // a lift tower as built: a tapered galvanised tube on a concrete footing, a ladder up it, a crossarm with a
+  // catwalk, and at each end a sheave train, its wheels laid along the cable. Where the cable bends down over the
+  // tower (a crest) the wheels carry it from below; where it bends up (a dip) they hold it down from above. The
+  // train is tilted to the cable's pitch, curved to its bend, and longer the harder the cable bends. Local z runs
+  // up the line, x across it; the cable sits at y = h.
+  function towerGeometry(h, pitch, bend) {
+    const P = [], steel = '#a3acb5', dark = '#3e4a56', liner = '#15181c', yel = '#e0b12a';
+    const support = bend >= 0, nW = Math.max(4, Math.min(12, 2 * Math.round(2 + Math.abs(bend) * 18))), step = 0.46, Lt = (nW - 1) * step;
+    const armY = support ? h - 1.05 : h + 0.95;
+    P.push([bx(1.6, 0.5, 1.6, 0, -0.1, 0), '#a7a29a']);                                           // footing
+    const pole = new THREE.CylinderGeometry(0.32, 0.46, armY + 0.2, 12); pole.translate(0, (armY + 0.2) / 2, 0); P.push([pole, steel]);
+    // ladder up the downhill side, and the crossarm with its catwalk and rail
+    [-0.2, 0.2].forEach((x) => P.push([bx(0.04, armY, 0.04, x, armY / 2, -0.52), dark]));
+    for (let y = 0.8; y < armY - 0.2; y += 0.35) P.push([bx(0.4, 0.03, 0.03, 0, y, -0.52), dark]);
+    P.push([bx(6.0, 0.42, 0.42, 0, armY, 0), steel]);
+    P.push([bx(5.4, 0.05, 0.7, 0, armY + 0.25, -0.55), '#8d99a6']);
+    P.push([bx(5.4, 0.04, 0.04, 0, armY + 1.25, -0.88), dark]);
+    for (let x = -2.6; x <= 2.61; x += 1.3) P.push([bx(0.04, 1.0, 0.04, x, armY + 0.75, -0.88), dark]);
+    if (support) P.push([bx(0.5, 1.2, 0.5, 0, armY + 0.75, 0), steel]);   // the lifting frame's stub above the arm
+    // the sheave trains: wheels on an arc that follows the cable's bend, the whole train pitched with the cable
+    const k = bend / Math.max(1, Lt);                                           // curvature
+    const rot = (y, z) => { const c = Math.cos(pitch), s = Math.sin(pitch); return [y * c + z * s, -y * s + z * c]; };
+    [-2.3, 2.3].forEach((x) => {
+      const hang = support ? -0.24 : 0.24;   // wheel centres under (or over) the cable
+      const beam = []; for (let j = 0; j < nW; j++) { const z = (j - (nW - 1) / 2) * step, y = -0.5 * k * z * z; beam.push([y, z]); }
+      beam.forEach(([y0, z0]) => {
+        const [y, z] = rot(y0 + hang, z0);
+        const w = new THREE.CylinderGeometry(0.21, 0.21, 0.09, 14); w.rotateZ(Math.PI / 2); w.translate(x, h + y, z); P.push([w, liner]);
+        const hub = new THREE.CylinderGeometry(0.12, 0.12, 0.11, 8); hub.rotateZ(Math.PI / 2); hub.translate(x, h + y, z); P.push([hub, yel]);
+      });
+      // the train's side plates: short beams linking each pair of wheels
+      for (let j = 0; j + 1 < nW; j += 2) {
+        const [ya, za] = rot(beam[j][0] + hang, beam[j][1]), [yb, zb] = rot(beam[j + 1][0] + hang, beam[j + 1][1]);
+        [x - 0.08, x + 0.08].forEach((xx) => { const p = bx(0.03, 0.16, Math.hypot(zb - za, yb - ya) + 0.3, 0, 0, 0); p.rotateX(-Math.atan2(yb - ya, zb - za)); p.translate(xx, h + (ya + yb) / 2, (za + zb) / 2); P.push([p, dark]); });
+      }
+      // the rocker beam down (or up) to the crossarm
+      const [ym] = rot(hang * 2.2, 0); P.push([bx(0.22, Math.abs(armY - (h + ym)) + 0.2, 0.3, x, (armY + h + ym) / 2, 0), dark]);
+      const [yf, zf] = rot(hang * 2.2, -Lt / 2 - 0.1), [yl, zl] = rot(hang * 2.2, Lt / 2 + 0.1);
+      const bm = bx(0.14, 0.2, Math.hypot(zl - zf, yl - yf), 0, 0, 0); bm.rotateX(-Math.atan2(yl - yf, zl - zf)); bm.translate(x, h + (yf + yl) / 2, (zf + zl) / 2); P.push([bm, dark]);
+    });
     return merge(P);
   }
   function terminalGeometry(detach, color) {
@@ -281,6 +315,61 @@
     P.push([bx(2.62, 0.9, 1.8, 5.2, 1.7, -3), '#7fa9c9'], [bx(1.8, 0.9, 2.62, 5.2, 1.7, -3), '#7fa9c9']);
     return merge(P);
   }
+  // a magic carpet as they are: a ribbed rubber belt about 75 cm wide running flush with the snow, following the
+  // ground; low aluminium side skirts; a tunnel of clear arched panels on hoops over most of it; a flat loading deck
+  // with a comb at the bottom, a steel drive housing and an unloading ramp at the top
+  const carpetBelts = [];
+  function buildCarpet(lift, a, b) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, sx = -dz, sz = dx;
+    const n = Math.max(2, Math.ceil(len / 1.2)), pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; pts.push([x, heightAt(x, z) + 0.1, z, t * len]); }
+    // smooth the belt's line a little, so it rolls over the ground rather than copying every bump
+    for (let k = 0; k < 2; k++) for (let i = 1; i < n; i++) pts[i][1] = Math.max(heightAt(pts[i][0], pts[i][2]) + 0.06, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]) / 4);
+    // a ribbon along the line: offsets (across, up) give its two edges
+    const ribbon = (o0, o1, uv) => {
+      const P = [], U = [], I = [];
+      pts.forEach(([x, y, z, s], i) => { P.push(x + sx * o0[0], y + o0[1], z + sz * o0[0], x + sx * o1[0], y + o1[1], z + sz * o1[0]); U.push(0, s / uv, 1, s / uv);
+        if (i) { const q = (i - 1) * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals(); return geo;
+    };
+    // the belt: dark rubber with cross ribs that move up the hill
+    const cv = document.createElement('canvas'); cv.width = 16; cv.height = 64; const c2 = cv.getContext('2d');
+    c2.fillStyle = '#2b2f36'; c2.fillRect(0, 0, 16, 64); c2.fillStyle = '#4a505a'; for (let y = 0; y < 64; y += 8) c2.fillRect(0, y, 16, 3);
+    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+    const belt = new THREE.Mesh(ribbon([-0.38, 0], [0.38, 0], 0.5), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+    belt.receiveShadow = true; scene.add(belt); carpetBelts.push(tex);
+    // side skirts and their top rails, and the snow-coloured aprons that meet them
+    const alu = new THREE.MeshLambertMaterial({ color: '#b8c2cc', side: THREE.DoubleSide });
+    [-1, 1].forEach((sd) => {
+      scene.add(new THREE.Mesh(ribbon([sd * 0.42, -0.12], [sd * 0.42, 0.1], 1), alu));
+      scene.add(new THREE.Mesh(ribbon([sd * 0.42, 0.1], [sd * 0.55, 0.1], 1), alu));
+      scene.add(new THREE.Mesh(ribbon([sd * 0.55, 0.1], [sd * 0.9, -0.08], 1), new THREE.MeshLambertMaterial({ color: '#eef2f7', side: THREE.DoubleSide })));
+    });
+    // the tunnel: clear arched panels on grey hoops every 2.4 m, leaving the first and last few metres open
+    const hoops = [], panels = [], R = 1.15;
+    for (let s = 3; s < len - 3; s += 2.4) {
+      const i0 = Math.min(n, Math.round((s / len) * n)), i1 = Math.min(n, Math.round((Math.min(len - 3, s + 2.4) / len) * n));
+      if (i1 <= i0) continue;
+      const p0 = new THREE.Vector3(pts[i0][0], pts[i0][1], pts[i0][2]), p1 = new THREE.Vector3(pts[i1][0], pts[i1][1], pts[i1][2]);
+      const L = p0.distanceTo(p1), mid = p0.clone().add(p1).multiplyScalar(0.5), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), p1.clone().sub(p0).normalize());
+      const arch = new THREE.CylinderGeometry(R, R, L, 14, 1, true, -Math.PI / 2, Math.PI); arch.rotateX(-Math.PI / 2); arch.translate(0, 0.15, 0);
+      arch.applyQuaternion(q); arch.translate(mid.x, mid.y, mid.z); panels.push(arch);
+      const hoop = new THREE.TorusGeometry(R, 0.035, 4, 14, Math.PI); hoop.translate(0, 0.15, 0); hoop.applyQuaternion(q); hoop.translate(p0.x, p0.y, p0.z); hoops.push([hoop, '#8a96a3']);
+      [-1, 1].forEach((sd) => { const f = new THREE.BoxGeometry(0.06, 0.3, 0.06); f.translate(sd * R, 0.0, 0); f.applyQuaternion(q); f.translate(p0.x, p0.y, p0.z); hoops.push([f, '#8a96a3']); });
+    }
+    if (panels.length) {
+      const pm = new THREE.Mesh(THREE.BufferGeometryUtils ? THREE.BufferGeometryUtils.mergeGeometries(panels) : merge(panels.map((p) => [p, '#dbe9f5'])),
+        new THREE.MeshLambertMaterial({ color: '#dbe9f5', transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
+      scene.add(pm);
+      const hm = new THREE.Mesh(merge(hoops), new THREE.MeshLambertMaterial({ vertexColors: true })); hm.castShadow = true; scene.add(hm);
+    }
+    // bottom: a flat loading deck with a comb plate; top: the drive housing and a ramp down off the belt
+    const yaw = Math.atan2(dx, dz), P0 = pts[0], P1 = pts[n];
+    const bot = new THREE.Mesh(merge([[bx(1.8, 0.14, 2.2, 0, 0.0, -1.3), '#c7d0d9'], [bx(0.9, 0.05, 0.25, 0, 0.1, -0.15), '#f0b429'], [bx(0.06, 0.9, 0.06, -0.75, 0.45, -2.2), '#f0b429'], [bx(0.06, 0.9, 0.06, 0.75, 0.45, -2.2), '#f0b429']]), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    bot.position.set(P0[0], P0[1], P0[2]); bot.rotation.y = yaw; scene.add(bot);
+    const top = new THREE.Mesh(merge([[bx(1.5, 0.55, 1.1, 0, 0.18, 0.6), '#5b6b7a'], [bx(1.56, 0.06, 1.16, 0, 0.47, 0.6), '#f0b429'], [bx(1.8, 0.12, 2.2, 0, -0.02, 2.2, -0.12), '#c7d0d9'], [bx(0.5, 1.2, 0.35, 1.2, 0.6, 0.6), '#3e4c59']]), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    top.position.set(P1[0], P1[1], P1[2]); top.rotation.y = yaw; top.castShadow = true; scene.add(top);
+  }
   const lifts = [];
   function buildLifts() {
     const vmat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -291,19 +380,29 @@
       const st = status('lifts', L.n);
       const lift = { name: L.n, a: new THREE.Vector3(a[0], ya, a[1]), b: new THREE.Vector3(b[0], yb, b[1]), len, carpet, chairs: [] };
       lifts.push(lift);
-      if (carpet) {   // a covered conveyor belt
-        const m = new THREE.Mesh(merge([[bx(1.3, 0.2, len, 0, 0.1, 0), '#2d3748'], [bx(1.8, 0.08, len, 0, 2.3, 0), '#8ecae6'], [bx(0.08, 2.2, len, -0.9, 1.2, 0), '#d9e2ec'], [bx(0.08, 2.2, len, 0.9, 1.2, 0), '#d9e2ec']]), vmat);
-        m.position.set((a[0] + b[0]) / 2, (ya + yb) / 2, (a[1] + b[1]) / 2); m.lookAt(b[0], yb, b[1]); scene.add(m); return;
-      }
+      if (carpet) { buildCarpet(lift, a, b); return; }
       const K = LIFT_KIND[L.n.toLowerCase()] || { seats: 3, color: '#3e4c59', gap: 22 };
       const dir = new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x), yaw = Math.atan2(dir.x, dir.z);
-      const H = 9.5, nT = Math.max(2, Math.round(len / 75));
-      // where the cable runs: towers carry it H above the ground, or above the straight line between the terminals
-      const topAt = (t) => { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; return Math.max(heightAt(x, z), ya + (yb - ya) * t) + H; };
+      const H = 9.5, nT = Math.max(2, Math.round(len / 55));
+      // where the cable runs: 9.5 m up at the terminals' bullwheels; each tower's height is chosen from the ground
+      // under it and its neighbours, so the cable runs in long, fairly straight spans (short towers on crests, tall
+      // ones across dips) and never comes within 6 m of the snow between them
+      const gAt = (t) => heightAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+      const tops = []; for (let i = 0; i <= nT; i++) tops.push(i === 0 ? ya + H : i === nT ? yb + H : gAt(i / nT) + 8);
+      for (let it = 0; it < 40; it++) {
+        for (let i = 1; i < nT; i++) { const gy = gAt(i / nT); tops[i] = Math.max(gy + 5.5, Math.min(gy + 12.5, 0.5 * tops[i] + 0.25 * (tops[i - 1] + tops[i + 1]))); }
+        for (let i = 0; i < nT; i++) for (let q = 1; q < 8; q++) {   // clearance along each span
+          const u = q / 8, y = tops[i] + (tops[i + 1] - tops[i]) * u - Math.sin(u * Math.PI) * 0.6, need = gAt((i + u) / nT) + 5 - y;
+          if (need > 0) { if (i > 0) tops[i] += need * (1 - u); if (i + 1 < nT) tops[i + 1] += need * u; }
+        }
+      }
+      const topAt = (t) => { const f = Math.max(0, Math.min(nT - 1e-6, t * nT)), i = f | 0, u = f - i; return tops[i] + (tops[i + 1] - tops[i]) * u; };
       const cable = (off) => { const pts = []; for (let i = 0; i <= nT * 4; i++) { const t = i / (nT * 4), x = a[0] + (b[0] - a[0]) * t + side.x * off, z = a[1] + (b[1] - a[1]) * t + side.z * off; const tt = (i % 4) / 4, sag = Math.sin(tt * Math.PI) * 0.6; pts.push(new THREE.Vector3(x, topAt(t) - sag, z)); } return pts; };
       for (let i = 1; i < nT; i++) {
         const t = i / nT, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, gy = heightAt(x, z), top = topAt(t);
-        const m = new THREE.Mesh(towerGeometry(top - gy), vmat); m.position.set(x, gy, z); m.rotation.y = yaw + Math.PI / 2; scene.add(m);
+        const dS = len / nT, sIn = (tops[i] - tops[i - 1]) / dS, sOut = (tops[i + 1] - tops[i]) / dS;
+        const m = new THREE.Mesh(towerGeometry(top - gy, Math.atan((sIn + sOut) / 2), Math.atan(sIn) - Math.atan(sOut)), vmat);
+        m.position.set(x, gy, z); m.rotation.y = yaw; m.castShadow = true; scene.add(m);
         (lift.towers = lift.towers || []).push({ m, x, z, gy, top, yaw });
       }
       [[a, ya, 0], [b, yb, 1]].forEach(([p, y, top]) => { const m = new THREE.Mesh(terminalGeometry(K.detach, K.color), vmat); m.position.set(p[0], y, p[1]); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; scene.add(m); });
@@ -349,7 +448,7 @@
     ch.forEach((p) => p.geo.translate(-cc.x, -cb.max.y, -cc.z));
     const k = 4.6 / (tb.max.x - tb.min.x - 0.04);   // the two cables 4.6 m apart sit on the sheaves
     const T = [], C = [];
-    lifts.forEach((L) => { (L.towers || []).forEach((t) => { scene.remove(t.m); T.push(t); }); L.chairs.forEach((c) => { scene.remove(c.g); c.seats = L.seats || 3; C.push(c); }); });
+    lifts.forEach((L) => { L.chairs.forEach((c) => { scene.remove(c.g); c.seats = L.seats || 3; C.push(c); }); });
     const inst = (P, n) => P.map((p) => { p.mat.side = THREE.DoubleSide; const im = new THREE.InstancedMesh(p.geo, p.mat, n); im.frustumCulled = false; im.castShadow = true; scene.add(im); return im; });
     liftInst = { k, towers: inst(tw, T.length), chairs: inst(ch, C.length) };
     T.forEach((t, i) => { _lq.setFromAxisAngle(_lup, t.yaw); _ls.set(k, (t.top - t.gy) / h0, k); _m4.compose(new THREE.Vector3(t.x, t.top, t.z), _lq, _ls); liftInst.towers.forEach((im) => im.setMatrixAt(i, _m4)); });
@@ -1355,7 +1454,7 @@
 
   window.cranmore3d = { camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; updateTrees(x, z, true); first = true; },
-    rider: () => rider, body: () => body, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
+    rider: () => rider, body: () => body, skiers: () => skiers, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
@@ -1374,6 +1473,91 @@
     if (location.hash === '#explore') $('explore').click();
   }).catch((e) => { $('loading').textContent = 'Could not load the mountain: ' + e.message; });
   addEventListener('keydown', (e) => { if (!started && e.code === 'Enter') begin(); if (started && e.code === 'Escape') { $('menu').hidden = false; started = false; $('hud').hidden = true; } });
+  // ---- other skiers: riders in all sorts of suits skiing the open trails, linking turns across them at their
+  // own speed, top to bottom, then starting again somewhere else
+  const SUITS = [
+    { jacket: '#c8102e', accent: '#ffffff', pants: '#101418', boots: '#101418', gloves: '#101418' },
+    { jacket: '#1d5fc4', accent: '#f2c94c', pants: '#22262c', boots: '#e8e8e8', gloves: '#22262c' },
+    { jacket: '#13a3a8', accent: '#f6d743', pants: '#24313a', boots: '#f1f1f1', gloves: '#f6d743' },
+    { jacket: '#f08c1a', accent: '#1d2b44', pants: '#1d2b44', boots: '#111111', gloves: '#111111' },
+    { jacket: '#f1f3f6', accent: '#d6336c', pants: '#d6336c', boots: '#f1f3f6', gloves: '#d6336c' },
+    { jacket: '#222831', accent: '#e84a5f', pants: '#393e46', boots: '#222222', gloves: '#e84a5f' },
+    { jacket: '#5c946e', accent: '#f4d35e', pants: '#2e3a3f', boots: '#222222', gloves: '#2e3a3f' },
+    { jacket: '#e2453c', accent: '#ffffff', pants: '#2a2f38', boots: '#ffffff', gloves: '#2a2f38' },
+  ];
+  const skiers = [];
+  function trailRun() {
+    const open = W.trails.filter((t) => !t.g && t.p.length > 4 && status('trails', t.n) !== 'closed');
+    const pool = open.length ? open : W.trails.filter((t) => !t.g && t.p.length > 4);
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    let p = t.p; if (heightAt(p[0][0], p[0][1]) < heightAt(p[p.length - 1][0], p[p.length - 1][1])) p = p.slice().reverse();
+    const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+    return { p, s, L: s[s.length - 1], wide: t.d === 'beginner' ? 7 : t.d === 'advanced' || t.d === 'expert' ? 4 : 5.5 };
+  }
+  const runAt = (R, d) => { let i = 1; while (i < R.s.length - 1 && R.s[i] < d) i++; const f = Math.max(0, Math.min(1, (d - R.s[i - 1]) / (R.s[i] - R.s[i - 1] || 1)));
+    const a = R.p[i - 1], b = R.p[i]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[0] - a[0], b[1] - a[1])]; };
+  function makeSkier(i) {
+    const names = Object.keys(CC).filter((n) => CC[n]); if (!names.length || !window.CCRider) return null;
+    const cc = window.CCRider.make(CC[names[i % names.length]], SUITS[i % SUITS.length]); if (!cc) return null;
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(cc.holder);
+    const skiM = new THREE.MeshLambertMaterial({ color: ['#e12d39', '#1f2933', '#f0b429', '#2b6cb0'][i % 4] });
+    const skiG = new THREE.BoxGeometry(0.085, 0.03, 1.72); skiG.translate(0, 0.015, 0.06);
+    const skis = [0, 1].map(() => { const m = new THREE.Mesh(skiG, skiM); body.add(m); return m; });
+    const poleG = new THREE.CylinderGeometry(0.011, 0.011, 1, 5); poleG.translate(0, -0.5, 0);
+    const poles = [0, 1].map(() => { const m = new THREE.Mesh(poleG, new THREE.MeshLambertMaterial({ color: '#b7c0cb' })); body.add(m); return m; });
+    g.traverse((o) => { if (o.isMesh) o.castShadow = SHADOWS; });
+    scene.add(g);
+    const S = { g, body, cc, skis, poles, R: null, d: 0, v: 0, vmax: 7 + Math.random() * 7, ph: Math.random() * 6, per: 2.2 + Math.random() * 1.6, lean: 0, head: 0, pose: 0, footY: null, off: 0 };
+    startRun(S, true); return S;
+  }
+  function startRun(S, anywhere) {
+    S.R = trailRun(); S.d = anywhere ? Math.random() * S.R.L * 0.8 : 0; S.v = anywhere ? S.vmax * 0.7 : 2; S.ph = Math.random() * 6;
+  }
+  const _sv = new THREE.Vector3();
+  function updateSkiers(dt) {
+    if (!skiers.length) {
+      if (!ccLoaded) return;
+      for (let i = 0; i < 12; i++) { const S = makeSkier(i); if (S) skiers.push(S); }
+      return;
+    }
+    const cam = camera.position;
+    skiers.forEach((S, k) => {
+      const R = S.R;
+      // along the trail with linked turns across it: speed builds with the pitch, eases through the turns
+      S.ph += dt * Math.PI * 2 / S.per;
+      const [x0, z0, h0] = runAt(R, S.d), [x1, z1] = runAt(R, Math.min(R.L, S.d + 6));
+      const pitch = (heightAt(x0, z0) - heightAt(x1, z1)) / 6;
+      S.v += (Math.min(S.vmax, 3 + pitch * 40) - S.v) * Math.min(1, dt * 0.8);
+      S.d += S.v * dt;
+      const off = Math.sin(S.ph) * R.wide, dOff = Math.cos(S.ph) * R.wide * Math.PI * 2 / S.per;   // across the trail, and how fast
+      const x = x0 + Math.cos(h0) * off, z = z0 - Math.sin(h0) * off;
+      // the direction actually travelled: down the trail plus across it
+      const head = h0 + Math.atan2(dOff, Math.max(1, S.v));
+      const turn = wrapA(head - S.head) / Math.max(1e-3, dt); S.head = head;
+      S.lean += (Math.max(-0.6, Math.min(0.6, -turn * S.v * 0.09)) - S.lean) * Math.min(1, dt * 6);
+      const fp = footprint(x, z, head); S.g.position.set(x, fp.y + 0.01, z);
+      const f = new THREE.Vector3(Math.sin(head), 0, Math.cos(head)); f.addScaledVector(fp.n, -f.dot(fp.n)).normalize();
+      const r = new THREE.Vector3().crossVectors(fp.n, f).normalize(); S.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, fp.n, f));
+      S.body.rotation.z = S.lean;
+      if (S.d >= R.L - 2) startRun(S, false);
+      // pose the ones near enough to see; the far ones every so often
+      const dist = _sv.set(x, fp.y, z).distanceTo(cam);
+      S.g.visible = dist < 700;
+      if (!S.g.visible || (dist > 90 && (frameN + k) % 8)) return;
+      S.cc.pose({ crouch: 0.3 + 0.15 * Math.abs(S.lean), tuck: 0, lean: S.lean });
+      const h = S.cc.holder; h.position.y = 0; S.body.updateMatrixWorld(true);
+      if (S.footY === null) { let lo = 1e9; h.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 3) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); S.body.worldToLocal(_cv); lo = Math.min(lo, _cv.y); } }); S.footY = 0.031 - lo; }
+      h.position.y = S.footY; S.body.updateMatrixWorld(true);
+      const heel = [0, 1].map((i) => S.body.worldToLocal(S.cc.feet[i].getWorldPosition(new THREE.Vector3())));
+      const toe = [0, 1].map((i) => S.body.worldToLocal(S.cc.toes[i].getWorldPosition(new THREE.Vector3())));
+      const low = Math.min(heel[0].y, heel[1].y);
+      S.skis.forEach((sk, i) => { const m = heel[i].clone().lerp(toe[i], 0.5); sk.position.set(m.x, heel[i].y - low, m.z - 0.09); });
+      const bq = S.body.getWorldQuaternion(new THREE.Quaternion()).invert();
+      S.poles.forEach((pl, i) => { const G = S.cc.grip(i), d = G.d.clone().applyQuaternion(bq); pl.position.copy(S.body.worldToLocal(G.p.clone().addScaledVector(G.d, -0.07))); pl.scale.set(1, 1.15, 1); pl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d); });
+    });
+  }
+  let ccLoaded = false, frameN = 0;
+  ccReady.then((p) => { if (p && Object.keys(CC).length) ccLoaded = true; });
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const inp = readInput();
@@ -1401,10 +1585,12 @@
       if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
+      frameN++; updateSkiers(dt);
       if (window.__camHook) window.__camHook();   // tests
       if (SHADOWS) { followSun(overview ? orb.target : P.pos); rider.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
     }
     if (lifts.length) updateChairs(dt);
+    carpetBelts.forEach((t) => (t.offset.y -= dt * 1.6));   // the belt creeps up the hill
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
