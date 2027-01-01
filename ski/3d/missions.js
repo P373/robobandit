@@ -31,7 +31,7 @@
     { id: 'tokens', t: `Collect the ${TOKENS} gold snowflakes`, d: 'One on each of the longest trails, a little way down', prog: () => `${S.tokens.length}/${TOKENS}`, check: () => S.tokens.length >= TOKENS },
     ...RACES.map((n) => ({ id: 'race:' + n, t: `Race ${n}`, d: 'Through every gate, top to bottom', race: n })),
     { id: 'sledwin', t: 'Win the sled race', d: 'Get on the orange race sled at the top of Upper Tommy\'s (press Enter / A here to go there)', go: () => window.cranmore3d.goSledRace(), ev: (k, v) => k === 'sledrace' && v === 1 },
-    { id: 'mortons', t: "Morton's 60 jump line", d: 'Clear all four tabletops in one run (Enter / A here to start up the slope above them)', go: () => window.cranmore3d.goMortons(), ev: (k) => k === 'mortons' },
+    { id: 'mortons', t: "Morton's 60 jump line", d: 'Tuck down North Slope at 60+ mph and clear all four tabletops in one run (Enter / A to start)', go: () => window.cranmore3d.goMortons(), ev: (k) => k === 'mortons' },
     { id: 'race:Slalom', t: 'Slalom on Competition Slope', d: 'Tight gates, left and right: ski through the start arch or pick it here', race: 'Slalom' },
   ];
   const isDone = (m) => (m.race ? !!S.best[m.race] : !!S.done[m.id]);

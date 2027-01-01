@@ -16,7 +16,7 @@ L=img.mean(2); Ls=nd.gaussian_filter(L,1.0)
 hh=nd.zoom(d,(2048/d.shape[0],2048/d.shape[1]),order=1)
 g=img[...,1]-(img[...,0]+img[...,2])/2
 rng=np.random.default_rng(3)
-snow=np.array([240,243,250.]); hard=np.array([168,150,166.]); spruce=np.array([58,82,70.]); rock=np.array([150,150,158.])
+snow=np.array([240,243,250.]); hard=np.array([108,104,106.]); spruce=np.array([52,78,68.]); rock=np.array([150,150,158.])
 loc=nd.gaussian_filter(Ls,60)                               # imagery tiles differ in brightness: compare locally
 rel=Ls-loc
 water=(img[...,2]>img[...,1]+4)&(Ls<loc-8)&(g<2)
@@ -26,8 +26,13 @@ forest[nd.binary_dilation(water,iterations=1)]=0
 con=np.clip((-rel-6)/14,0,1)*np.clip(g/6,0,1)
 con=np.maximum(con, np.clip((hh-800)/400,0,1)*0.7)          # spruce and fir take over on the high slopes
 col=snow*(1-forest[...,None])+(hard*(1-con[...,None])+spruce*con[...,None])*forest[...,None]
+# (hardwoods in winter from above: grey-brown twigs over dark trunks and snow)
 # the high country: spruce up the slopes, then krummholz and white above about 1,450 m
 alp=np.clip((hh-1350)/180,0,1); col=col*(1-alp[...,None])+(snow*0.85+rock*0.15)*alp[...,None]
+# a crown-scale mottle on the woods (dark gaps between lighter crowns), so from the mountain the hills read as forest
+# like the trees on it, not as bare ground
+mot=nd.gaussian_filter(rng.random(col.shape[:2]),0.7); mot=(mot-mot.mean())/mot.std()
+col+= (mot[...,None]*16*forest[...,None]*(1-alp[...,None]))
 col+= (rng.random(col.shape[:2])[...,None]-0.5)*10
 Image.fromarray(col.clip(0,255).astype(np.uint8)).save(OUT+'far.webp',quality=80)
 w=json.load(open(OUT+'world.json'))

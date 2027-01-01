@@ -132,3 +132,20 @@ body.explore .runclock, body.explore .replaybtn, body.explore .speed { display: 
 
 .airtip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); background: rgba(16,42,67,.82); color: #fff; padding: 8px 14px; border-radius: 12px; font: 600 14px system-ui; pointer-events: none; z-index: 6; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
 .airtip b { color: #ffd84a; margin-right: 6px; }
+
+.revcard { width: min(640px, 96vw); }
+.revlist { list-style: none; margin: 0; padding: 6px 10px; overflow: auto; flex: 1; font: 15px system-ui; }
+.revlist li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; cursor: pointer; color: #102a43; }
+.revlist li.on { background: #dceefb; }
+.revlist .rn { flex: 1; font-weight: 600; } .revlist small { display: block; font-weight: 400; color: #8a2d2d; font-size: 12px; }
+.revlist button, .revfoot button, .revbar button { border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; background: #2463c5; color: #fff; }
+.revfoot { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid #e6ebf1; }
+.revfoot .revclear { margin-left: auto; background: #eef2f7; color: #486581; }
+.revbar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 22; background: rgba(255,255,255,.96); color: #102a43; border-radius: 14px; padding: 10px 14px; font: 14px system-ui; box-shadow: 0 8px 30px rgba(0,0,0,.3); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 96vw; }
+.revbar span { color: #627d98; font-size: 12.5px; }
+.revbar .revok { background: #2e9d4a; } .revbar .revbad { background: #c62828; } .revbar .revgo, .revbar .revlist2 { background: #486581; } .revbar .revend { background: #eef2f7; color: #486581; }
+.revbar kbd { font: 11px ui-monospace, monospace; opacity: .75; margin-left: 3px; }
+.revbar b { width: 100%; } .revwhy { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.revwhy button { background: #eef2f7 !important; color: #102a43 !important; font-weight: 600 !important; } .revwhy button.on { background: #c62828 !important; color: #fff !important; }
+.revnote { width: 100%; padding: 8px 10px; border: 1px solid #cdd7e1; border-radius: 8px; font: 14px system-ui; }
+.revta { position: fixed; inset: 20% 10%; z-index: 60; font: 12px ui-monospace, monospace; }

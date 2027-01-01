@@ -203,6 +203,20 @@ c=((EE-E0)/R).astype(int).clip(0,RW-1); r=((N1-NN)/R).astype(int).clip(0,RH-1)
 keep=inR&~openA[r,c]
 gl=gladeA[r,c]; keep&=~(gl&(rng.random(len(EE))<0.72))
 EE,NN,CON,UNDER=EE[keep],NN[keep],CON[keep],UNDER[keep]
+# 3b. forest the photo couldn't read (bright, even ground near the summit where few crowns stand out): any 6 m
+#     patch of forest ground with no tree gets a few, so the woods don't stop short of the top
+_C=6.0; _nx=int((E1-E0)/_C)+1; _nz=int((N1-N0)/_C)+1
+_occ=np.zeros((_nz,_nx),bool); _occ[((NN-N0)/_C).astype(int).clip(0,_nz-1),((EE-E0)/_C).astype(int).clip(0,_nx-1)]=True
+_jz,_jx=np.nonzero(~_occ)
+_fe=np.repeat(E0+(_jx+0.5)*_C,2)+rng.uniform(-2.8,2.8,len(_jx)*2); _fn=np.repeat(N0+(_jz+0.5)*_C,2)+rng.uniform(-2.8,2.8,len(_jz)*2)
+_in=(_fe>E0+1)&(_fe<E1-1)&(_fn>N0+1)&(_fn<N1-1)
+_c=((_fe-E0)/R).astype(int).clip(0,RW-1); _r=((N1-_fn)/R).astype(int).clip(0,RH-1)
+# only well inside the forest: 8 m clear of any open ground, so trail edges keep their shape
+_openW=nd.binary_dilation(openA,iterations=8)
+_k=_in&~_openW[_r,_c]&~(gladeA[_r,_c]&(rng.random(len(_fe))<0.72))
+_fe,_fn=_fe[_k],_fn[_k]
+print('forest filled where the photo showed no crowns:',len(_fe))
+EE=np.concatenate([EE,_fe]); NN=np.concatenate([NN,_fn]); CON=np.concatenate([CON,(rng.random(len(_fe))<0.5).astype(int)]); UNDER=np.concatenate([UNDER,np.zeros(len(_fe),bool)])
 # 4. species, as these hills grow them (northern hardwood forest of the White Mountains' foothills): sugar and red
 #    maple with red oak on the warm lower slopes, beech (its dead leaves hang on, tan, all winter) and yellow and
 #    paper birch up high; white pine over the low woods, hemlock in the cool north- and east-facing hollows, red pine
