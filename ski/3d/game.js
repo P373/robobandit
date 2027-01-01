@@ -633,7 +633,8 @@ const DV = '?v=20270104a';   // bumped whenever the map data changes, so browser
   let liftInst = null;
   const _m4 = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _ls = new THREE.Vector3(), _lup = new THREE.Vector3(0, 1, 0);
   function placeChair(c, p) {
-    _lq.setFromAxisAngle(_lup, c.yaw + (c.up ? Math.PI : 0));   // the model's seat faces its -z: riders going up face up the hill _ls.set(liftInst.k * c.seats / 4, liftInst.k, liftInst.k);
+    _lq.setFromAxisAngle(_lup, c.yaw + (c.up ? Math.PI : 0));   // the model's seat faces its -z: riders going up face up the hill
+    _ls.set(liftInst.k * c.seats / 4, liftInst.k, liftInst.k);
     _m4.compose(p, _lq, _ls); liftInst.chairs.forEach((im) => im.setMatrixAt(c.inst, _m4));
   }
   const liftModel = new Promise((res) => { if (!THREE.GLTFLoader) return res(null); new THREE.GLTFLoader().load('vehicles/chairlift.glb', res, null, (e) => { console.warn('chairlift', e); res(null); }); });
@@ -1524,7 +1525,13 @@ const DV = '?v=20270104a';   // bumped whenever the map data changes, so browser
         if (Math.abs(delta) > 1.26) return rate + (0 - rate) * Math.min(1, (rate * delta < 0 ? 6 : 1.1) * dt);
         return rate + (Math.max(-top, Math.min(top, delta * 10)) - rate) * Math.min(1, 24 * dt);
       };
-      P.spinRate = turnInAir(P.spin, P.spinRate, -clamp1(inp.steer + (inp.spinAx || 0)), 8.1, Math.PI);
+      // the steer you carry off the snow doesn't spin you: a spin comes from a pre-wind at the pop, or from a steer
+      // pushed (or pushed again) once you're up; held from the ground, it only starts to count after a fifth of a second
+      const spinRaw = clamp1(inp.steer + (inp.spinAx || 0));
+      if (P.airT < 0.05) P.spinHeld = Math.abs(spinRaw) > 0.3 && !P.spinRate;
+      if (Math.abs(spinRaw) < 0.3) P.spinHeld = false;
+      const spinIn = P.spinHeld ? 0 : -spinRaw;   // held from the snow: no spin until you let go and push again
+      P.spinRate = turnInAir(P.spin, P.spinRate, spinIn, 8.1, Math.PI);
       P.flipRate = turnInAir(P.flip, P.flipRate, flipIn, 6.25, Math.PI * 2);
       P.head += P.spinRate * dt; P.spin += P.spinRate * dt; P.flip += P.flipRate * dt;
       // grabs: Shift / RB a mute (an indy on a board), G / LB a tail; held a fifth of a second, it counts
@@ -1638,7 +1645,7 @@ const DV = '?v=20270104a';   // bumped whenever the map data changes, so browser
         const k = 1 + 0.5 * lip; if (lip > 0.5) flash('Perfect pop!');
         P.vel.x += n.x * pop; P.vel.z += n.z * pop; takeoff(P.vel.y + n.y * pop * k, true);
         // steering as you let go winds the spin up off the snow (a pre-spin, as in the snowboard games)
-        P.spinRate = Math.abs(inp.steer) > 0.85 ? -Math.sign(inp.steer) * 3.2 : 0;   // a pre-wind only from a hard, deliberate steer, not the carve you were in
+        P.spinRate = 0;   // no pre-wind from the steer you were carving with: spins are a fresh push once you're up
       }
       else {
         // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it. Crouched (jump held)
@@ -1695,15 +1702,21 @@ const DV = '?v=20270104a';   // bumped whenever the map data changes, so browser
     const impact = Math.max(0, -(P.vel.x * n.x + P.vy * n.y + P.vel.z * n.z));
     // forgiving: up to about 55° off square you ride it out, to about 70° you get a moment to catch it; past that you
     // catch an edge and go down
-    const offAxis = Math.hypot(spinErr / (ski ? 1.25 : 1.15), flipErr / 1.1);
+    // a little hop (short air, no spin or flip meant) at low speed: you just land it, as a real skier would, pivoting
+    // the skis back under you; the slower you go the less a slightly turned landing matters
+    const hop = halfs === 0 && flips === 0;   // any straight air, big or small
+    const slowK = hs < 3 ? 0.15 : hs < 12 ? 0.15 + 0.85 * (hs - 3) / 9 : 1;
+    const offAxis = Math.hypot(spinErr / (ski ? 1.25 : 1.15), flipErr / 1.1) * (hop ? 0.35 * slowK + 0.15 : 1);
     const load = impact + Math.max(0, hs - 24) * 0.15 + offAxis * 2.5 + P.wobble * 2.4;
-    const grade = offAxis > 1.0 || load > 24 || P.grabMix > 0.9 ? 'crash'
+    const grade = hop && load < 20 && P.grabMix < 0.9 ? (load > 7.6 ? 'heavy' : 'stomped')
+      : offAxis > 1.0 || load > 24 || P.grabMix > 0.9 ? 'crash'
       : load > 12.5 || offAxis > 0.7 || P.grabMix > 0.45 ? 'recover'
       : offAxis > 0.5 || P.grabMix > 0.25 || P.wobble > 0.72 ? 'back-seat' : load > 7.6 || offAxis > 0.38 ? 'heavy' : 'stomped';
     let name = trickName(halfs, flips, P.grabs);
     if (P.railT > 0.25) name = [P.railName, name].filter(Boolean).join(' to ');
-    P.lastLand = { impact: +impact.toFixed(2), spinErr: +spinErr.toFixed(2), flipErr: +flipErr.toFixed(2), load: +load.toFixed(2), wob: +P.wobble.toFixed(2), grade };
+    P.lastLand = { spin: +P.spin.toFixed(2), air: +P.airT.toFixed(2), impact: +impact.toFixed(2), spinErr: +spinErr.toFixed(2), flipErr: +flipErr.toFixed(2), load: +load.toFixed(2), wob: +P.wobble.toFixed(2), grade };
     P.air = false; P.flip = 0; P.flipRate = 0; P.spinRate = 0; P.landT = 0;
+    if (hop && grade !== 'crash') { P.head -= spinErr; P.yawVis += spinErr; P.spin = Math.round(P.spin / Math.PI) * Math.PI; }   // skis pivot back in line
     if (inp.pad) rumble(inp.pad, 90 + impact * 20, Math.min(1, 0.2 + impact / 12));
     if (impact > 5) sprayAt(P.pos, P.vel, Math.min(5, impact * 0.35), 0.45, 20);
     if (grade === 'crash') {
@@ -2238,14 +2251,17 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       // boot soles on the skis' top, not through them, however deep the crouch
       if (!riding && !person.penguin) {
         body.updateMatrixWorld(true);
-        if (!person.low && person.cc) {
+        if (!person.low && person.cc && !P.air && !P.crash) {
           // the soles of both boots: the lowest vertices under each foot as the rider first stands
           const sides = [[], []]; person.holder.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); if (_cv.y < 0.3) sides[_cv.x > 0 ? 0 : 1].push([_cv.y, o, i]); } });
           // every vertex near the bottom of each boot (the sole and its edges, so a rolled boot still finds its edge)
           person.low = [].concat(...sides.map((s) => { const m = Math.min(...s.map((a) => a[0])); return s.filter((a) => a[0] < m + 0.05).filter((a, j) => j % 2 === 0).map(([, o, i]) => [o, i]); }));
         }
-        if (!person.low) { const all = []; person.holder.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); all.push([_cv.y, o, i]); } }); all.sort((a, b) => a[0] - b[0]); person.low = all.slice(0, 150).map(([, o, i]) => [o, i]); }
-        let lo = 1e9; for (const [o, i] of person.low) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); lo = Math.min(lo, _cv.y); }
+        if (!person.low && !person.cc) { const all = []; person.holder.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); all.push([_cv.y, o, i]); } }); all.sort((a, b) => a[0] - b[0]); person.low = all.slice(0, 150).map(([, o, i]) => [o, i]); }
+        let lo = 1e9; for (const [o, i] of person.low || []) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); lo = Math.min(lo, _cv.y); }
+        // if the soles were measured in an odd moment (mid-trick, the skeleton not yet posed) they can come back
+        // empty or nonsense: never trust that, measure again next frame and keep the rider on the skis meanwhile
+        if (!isFinite(lo) || lo < -0.8 || lo > 0.8) { person.low = null; lo = 0.031 - (person.footY || 0); }
         person.footY = 0.031 - lo; person.holder.position.y = person.footY;
       }
       // skating: the body swings over the pushing leg, that ski angled out
