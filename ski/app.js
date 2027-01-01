@@ -1161,6 +1161,19 @@ if (RELIEF === 'data' && !window.CRANMORE_DATA) {
 }
 const quietMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let sceneSig = '';
+// the 3D still's trails and lifts, traced from the same camera (3d/hero.json: each one's visible stretches, in the
+// picture's pixels), drawn over it in today's colours: open green, closed a faint dashed red, not reported grey
+let HERO = null;
+fetch('3d/hero.json?v=20270107a').then((r) => r.json()).then((j) => { HERO = j; sceneSig = ''; renderScene(); }).catch(() => {});
+function heroLines(p, narrow) {
+  if (!HERO) return '';
+  const st = (list, n) => { const x = (list || []).find((q) => q.name.toLowerCase() === n.toLowerCase()); return x ? (/open|scheduled/.test(x.status) ? 'open' : /closed/.test(x.status) ? 'closed' : x.status) : ''; };
+  const d = (segs) => segs.map((q) => 'M' + q.map((v) => v.join(' ')).join('L')).join('');
+  const one = (k, n, segs, s) => `<g class="hl3 ${k} ${s || 'unk'}" data-k="${k}" data-n="${esc(n)}" data-s="${s}"><path class="hit" d="${d(segs)}"/><path class="halo" d="${d(segs)}"/><path class="ln" d="${d(segs)}"/></g>`;
+  // closed first, so the open ones sit on top
+  const T = HERO.trails.map((t) => ({ t, s: st(p.trails, t.n) })).sort((a, b) => (a.s === 'open') - (b.s === 'open'));
+  return `<svg class="scene3d-lines" viewBox="0 0 ${HERO.w} ${HERO.h}" preserveAspectRatio="${narrow ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true">${T.map(({ t, s }) => one('trail', t.n, t.s, s)).join('')}${HERO.lifts.map((l) => one('lift', l.n, l.s, st(p.lifts, l.n))).join('')}</svg>`;
+}
 function renderScene() {
   const el = $('scene'); if (!el || !window.skiScene) return;
   const day = state.days && state.days.find((x) => x && x.key === state.pick);
@@ -1172,10 +1185,10 @@ function renderScene() {
   // Cranmore: the mountain as the 3D game draws it (a still, so the page stays light), the day's weather over it
   const real = p.profile === 'cranmore' && !RELIEF;
   if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = real
-    ? `<img class="scene3d" src="3d/hero.webp" srcset="3d/hero-sm.webp 900w, 3d/hero.webp 1600w" sizes="100vw" alt="">${/snow|mix/.test(p.precip || '') ? `<div class="scene-fall${/heavy/.test(p.precip) ? ' heavy' : ''}"></div>` : ''}`
+    ? `<img class="scene3d" src="3d/hero.webp" srcset="3d/hero-sm.webp 900w, 3d/hero.webp 1600w" sizes="100vw" alt="">${heroLines(p, narrow)}${/snow|mix/.test(p.precip || '') ? `<div class="scene-fall${/heavy/.test(p.precip) ? ' heavy' : ''}"></div>` : ''}`
     : skiScene(p, { relief: RELIEF, moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
   $('play3d').hidden = !real;
-  $('scene-cap').textContent = cap + (RELIEF === 'data' && p.profile === 'cranmore' ? ' · map © OpenStreetMap, USGS' : '');
+  $('scene-cap').textContent = cap + (RELIEF === 'data' && p.profile === 'cranmore' ? ' · map © OpenStreetMap, USGS' : '') + (real && HERO && p.trails ? ' · green: open' : '');
   $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp + (real ? ' real' : '');
 }
 function renderAnswerLoading() {

@@ -1253,7 +1253,7 @@ const DV = '?v=20270107a';   // bumped whenever the map data changes, so browser
     // each trail once: its highest piece
     const byName = new Map();
     all.forEach((t) => { const p = downhill(t.p), top = gridAt(p[0][0], p[0][1]), o = byName.get(t.n); if (!o || top > o.top) byName.set(t.n, { t, p, top }); });
-    const placed = [];
+    const placed = [], splits = [];
     byName.forEach(({ t, p }) => {
       const hw = HW[t.d] || 15;
       // walk down from the top, 3 m at a time, to the first point clear of every other trail (at most 260 m)
@@ -1265,6 +1265,7 @@ const DV = '?v=20270107a';   // bumped whenever the map data changes, so browser
       at = pts.find((q) => q[4] >= at[4] + 4) || at;
       let [x, z, ux, uz] = at;
       const [, who] = nearOther(x, z, t.n);
+      if (who && at[4] > 12) splits.push({ t, x, z, ux, uz, who });
       // the outer edge: the side away from the trail it's leaving (else the left, skier's left)
       let nx = -uz, nz = ux;
       if (who) { const sideD = (k) => segD(x + nx * k * hw, z + nz * k * hw, who.p); if (sideD(1) < sideD(-1)) { nx = -nx; nz = -nz; } }
@@ -1277,9 +1278,62 @@ const DV = '?v=20270107a';   // bumped whenever the map data changes, so browser
       sp.scale.set(3.2, 0.8, 1); sp.position.set(sx, y + 2.6, sz); scene.add(sp);
       signs.push({ sp, y, sx, sz, n: t.n });
     });
+    junctionSigns(splits, placed, segD, post, postG);
+  }
+  // ---- junction boards: where trails split off a run, a board on that run a little above the split, facing you as you
+  // come down it, with an arrow to each way on (and the run itself, straight on), as the mountain's own signs do
+  function junctionSigns(splits, placed, segD, post, postG) {
+    const groups = [];
+    splits.forEach((q) => { const g = groups.find((G) => G.who.n === q.who.n && Math.hypot(G.x - q.x, G.z - q.z) < 45); if (g) g.list.push(q); else groups.push({ who: q.who, x: q.x, z: q.z, list: [q] }); });
+    groups.forEach((G) => {
+      const par = downhill(G.who.p);
+      // where the run passes the split, and which way it runs there
+      let bi = 1, bd = 1e9, bu = 0; for (let i = 1; i < par.length; i++) { const [ax, az] = par[i - 1], [bx, bz] = par[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-6, u = Math.max(0, Math.min(1, ((G.x - ax) * dx + (G.z - az) * dz) / L2)), d = Math.hypot(ax + dx * u - G.x, az + dz * u - G.z); if (d < bd) { bd = d; bi = i; bu = u; } }
+      const [ax, az] = par[bi - 1], [bx, bz] = par[bi], L = Math.hypot(bx - ax, bz - az) || 1, rx = (bx - ax) / L, rz = (bz - az) / L;
+      // 22 m back up the run from the split
+      let cx = ax + (bx - ax) * bu, cz = az + (bz - az) * bu, back = 22, i = bi;
+      while (back > 0 && i > 0) { const [px, pz] = par[i - 1], d = Math.hypot(cx - px, cz - pz); if (d >= back) { cx += (px - cx) * back / d; cz += (pz - cz) * back / d; back = 0; } else { cx = px; cz = pz; back -= d; i--; } }
+      if (back > 15) return;   // the split is at the run's very top: its own entrance signs say it
+      // each way on: left, right or straight, as a skier facing down the run sees it
+      const rows = G.list.map((q) => { const cr = rx * q.uz - rz * q.ux, dot = rx * q.ux + rz * q.uz, side = Math.hypot(q.x - (ax + (bx - ax) * bu), q.z - (az + (bz - az) * bu)) > 3 ? Math.sign(rx * (q.z - az) - rz * (q.x - ax)) : Math.sign(cr);
+        return { t: q.t, arrow: (side || Math.sign(cr) || 1) > 0 ? '→' : '←' }; });
+      if (!rows.some((r) => r.t.n === G.who.n)) rows.push({ t: G.who, arrow: '↓' });
+      const ord = { '←': 0, '↓': 1, '→': 2 }; rows.sort((a, b) => ord[a.arrow] - ord[b.arrow]);
+      // on the run's edge, the side most of the branches go
+      const hw = HW[G.who.d] || 15, lean = rows.reduce((k, r) => k + (r.arrow === '→' ? 1 : r.arrow === '←' ? -1 : 0), 0) >= 0 ? 1 : -1;
+      // a right-hand side (skier facing +r) is (-rz, rx)
+      let sx = cx - rz * lean * (hw - 2), sz = cz + rx * lean * (hw - 2);
+      if (placed.some((q) => Math.hypot(q[0] - sx, q[1] - sz) < 6)) { sx -= rx * 8; sz -= rz * 8; }
+      placed.push([sx, sz]);
+      const y = heightAt(sx, sz), h = rows.length;
+      const pm = new THREE.Mesh(postG, post); pm.scale.y = 1 + h * 0.18; pm.position.set(sx, y + 1.2 * pm.scale.y, sz); scene.add(pm);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: junctionTexture(rows), depthTest: true }));
+      sp.scale.set(3.2, 0.62 * h + 0.12, 1); sp.position.set(sx, y + 2.4 * pm.scale.y + (0.62 * h) / 2 - 0.2, sz); scene.add(sp);
+      jsigns.push({ sp, rows, y, sx, sz, n: G.who.n });
+    });
+  }
+  const jsigns = [];
+  function junctionTexture(rows) {
+    const RH = 100, c = document.createElement('canvas'); c.width = 512; c.height = rows.length * RH + 20; const g = c.getContext('2d');
+    g.fillStyle = '#5a3d2b'; g.beginPath(); g.roundRect(0, 0, 512, c.height, 16); g.fill();
+    rows.forEach((r, i) => {
+      const y0 = 10 + i * RH, st = status('trails', r.t.n), open = st !== 'closed';
+      g.fillStyle = open ? '#f7f3ea' : '#e6ded2'; g.beginPath(); g.roundRect(10, y0 + 4, 492, RH - 8, 10); g.fill();
+      const sx = 56, sy = y0 + RH / 2;
+      if (r.t.d === 'freestyle') { g.fillStyle = '#f08a24'; g.beginPath(); g.roundRect(sx - 24, sy - 15, 48, 30, 8); g.fill(); }
+      else if (r.t.d === 'advanced' || r.t.d === 'expert') { g.fillStyle = '#111'; g.beginPath(); g.moveTo(sx, sy - 27); g.lineTo(sx + 27, sy); g.lineTo(sx, sy + 27); g.lineTo(sx - 27, sy); g.fill(); }
+      else if (r.t.d === 'intermediate') { g.fillStyle = '#1f5fc2'; g.fillRect(sx - 22, sy - 22, 44, 44); }
+      else { g.fillStyle = '#2b9a3e'; g.beginPath(); g.arc(sx, sy, 24, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = open ? '#1f2933' : '#7b8794'; g.textBaseline = 'middle';
+      let fs = 40; g.font = `700 ${fs}px Inter, system-ui, sans-serif`; while (g.measureText(r.t.n).width > 300 && fs > 22) { fs -= 2; g.font = `700 ${fs}px Inter, system-ui, sans-serif`; }
+      g.fillText(r.t.n, 96, st === 'closed' ? sy - 12 : sy);
+      if (st === 'closed') { g.font = '700 22px Inter, system-ui, sans-serif'; g.fillStyle = '#b5413b'; g.fillText('CLOSED', 96, sy + 24); }
+      g.fillStyle = '#1f2933'; g.font = '800 58px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(r.arrow, 462, sy + 2); g.textAlign = 'left';
+    });
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx;
   }
   // after the report arrives, the signs say open or closed
-  const refreshSigns = () => signs.forEach((s) => { const t = W.trails.find((x) => x.n === s.n); s.sp.material.map = signTexture(t); s.sp.material.needsUpdate = true; });
+  const refreshSigns = () => { signs.forEach((s) => { const t = W.trails.find((x) => x.n === s.n); s.sp.material.map = signTexture(t); s.sp.material.needsUpdate = true; }); jsigns.forEach((s) => { s.sp.material.map = junctionTexture(s.rows); s.sp.material.needsUpdate = true; }); };
 
   // ---- lodges and huts from OpenStreetMap's footprints
   function buildBuildings() {
@@ -2772,7 +2826,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const placeAtSafe = (x, z, head) => window.cranmore3d.placeAt(x, z, head);
   window.cranmore3d = { bear: () => bear, updateBear, camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
-    rider: () => rider, body: () => body, replay: () => replay, runs: () => runs, crowds: () => crowds, review: () => review, goMortons: () => mortons.go(), mortons: () => mortons, patrol: () => patrol, cond: () => cond, mogulAt: (x, z) => mogulAt(x, z), trails: () => W.trails, signs: () => signs.map((q) => [q.n, Math.round(q.sx), Math.round(q.sz)]), farTrees: () => farTrees, renderer, quality, night: () => night, skiers: () => skiers, sledRace: () => sledRace, goRace, sfx: () => sfx, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
+    rider: () => rider, body: () => body, replay: () => replay, runs: () => runs, crowds: () => crowds, review: () => review, jsigns: () => jsigns, goMortons: () => mortons.go(), mortons: () => mortons, patrol: () => patrol, cond: () => cond, mogulAt: (x, z) => mogulAt(x, z), trails: () => W.trails, signs: () => signs.map((q) => [q.n, Math.round(q.sx), Math.round(q.sz)]), farTrees: () => farTrees, renderer, quality, night: () => night, skiers: () => skiers, sledRace: () => sledRace, goRace, sfx: () => sfx, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); if (keys.world) { updateSkiers(1 / 60); updateBear(1 / 60); updateLoose(1 / 60); } T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go

@@ -575,7 +575,18 @@ html, body { overflow-x: clip; }
 @media (max-width: 900px) { .scene svg .tlabel { display: none; } }
 
 /* ---------- Cranmore: the 3D mountain as the hero's backdrop, with the way into the game ---------- */
-.scene3d { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+.scene3d { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.scene3d-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene3d-lines path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.scene3d-lines .hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.scene3d-lines .halo { stroke: rgba(255, 255, 255, .85); stroke-width: 6; pointer-events: none; }
+.scene3d-lines .ln { stroke-width: 3; pointer-events: none; }
+.hl3.trail.open .ln { stroke: #1fa751; } .hl3.trail.open .halo { stroke: rgba(255, 255, 255, .9); }
+.hl3.trail.closed .ln { stroke: rgba(196, 58, 58, .5); stroke-width: 1.5; stroke-dasharray: 4 6; } .hl3.trail.closed .halo { stroke-width: 0; }
+.hl3.trail.unk .ln { stroke: rgba(98, 125, 152, .6); stroke-width: 2; } .hl3.trail.unk .halo { stroke-width: 0; }
+.hl3.lift .ln { stroke: #1f2933; stroke-width: 2.5; } .hl3.lift .halo { stroke: rgba(255, 216, 74, .9); stroke-width: 6; }
+.hl3.lift.closed .ln { stroke-dasharray: 4 4; } .hl3.lift.closed .halo { stroke: rgba(255, 255, 255, .5); }
+.hl3:hover .ln { stroke-width: 4.5; } .hl3:hover .halo { stroke: #ffe680; stroke-width: 9; }
 .hero.real { background: #4a7fc4; }
 .hero.real.s-overcast .scene3d, .hero.real.s-fog .scene3d { filter: saturate(.55) brightness(1.05) contrast(.85); }
 .hero.real.s-storm .scene3d { filter: saturate(.45) brightness(.8) contrast(.9); }
@@ -595,7 +606,7 @@ html, body { overflow-x: clip; }
 .play3d .p3-exp { background: rgba(16, 42, 67, .8); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 @media (max-width: 700px) {
   .play3d { left: var(--s3); right: var(--s3); top: calc(var(--s3) + env(safe-area-inset-top) + 40px); bottom: auto; justify-content: center; }
-  .hero.real .scene3d { object-position: 50% 80%; }
+  .hero.real .scene3d { object-position: 50% 100%; }
   .play3d a { flex: 1; justify-content: center; padding: 0 12px; white-space: nowrap; font-size: 14px; }
 }
 @media (max-width: 420px) { .play3d .p3-long { display: none; } }
