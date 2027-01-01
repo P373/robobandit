@@ -10,7 +10,7 @@
   const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   const RACES = ['Skimeister', 'Arlberg', 'Hurricane', 'East Slope', 'The Ledges', 'South Slope'];
   const TOKENS = 15;
-  const BOT = { Skimeister: 43, Arlberg: 26, Hurricane: 26, 'East Slope': 37, 'The Ledges': 26, 'South Slope': 36, Slalom: 66 };
+  const BOT = { Skimeister: 43, Arlberg: 26, Hurricane: 26, 'East Slope': 37, 'The Ledges': 26, 'South Slope': 36, Slalom: 75 };
 
   // ---- the list
   const M = [
@@ -133,7 +133,9 @@
     const at = (s) => { let acc = 0; for (let i = 1; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + L >= s || i === p.length - 1) { const u = Math.min(1, (s - acc) / L), dx = (p[i][0] - p[i - 1][0]) / L, dz = (p[i][1] - p[i - 1][1]) / L; return { x: p[i - 1][0] + dx * L * u, z: p[i - 1][1] + dz * L * u, dx, dz }; } acc += L; } };
     let len = 0; for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
     const gates = []; let k = 0;
-    for (let s = 40; s < len - 25; s += 18, k++) { const a = at(s), off = (k % 2 ? 1 : -1) * 4.5; gates.push({ x: a.x - a.dz * off, z: a.z + a.dx * off, dx: a.dx, dz: a.dz, half: 2.4, vis: 1.6 }); }
+    // an even rhythm, as a course setter would set it: gates about 15 m apart down the fall line, 3.5 m either side, so
+    // a low, fast skier can link clean carved turns through them
+    for (let s = 40; s < len - 25; s += 15, k++) { const a = at(s), off = (k % 2 ? 1 : -1) * 3.5; gates.push({ x: a.x - a.dz * off, z: a.z + a.dx * off, dx: a.dx, dz: a.dz, half: 2.8, vis: 1.6 }); }
     const e = at(len - 8); gates.push({ x: e.x, z: e.z, dx: e.dx, dz: e.dz, finish: true });
     const st = at(22), ref = BOT.Slalom || len / 10.5;
     const r = races.Slalom = { n: 'Slalom', p, gates, len, start: st, gold: Math.round(ref), silver: Math.round(ref * 1.2), bronze: Math.round(ref * 1.5), perm: [] };

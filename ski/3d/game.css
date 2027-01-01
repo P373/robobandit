@@ -39,7 +39,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc3e6; fon
 .touch button.big { width: 96px; height: 96px; font-size: 18px; }
 .touch button.small { width: 52px; height: 52px; font-size: 12px; }
 .touch button:active { transform: scale(.94); background-color: rgba(16, 42, 67, .9); }
-.stick { display: none; position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(16,42,67,.25); pointer-events: none; z-index: 5; }
+.stick { display: none; position: absolute; left: calc(max(20px, env(safe-area-inset-left)) + 62px); top: calc(100% - max(20px, env(safe-area-inset-bottom)) - 62px); width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(16,42,67,.25); pointer-events: none; z-index: 5; }
 .stick .knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.85); transform: translate(-50%,-50%); }
 .turn { display: none; }
 @media (pointer: coarse) and (orientation: portrait) { .turn { display: block; position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); background: rgba(16,42,67,.85); color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 600; pointer-events: none; } }
@@ -68,4 +68,19 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 @media (pointer: coarse) and (max-height: 500px) {
   .mtrack { transform: scale(.72); transform-origin: top left; }
   .touch button.big { width: 84px; height: 84px; }
+}
+
+@media (pointer: coarse) {
+  body:has(#hud:not([hidden])) .stick { display: block; }
+  .stick:not(.live) { opacity: .6; }
+  .stick .ar { position: absolute; width: 0; height: 0; border: 7px solid transparent; }
+  .stick .ar.u { left: 50%; top: 6px; margin-left: -7px; border-bottom-color: rgba(255,255,255,.8); border-top: 0; }
+  .stick .ar.d { left: 50%; bottom: 6px; margin-left: -7px; border-top-color: rgba(255,255,255,.8); border-bottom: 0; }
+  .stick .ar.l { top: 50%; left: 6px; margin-top: -7px; border-right-color: rgba(255,255,255,.8); border-left: 0; }
+  .stick .ar.r { top: 50%; right: 6px; margin-top: -7px; border-left-color: rgba(255,255,255,.8); border-right: 0; }
+  /* speed at the top, the trail name under it; the bottom left is the thumbstick's */
+  .hud-bl { left: 50%; transform: translateX(-50%); bottom: auto; top: max(8px, env(safe-area-inset-top)); padding: 4px 14px; display: flex; align-items: baseline; gap: 10px; }
+  .hud-bl .speed b { font-size: 26px; }
+  .hud-top { top: calc(max(8px, env(safe-area-inset-top)) + 46px); }
+  .hud-top .pill { transform: scale(.85); }
 }

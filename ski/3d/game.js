@@ -414,30 +414,32 @@
     });
     return merge(P);
   }
-  function terminalGeometry(detach, color) {
+  function terminalGeometry(detach, color, Hc) {
     // the bullwheel turns at the cable's height, 9.5 m up, centred on the line's end; legs run well into the
     // ground so a terminal on a slope never floats
-    const P = [], steel = '#8d99a6', dark = '#2f3a45', conc = '#a7a29a', H = 9.5, roofC = color || '#3e4c59';
+    const P = [], steel = '#8d99a6', dark = '#2f3a45', conc = '#a7a29a', H = (Hc || 3.4) + 1.6, roofC = color || '#3e4c59';   // the bullwheel just above the chairs' grips
     P.push([bx(8, 0.6, 8, 0, -0.2, 0), conc]);                                                   // the pad
     const leg = (x, z, top) => P.push([bx(0.45, top + 6, 0.45, x, (top - 6) / 2, z), steel]);
     if (detach) {
       // a long housing on four legs: the bullwheel and the detach rails inside, a white canopy with a blue band
-      [[-3, -5], [3, -5], [-3, 5], [3, 5]].forEach(([x, z]) => leg(x, z, H - 1.4));
-      P.push([bx(8.4, 2.6, 17, 0, H + 0.4, 0), '#e9edf1'], [bx(8.6, 0.55, 17.2, 0, H + 1.9, 0), roofC], [bx(8.0, 0.3, 16.4, 0, H - 1.0, 0), dark]);
-      P.push([bx(8.5, 0.8, 1.0, 0, H + 0.3, 8.6), '#e9edf1'], [bx(8.5, 0.8, 1.0, 0, H + 0.3, -8.6), '#e9edf1']);
-      for (let k = -2; k <= 2; k++) P.push([bx(8.45, 1.2, 0.08, 0, H + 0.4, k * 3.2), '#c9d1d9']);   // panel seams
+      [[-4.4, -6], [4.4, -6], [-4.4, 6], [4.4, 6]].forEach(([x, z]) => leg(x, z, H - 1.4));   // outside the chairs' path
+      P.push([bx(9.4, 2.6, 17, 0, H + 0.4, 0), '#e9edf1'], [bx(9.6, 0.55, 17.2, 0, H + 1.9, 0), roofC], [bx(9.0, 0.3, 16.4, 0, H - 0.9, 0), dark]);
+      P.push([bx(9.5, 0.8, 1.0, 0, H + 0.3, 8.6), '#e9edf1'], [bx(9.5, 0.8, 1.0, 0, H + 0.3, -8.6), '#e9edf1']);
+      for (let k = -2; k <= 2; k++) P.push([bx(9.45, 1.2, 0.08, 0, H + 0.4, k * 3.2), '#c9d1d9']);   // panel seams
     } else {
       // an A-frame of two steel legs, the red bullwheel under a drive house and a little canopy
-      [[-1.2, 0], [1.2, 0]].forEach(([x, z]) => leg(x, z, H - 0.8));
-      P.push([bx(3.2, 0.4, 0.5, 0, H - 0.8, 0), steel]);
-      const wheel = new THREE.CylinderGeometry(2.35, 2.35, 0.32, 28); wheel.translate(0, H - 0.25, 0); P.push([wheel, '#b83232']);
-      const hub = new THREE.CylinderGeometry(0.55, 0.55, 0.7, 12); hub.translate(0, H, 0); P.push([hub, dark]);
-      for (let k = 0; k < 6; k++) { const sp = bx(4.4, 0.12, 0.14, 0, H - 0.2, 0); sp.rotateY((k * Math.PI) / 6); sp.translate(0, 0, 0); P.push([sp, '#8f2525']); }
-      P.push([bx(2.0, 1.4, 2.4, 0, H + 0.95, 0), '#d9dee3'], [bx(5.4, 0.25, 5.4, 0, H + 1.8, 0), roofC]);
+      [[-1.2, 0], [1.2, 0]].forEach(([x, z]) => leg(x, z, H + 0.4));
+      P.push([bx(3.2, 0.4, 0.5, 0, H + 0.4, 0), steel]);
+      const wheel = new THREE.CylinderGeometry(2.35, 2.35, 0.32, 28); wheel.translate(0, H - 1.6, 0); P.push([wheel, '#b83232']);
+      const hub = new THREE.CylinderGeometry(0.55, 0.55, 0.7, 12); hub.translate(0, H - 1.6, 0); P.push([hub, dark]);
+      for (let k = 0; k < 6; k++) { const sp = bx(4.4, 0.12, 0.14, 0, H - 1.6, 0); sp.rotateY((k * Math.PI) / 6); sp.translate(0, 0, 0); P.push([sp, '#8f2525']); }
+      P.push([bx(2.0, 1.4, 2.4, 0, H + 1.3, 0), '#d9dee3'], [bx(5.4, 0.25, 5.4, 0, H + 2.15, 0), roofC]);
     }
     // the operator's hut by the loading spot, with windows on three sides
-    P.push([bx(2.6, 2.6, 2.6, 5.2, 1.3, -3), '#7b4b2a'], [bx(3.0, 0.35, 3.0, 5.2, 2.75, -3), '#f2f5f8']);
-    P.push([bx(2.62, 0.9, 1.8, 5.2, 1.7, -3), '#7fa9c9'], [bx(1.8, 0.9, 2.62, 5.2, 1.7, -3), '#7fa9c9']);
+    P.push([bx(2.6, 2.6, 2.6, 6.6, 1.3, -5), '#7b4b2a'], [bx(3.0, 0.35, 3.0, 6.6, 2.75, -5), '#f2f5f8']);
+    P.push([bx(2.62, 0.9, 1.8, 6.6, 1.7, -5), '#7fa9c9'], [bx(1.8, 0.9, 2.62, 6.6, 1.7, -5), '#7fa9c9']);
+    // the loading line painted on the snow-covered deck, and the ramp
+    P.push([bx(6.4, 0.03, 0.18, 0, 0.13, -1.2), '#c8102e']);
     return merge(P);
   }
   // a magic carpet as they are: a ribbed rubber belt about 75 cm wide running flush with the snow, following the
@@ -491,7 +493,7 @@
       if (carpet) { buildCarpet(lift, a, b); return; }
       const K = LIFT_KIND[L.n.toLowerCase()] || { seats: 3, color: '#3e4c59', gap: 22 };
       const dir = new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x), yaw = Math.atan2(dir.x, dir.z);
-      const H = 9.5, nT = Math.max(2, Math.round(len / 55));
+      const H = CHAIR_DROP + 0.05, nT = Math.max(2, Math.round(len / 55));
       // where the cable runs: 9.5 m up at the terminals' bullwheels; each tower's height is chosen from the ground
       // under it and its neighbours, so the cable runs in long, fairly straight spans (short towers on crests, tall
       // ones across dips) and never comes within 6 m of the snow between them
@@ -500,7 +502,7 @@
       for (let it = 0; it < 40; it++) {
         for (let i = 1; i < nT; i++) { const gy = gAt(i / nT); tops[i] = Math.max(gy + 5.5, Math.min(gy + 12.5, 0.5 * tops[i] + 0.25 * (tops[i - 1] + tops[i + 1]))); }
         for (let i = 0; i < nT; i++) for (let q = 1; q < 8; q++) {   // clearance along each span
-          const u = q / 8, y = tops[i] + (tops[i + 1] - tops[i]) * u - Math.sin(u * Math.PI) * 0.6, need = gAt((i + u) / nT) + 5 - y;
+          const u = q / 8, y = tops[i] + (tops[i + 1] - tops[i]) * u - Math.sin(u * Math.PI) * 0.6, dEnd = Math.min(i + u, nT - i - u) * len / nT, need = gAt((i + u) / nT) + Math.min(5, H + dEnd * 0.12) - y;
           if (need > 0) { if (i > 0) tops[i] += need * (1 - u); if (i + 1 < nT) tops[i + 1] += need * u; }
         }
       }
@@ -513,7 +515,7 @@
         m.position.set(x, gy, z); m.rotation.y = yaw; m.castShadow = true; scene.add(m);
         (lift.towers = lift.towers || []).push({ m, x, z, gy, top, yaw });
       }
-      [[a, ya, 0], [b, yb, 1]].forEach(([p, y, top]) => { const m = new THREE.Mesh(terminalGeometry(K.detach, K.color), vmat); m.position.set(p[0], y, p[1]); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; scene.add(m); });
+      [[a, ya, 0], [b, yb, 1]].forEach(([p, y, top]) => { const m = new THREE.Mesh(terminalGeometry(K.detach, K.color, H), vmat); m.position.set(p[0], y, p[1]); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; scene.add(m); });
       [2.3, -2.3].forEach((off) => { const g = new THREE.BufferGeometry().setFromPoints(cable(off)); scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#1f2933' }))); });
       lift.up = cable(2.3); lift.down = cable(-2.3); lift.seats = K.seats;
       const cg = chairGeometry(K.seats, K.color), nC = Math.max(4, Math.round(len / K.gap));
@@ -523,14 +525,16 @@
       lift.chairs.forEach((c) => { const p = along(c.up ? lift.up : lift.down, c.up ? c.t : 1 - c.t); c.g.position.copy(p); c.g.rotation.y = yaw + (c.up ? 0 : Math.PI); });
     });
   }
+  const CHAIR_DROP = 2.75;   // cable to the rider's skis when seated
   const along = (pts, t) => { const f = Math.max(0, Math.min(0.9999, t)) * (pts.length - 1), i = f | 0, u = f - i; return pts[i].clone().lerp(pts[i + 1], u); };
-  function updateChairs(dt) {
+  function updateChairs(dt, only) {
     lifts.forEach((L) => {
       if (!L.up || !L.moving) return;
+      if (only ? L !== only : P.riding && P.riding.L === L) return;   // the lift you're on moves with your ride
       L.chairs.forEach((c) => {
-        c.t = (c.t + dt * 2.3 / L.len) % 1;
+        c.t = (c.t + dt * 2.3 * (L.boost || 1) / L.len) % 1;
         const p = along(c.up ? L.up : L.down, c.up ? c.t : 1 - c.t);
-        if (c.inst) placeChair(c, p); else c.g.position.copy(p);
+        if (c.inst != null) placeChair(c, p); else c.g.position.copy(p);
       });
     });
     if (liftInst) liftInst.chairs.forEach((im) => (im.instanceMatrix.needsUpdate = true));
@@ -987,11 +991,12 @@
   // that fills as you load it, Grab, and Ride/Drive when there's something to ride), and dragging on the right of
   // the screen circles the camera
   const touch = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, map: false, grab: false };
-  const stickEl = document.createElement('div'); stickEl.className = 'stick'; stickEl.innerHTML = '<div class="knob"></div>'; document.body.appendChild(stickEl);
+  const stickEl = document.createElement('div'); stickEl.className = 'stick'; stickEl.innerHTML = '<div class="knob"></div><i class="ar u"></i><i class="ar d"></i><i class="ar l"></i><i class="ar r"></i>'; document.body.appendChild(stickEl);
+  const stickHome = () => { stickEl.style.left = ''; stickEl.style.top = ''; stickEl.classList.remove('live'); stickEl.firstChild.style.transform = 'translate(-50%,-50%)'; };
   let stickId = null, sx0 = 0, sy0 = 0, camId = null, cx0 = 0, cy0 = 0;
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || !started || overview > 0.01) return;
-    if (e.clientX < innerWidth * 0.5 && stickId === null) { stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY; stickEl.style.display = 'block'; stickEl.style.left = sx0 + 'px'; stickEl.style.top = sy0 + 'px'; stickEl.firstChild.style.transform = 'translate(-50%,-50%)'; }
+    if (e.clientX < innerWidth * 0.5 && stickId === null) { stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY; stickEl.classList.add('live'); stickEl.style.left = sx0 + 'px'; stickEl.style.top = sy0 + 'px'; stickEl.firstChild.style.transform = 'translate(-50%,-50%)'; }
     else if (camId === null) { camId = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -1001,7 +1006,7 @@
       stickEl.firstChild.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     } else if (e.pointerId === camId) { camOrbit += (e.clientX - cx0) * 0.009; camTilt = Math.max(-0.5, Math.min(1.2, camTilt + (e.clientY - cy0) * 0.006)); cx0 = e.clientX; cy0 = e.clientY; }
   });
-  const upTouch = (e) => { if (e.pointerId === stickId) { stickId = null; touch.steer = touch.tuck = touch.brake = 0; stickEl.style.display = 'none'; } if (e.pointerId === camId) camId = null; };
+  const upTouch = (e) => { if (e.pointerId === stickId) { stickId = null; touch.steer = touch.tuck = touch.brake = 0; stickHome(); } if (e.pointerId === camId) camId = null; };
   ['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, upTouch));
   const hold = (id, k) => { const b = $(id); if (!b) return; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = true; if (navigator.vibrate) navigator.vibrate(8); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => (touch[k] = false))); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
   hold('t-jump', 'jump'); hold('t-lift', 'lift'); hold('t-map', 'map'); hold('t-grab', 'grab');
@@ -1271,7 +1276,8 @@
     // skating while sliding backwards: spin round to face the way you're going first, then skate forwards
     if (skating && speed > 0.6 && Math.cos(P.head - Math.atan2(P.vel.x, P.vel.z)) < -0.2) { P.head += Math.PI; P.yawVis -= Math.PI; }
     P.skate += ((skating ? 1 : 0) - P.skate) * Math.min(1, dt * 6);
-    P.tuck += ((skating || P.air ? 0 : inp.tuck) - P.tuck) * Math.min(1, dt * 6);
+    // a racer's tuck opens up as they carve: hold the tuck and steer hard and you rise to a low athletic stance for the turn
+    P.tuck += ((skating || P.air ? 0 : inp.tuck * (1 - 0.55 * sat((Math.abs(inp.steer) - 0.3) / 0.6))) - P.tuck) * Math.min(1, dt * 6);
     P.brake += (inp.brake - P.brake) * Math.min(1, dt * 12);
     // B / Q: a quick 180, to ride backwards (switch) or back again
     if (inp.flip && !flipHeld && !P.air) { P.head += Math.PI; P.yawVis -= Math.PI; flash(isSwitch() ? 'Riding switch' : 'Facing forward'); }
@@ -1443,7 +1449,7 @@
       pr.hidden = false; tl.hidden = closed;
       pr.textContent = closed ? `${near.name} is closed today` : `${usingPad ? 'Y' : matchMedia('(pointer: coarse)').matches ? 'Ride' : 'E'}: ride the ${near.name}`;
       if (!closed && inp.lift && !liftHeld && near.carpet) { P.riding = { L: near, t: 0, carpet: true }; pr.hidden = true; tl.hidden = true; }
-      else if (!closed && inp.lift && !liftHeld) { P.riding = { L: near, t: 0 }; if (window.cranmoreMissions) window.cranmoreMissions.event('lift', near.name); const seat = body.getObjectByName('seat'); seat.clear(); const cm = new THREE.Mesh(chairGeometry(near.seats || 3, (LIFT_KIND[near.name.toLowerCase()] || {}).color || '#3e4c59'), new THREE.MeshLambertMaterial({ vertexColors: true })); cm.position.set(0.28 * ((near.seats || 3) - 1) / 2 - 0.28 * ((near.seats || 3) - 1), 2.75, 0.05); seat.add(cm); pr.hidden = true; tl.hidden = true; }
+      else if (!closed && inp.lift && !liftHeld) { boardChair(near); if (window.cranmoreMissions) window.cranmoreMissions.event('lift', near.name); pr.hidden = true; tl.hidden = true; }
     } else { pr.hidden = true; tl.hidden = true; }
     liftHeld = inp.lift;
   }
@@ -1688,6 +1694,15 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   let trickT = 0;
   function showTrick(a, b) { const t = $('trick'); t.innerHTML = `<b>${a}</b><span>${b}</span>`; t.classList.remove('out'); t.hidden = false; trickT = 2.2; }
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // boarding: stand in the loading spot and the next chair comes round the bullwheel and scoops you up (the
+  // line is nudged so that chair is right there); you ride that chair, the whole lift running faster while
+  // you're on it so no chair ever passes you, and you're off on the unloading ramp at the top
+  function boardChair(L) {
+    const ups = L.chairs.filter((c) => c.up); let c = ups[0]; ups.forEach((x) => { if (x.t < c.t) c = x; });
+    const d = c.t - 0.004; L.chairs.forEach((x) => { x.t = (x.t - d + 1) % 1; });
+    const seats = L.seats || 3, seat = Math.floor(Math.random() * seats);
+    P.riding = { L, t: 0, chair: c, off: (seat - (seats - 1) / 2) * 0.52 }; P.vel.set(0, 0, 0);
+  }
   function rideLift(dt, inp) {
     const R = P.riding, L = R.L;
     if (R.carpet) {
@@ -1703,11 +1718,15 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       return;
     }
     // a sped-up ride; hold jump (Space / A) to fast-forward to the top
-    R.fast = (R.fast || 1) + ((inp && inp.jump ? 4 : 1) - (R.fast || 1)) * Math.min(1, dt * 4);
-    R.t += dt * 40 * R.fast / L.len;
-    const p = along(L.up, R.t); p.y -= 2.75;
-    P.pos.copy(p); P.head = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z); P.vel.set(0, 0, 0);
-    if (R.t >= 1) {
+    R.fast = (R.fast || 1) + ((inp && inp.jump ? 3 : 1) - (R.fast || 1)) * Math.min(1, dt * 4);
+    L.boost = Math.min(10, 1 + (R.t < 0.02 ? R.t / 0.02 : 1) * 9) * R.fast;   // eases away from the station
+    updateChairs(dt, L);
+    const c = R.chair; R.t = c.t;
+    const yaw = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z), p = along(L.up, c.t);
+    p.x += Math.cos(yaw) * R.off - Math.sin(yaw) * 0.32; p.z -= Math.sin(yaw) * R.off + Math.cos(yaw) * 0.32; p.y -= CHAIR_DROP + 0.5;   // back in the seat
+    P.pos.copy(p); P.head = yaw; P.vel.set(0, 0, 0);
+    if (R.t >= 0.985) {
+      L.boost = 1;
       const dir = new THREE.Vector3(L.b.x - L.a.x, 0, L.b.z - L.a.z).normalize();
       P.pos.set(L.b.x + dir.x * 12, 0, L.b.z + dir.z * 12); P.pos.y = heightAt(P.pos.x, P.pos.z);
       // face downhill
@@ -1867,7 +1886,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     }
     if (P.drive) { const V = P.drive, seat = V.seat || (V.kind === 'sled' ? [0.86, -0.42] : [0.62, -0.35]); rider.position.copy(V.mesh.position).add(new THREE.Vector3(0, seat[0], seat[1]).applyQuaternion(V.mesh.quaternion)); rider.quaternion.copy(V.mesh.quaternion); }
     body.rotation.z = crash || riding ? 0 : P.lean * (sport === 'board' ? 0.8 : 1);
-    body.getObjectByName('seat').visible = !!P.riding && !onCarpet;
+    body.getObjectByName('seat').visible = false;
     body.getObjectByName('gear').position.y = riding ? 0.12 : 0;
     const pro = body.userData.pro, usePro = !!pro && !P.riding && !P.drive;
     if (pro) {
