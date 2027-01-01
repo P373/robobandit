@@ -76,7 +76,7 @@
   const status = (kind, name) => report[kind][String(name).toLowerCase()];
 
   // ---- load the mountain
-const DV = '?v=20270103b';   // bumped whenever the map data changes, so browsers fetch it fresh
+const DV = '?v=20270104a';   // bumped whenever the map data changes, so browsers fetch it fresh
   const load = async () => {
     const [w, hb, tb, tex, fb, ftex] = await Promise.all([
       fetch('data/world.json' + DV).then((r) => r.json()),

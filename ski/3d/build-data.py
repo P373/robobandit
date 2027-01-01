@@ -8,6 +8,10 @@ T=json.load(open(S+'g3_trails.json')); lon0,lat0,KX,KY=T['lon0'],T['lat0'],T['KX
 # the stretch of Easy Street OpenStreetMap leaves out: the summit road from the top of its first part round to the
 # start of its second, traced off the imagery (it shows as a wide graded road curving east then south)
 T['trails'].append({'n':'Easy Street','d':'easy','g':False,'lines':[[((lo-lon0)*KX,(la-lat0)*KY) for lo,la in [(-71.090426,44.057558),(-71.090105,44.057577),(-71.089729,44.0575),(-71.089354,44.057346),(-71.088978,44.057153),(-71.088603,44.056922),(-71.088334,44.056748),(-71.088173,44.056652)]]]})
+# trail review (reviewed on the aerial photo): Easy Street runs on past the foot of Gibson Chutes all the way down to
+# Beginner's Luck; OpenStreetMap labels that lower run Gibson and Lower Gibson
+for t in T['trails']:
+    if t['n'] in ('Gibson','Lower Gibson'): t['n']='Easy Street'
 dem=np.array(Image.open(S+'dl/dem2.tif')).astype(float); Hd,Wd=dem.shape
 # region (lon, lat) and grid
 LW,LE,LS,LN=-71.113,-71.079,44.045,44.067
