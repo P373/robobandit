@@ -735,10 +735,14 @@
     }
     const gear = new THREE.Group(); gear.name = 'gear'; body.add(gear);
     if (sport === 'ski') {
-      const skiG = new THREE.BoxGeometry(0.085, 0.03, 1.72); skiG.translate(0, 0.015, 0.06);
+      // skis in 24 sections along their length, so they can bend: reverse camber when an edge is loaded in a
+      // carve, in a hockey stop and on landing
       const tip = new THREE.BoxGeometry(0.085, 0.03, 0.14); tip.rotateX(-0.45); tip.translate(0, 0.045, 0.98);
       const skiM = M('#e12d39');
-      body.userData.skis = [-0.1, 0.1].map((x) => { const g2 = new THREE.Group(); g2.add(new THREE.Mesh(skiG, skiM), new THREE.Mesh(tip, skiM)); g2.position.x = x; gear.add(g2); return g2; });
+      body.userData.skis = [0.1, -0.1].map((x) => {
+        const skiG = new THREE.BoxGeometry(0.085, 0.03, 1.72, 1, 1, 24); skiG.translate(0, 0.015, 0.06);
+        const g2 = new THREE.Group(), m = new THREE.Mesh(skiG, skiM), tp = new THREE.Mesh(tip, skiM); g2.add(m, tp); g2.position.x = x; gear.add(g2);
+        g2.userData = { geo: skiG, y0: Float32Array.from(skiG.attributes.position.array), tip: tp, flex: 0 }; return g2; });
       const poleG = new THREE.CylinderGeometry(0.011, 0.011, 1, 6); poleG.translate(0, -0.5, 0);
       const poleM = M('#b7c0cb');
       body.userData.poles = [0, 1].map(() => { const p = new THREE.Mesh(poleG, poleM); const bsk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 8), M('#1f2933')); bsk.position.y = -0.92; p.add(bsk); body.add(p); return p; });
@@ -760,6 +764,8 @@
   ccReady.then((p) => { if (p && body) buildRider(); });
 
   // ---- state and physics
+  const sat = (v) => Math.max(0, Math.min(1, v));
+  const CHARGE = 0.9;   // seconds of holding jump for the deepest crouch and the biggest pop
   const P = { drive: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), head: 0, air: false, vy: 0, crash: 0, riding: null, lean: 0, tuck: 0, skate: 0, skateT: 0, leg: 0, charge: 0, yawVis: 0, spin: 0,
     edge: 0, side: 1, skid: 0, brake: 0, wobble: 0, comp: 0, flip: 0, spinRate: 0, flipRate: 0, flipArm: true, airT: 0, peak: 0, popped: false, grab: '', grabMix: 0, grabs: [], grabT: 0, hold: 0, landT: 0, score: 0, lift: 0, combo: { n: 0, pts: 0, t: 0 } };
   const startAtSummit = () => {
@@ -786,7 +792,7 @@
       }
       liftHeld = inp.lift; drive(dt, inp); return;
     }
-    if (P.riding) { rideLift(dt); return; }
+    if (P.riding) { rideLift(dt, inp); return; }
     if (P.crash > 0) {
       P.crash -= dt; P.vel.multiplyScalar(Math.exp(-3 * dt)); P.pos.addScaledVector(P.vel, dt); P.pos.y = heightAt(P.pos.x, P.pos.z);
       if (P.crash <= 0) { P.vel.set(0, 0, 0); }
@@ -798,7 +804,7 @@
     // The riding model follows Rimefall's (github.com/ammosu/rimefall, MIT): the edge rolls toward the stick and
     // the turn it carves is capped by speed; a charged pop; spins and flips that keep their momentum and spot the
     // nearest landing when you let go; grabs; and a landing graded by how hard and how square you come down.
-    const clamp1 = (v) => Math.max(-1, Math.min(1, v)), sat = (v) => Math.max(0, Math.min(1, v));
+    const clamp1 = (v) => Math.max(-1, Math.min(1, v));
     const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     P.wobble = Math.max(0, P.wobble - dt * 0.7);
     P.comp += (0 - P.comp) * Math.min(1, dt * 5);
@@ -811,15 +817,17 @@
     if (inp.flip && !flipHeld && !P.air) { P.head += Math.PI; P.yawVis -= Math.PI; flash(isSwitch() ? 'Riding switch' : 'Facing forward'); }
     flipHeld = inp.flip;
     P.yawVis *= Math.exp(-dt * 9);
+    if (P.plant && (P.plant.t -= dt) <= 0) P.plant = null;
     // hold jump to crouch and load it (full in half a second); let go to pop
     let pop = 0;
-    if (!inp.jump && jumpHeld) { const c = sat(P.charge / 0.48); pop = ski ? 2.6 + 3.2 * c : 2.3 + 3.4 * c; }
+    if (!inp.jump && jumpHeld) { const c = sat(P.charge / CHARGE); pop = ski ? 2.4 + 4.6 * c : 2.2 + 4.8 * c; }
     P.charge = inp.jump ? P.charge + dt : 0;
     const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
     const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
     if (P.air) {
       P.airT += dt;
-      if (pop && !P.popped && P.airT < 0.16) { P.vy += pop; P.popped = true; }   // a late pop off a lip still counts
+      // popped just as you leave a lip: timed right, the lip throws you much higher
+      if (pop && !P.popped && P.airT < 0.16) { P.vy += pop * (1.75 - 2 * P.airT); P.popped = true; if (P.airT < 0.1) flash('Perfect pop!'); }
       // spins (A/D, stick) and flips (W/S, right stick: pressed after you leave the snow) build while held; let go
       // and you open out toward the nearest half turn (spin) or whole turn (flip) you can still reach
       if (!inp.tuck && !inp.brake && !inp.flipAx) P.flipArm = true;
@@ -849,8 +857,11 @@
       // the edge rolls toward the stick; the turn it carves tightens with speed, up to a limit
       P.edge += (clamp1(inp.steer) - P.edge) * Math.min(1, dt * (ski ? 13.8 : 10.5));
       const e = Math.abs(P.edge);
+      // a new turn: plant the inside pole to mark it (steering right plants the right pole)
+      if (e > 0.2 && Math.sign(P.edge) !== P.side && speed > 4 && ski) P.plant = { i: P.edge > 0 ? 1 : 0, t: 0.42 };
       if (e > 0.2) P.side = Math.sign(P.edge);
-      P.lean += ((-P.edge * Math.min(1, speed / 8)) * 0.55 * (1 + 0.3 * P.wobble * Math.sin(P.airT * 0 + performance.now() / 60)) - P.lean) * Math.min(1, dt * 8);
+      const leanT = (P.edge * Math.min(1, speed / 8) * 0.55 - Math.sign(P.skid) * Math.min(1, Math.abs(P.skid)) * 0.45 * sat(speed / 3)) * (1 + 0.3 * P.wobble * Math.sin(performance.now() / 60));
+      P.lean += (leanT - P.lean) * Math.min(1, dt * 8);
       // a carved turn follows the ski's sidecut: radius = sidecut radius × cos(edge angle) (16 m for a carving ski,
       // 8 m for a board; edges up to 65°), until the sideways pull passes what the edges can hold (about 1.3 g)
       const Rsc = ski ? 16 : 8, phi = e * 1.13, Rt = Rsc * Math.cos(phi);
@@ -859,6 +870,9 @@
       P.head -= Math.sign(P.edge) * e * rate * (ski ? 1 : 0.92) * (1 - 0.55 * P.wobble) * dt;
       // gravity along the slope, snow friction, air drag
       const ga = new THREE.Vector3(0, -g, 0); ga.addScaledVector(n, -ga.dot(n));
+      // a flat-backed tuck pointed down the fall line runs away with you (more than real physics on a hill this size
+      // would give, so the steepest pitches reach 100 mph and more)
+      if (P.tuck > 0.1 && ga.dot(fwd) > 0) ga.multiplyScalar(1 + 1.6 * P.tuck * sat(ga.dot(fwd) / ga.length()));
       P.vel.addScaledVector(ga, dt);
       P.vel.addScaledVector(n, -P.vel.dot(n));
       const along = P.vel.dot(fwd);
@@ -869,16 +883,16 @@
       let a2 = along;
       // braking at speed is a hockey stop: the skis come round sideways and scrub hard
       const sv = Math.abs(a2);
-      const decel = (0.045 * n.y * g) + (0.0062 * (1 - 0.42 * P.tuck) + 0.0012 * e * e) * sv * sv + 0.9 * e * e * sat(sv / 5)
+      const decel = (0.045 * n.y * g) + (0.0062 * (1 - 0.68 * P.tuck) + 0.0012 * e * e) * sv * sv + 0.9 * e * e * sat(sv / 5)
         + P.brake * (5 + 0.45 * sv) + (isSwitch() ? 0.3 : 0) + P.wobble * 0.9;
       a2 = Math.sign(a2) * Math.max(0, sv - decel * dt);
-      P.skid += ((P.brake > 0.3 && sv > 4 ? P.side * P.brake * 1.25 : P.edge * 0.08) - P.skid) * Math.min(1, dt * 9);
+      P.skid += ((P.brake > 0.3 && sv > 4 ? -P.side * P.brake * 1.45 : -P.edge * 0.08) - P.skid) * Math.min(1, dt * 9);
       // skating: a push every half second, off alternate legs, along the way you're pointing
       if (skating) {
         P.skateT -= dt;
         if (P.skateT <= 0) { P.skateT = ski ? 0.45 : 0.65; P.leg ^= 1; a2 += (a2 < -0.5 ? -1 : 1) * (ski ? 1.9 : 1.3); if (inp.pad) rumble(inp.pad, 50, 0.2); }
       }
-      a2 = Math.max(-36, Math.min(36, a2));
+      a2 = Math.max(-52, Math.min(52, a2));
       P.vel.copy(fwd).multiplyScalar(a2).add(lat);
       // trees: a trunk stops you; fast, it's a crash
       const nx = P.pos.x + P.vel.x * dt, nz = P.pos.z + P.vel.z * dt;
@@ -899,7 +913,15 @@
       P.pos.y = gy;
       const takeoff = (vy, popped) => { P.air = true; P.vy = vy; P.vel.y = 0; P.pos.y += 0.05; P.popped = popped; P.airT = 0; P.peak = 0;
         P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabs = []; P.grabT = 0; P.hold = 0; P.grabMix = 0; P.flipArm = !(inp.tuck > 0.3 || inp.brake > 0.3); };
-      if (pop && speed < 40) { P.vel.x += n.x * pop; P.vel.z += n.z * pop; takeoff(P.vel.y + n.y * pop, true); }
+      if (pop && speed < 40) {
+        // timing: pop on the lip of a bump or a kicker (the snow ahead falls away from the line you're on, or you're
+        // riding up a ramp) and the pop is far bigger than on a flat pitch
+        const T = 0.22, arc = P.pos.y + P.vel.y * T - 0.5 * g * T * T * 0.35;
+        const drop = arc - heightAt(P.pos.x + P.vel.x * T, P.pos.z + P.vel.z * T);
+        const lip = Math.min(1, sat(drop / 0.5) + sat(P.vel.y / 4) * 0.6);
+        const k = 1 + 0.9 * lip; if (lip > 0.5) flash('Perfect pop!');
+        P.vel.x += n.x * pop; P.vel.z += n.z * pop; takeoff(P.vel.y + n.y * pop * k, true);
+      }
       else {
         // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it. Crouched (jump held)
         // you soak up the small ones
@@ -990,9 +1012,11 @@
   let trickT = 0;
   function showTrick(a, b) { const t = $('trick'); t.innerHTML = `<b>${a}</b><span>${b}</span>`; t.classList.remove('out'); t.hidden = false; trickT = 2.2; }
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  function rideLift(dt) {
+  function rideLift(dt, inp) {
     const R = P.riding, L = R.L;
-    R.t += dt * 40 / L.len;     // a sped-up ride
+    // a sped-up ride; hold jump (Space / A) to fast-forward to the top
+    R.fast = (R.fast || 1) + ((inp && inp.jump ? 4 : 1) - (R.fast || 1)) * Math.min(1, dt * 4);
+    R.t += dt * 40 * R.fast / L.len;
     const p = along(L.up, R.t); p.y -= 2.75;
     P.pos.copy(p); P.head = Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z); P.vel.set(0, 0, 0);
     if (R.t >= 1) {
@@ -1150,19 +1174,19 @@
         // her clip is a carve each way: her body tilts left (+) and right (-) as her skis swing ±36° about the fall
         // line. Hold the frame whose tilt matches your lean (upright at 0.13 s, full left 0.68 s, full right 1.42 s);
         // skating, rock from one edge to the other with each push
-        let l = Math.max(-1, Math.min(1, P.lean / 0.4));
+        let l = Math.max(-1, Math.min(1, -P.lean / 0.4));
         if (P.skate > 0.2) l = (P.leg ? 0.75 : -0.75) * P.skate;
         const d = A.Scene.getClip().duration;
         pro.t = pro.t == null ? 0.13 : pro.t;
         pro.t += (0.13 + l * 0.55 - pro.t) * Math.min(1, dt * (P.skate > 0.2 ? 10 : 7));
         A.Scene.timeScale = 0; A.Scene.time = ((pro.t % d) + d) % d;
       } else {
-        const w = { Idle: 1, Turn_Left: 0, Turn_Right: 0, Fall: 0 }, l = Math.max(-1, Math.min(1, P.lean / 0.4));
+        const w = { Idle: 1, Turn_Left: 0, Turn_Right: 0, Fall: 0 }, l = Math.max(-1, Math.min(1, -P.lean / 0.4));
         if (crash) { w.Idle = 0; w.Fall = 1; } else { w.Turn_Left = Math.max(0, l); w.Turn_Right = Math.max(0, -l); w.Idle = 1 - Math.abs(l); }
         for (const key in w) if (A[key]) { if (!A[key].isRunning()) A[key].play(); A[key].setEffectiveWeight(w[key]); }
         if (A.Turn_Left) A.Turn_Left.time = 0.5; if (A.Turn_Right) A.Turn_Right.time = 0.5;
       }
-      const crouch = Math.min(1, Math.min(1, P.charge / 0.48) * 0.6 + P.grabMix + P.comp * 0.8);
+      const crouch = Math.min(1, Math.min(1, P.charge / CHARGE) * 0.6 + P.grabMix + P.comp * 0.8);
       pro.holder.rotation.x = crash && pro.kind === 'ski' ? -1.2 : crouch * 0.38;
       pro.holder.scale.y = 1 - crouch * 0.16;
       pro.holder.rotation.z = P.skate * (P.leg ? 0.12 : -0.12);
@@ -1179,13 +1203,29 @@
       if (pro.hips) { pro.inner.updateMatrixWorld(true); pro.hips.getWorldPosition(_hv); pro.holder.worldToLocal(_hv); pro.inner.position.x -= _hv.x; pro.inner.position.z -= _hv.z; }
     }
     if (person && person.cc) {
-      const k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / 0.48) * 0.6 + P.comp * 0.8);
-      const sk = P.skate * Math.max(0, Math.sin((P.skateT / (sport === 'ski' ? 0.45 : 0.65)) * Math.PI));
-      person.pose({ crouch: P.air ? 0.5 : k, tuck: P.tuck, grab: P.grabMix, lean: Math.max(-1, Math.min(1, (P.edge || 0) * 0.8)), sit: riding ? 1 : 0, fall: crash ? 1 : 0,
-        legL: P.leg ? 0 : sk, legR: P.leg ? sk : 0 });
+      // crouch: loading a jump sinks you lower the longer you hold it; landings and tucks fold you too
+      const ch = Math.min(1, P.charge / CHARGE);
+      const k = Math.min(1, 0.25 + 0.4 * ch + P.comp * 0.8);
+      // skating, as the pros do it (a V2 skate): skis in a V, one leg drives out and back off an edged ski while the
+      // other glides flat under the body; the pushing leg then lifts and comes back in; both poles plant as each push
+      // begins and drive back through it
+      const Tsk = sport === 'ski' ? 0.45 : 0.65, ph = Math.min(1, Math.max(0, 1 - P.skateT / Tsk)), S = P.skate;
+      const ext = ph < 0.55 ? Math.sin((ph / 0.55) * Math.PI / 2) : Math.cos(((ph - 0.55) / 0.45) * Math.PI / 2);
+      const lift = ph > 0.55 ? Math.sin(((ph - 0.55) / 0.45) * Math.PI) * 0.1 : 0;
+      const pushL = P.leg === 0;   // which leg drives this stroke
+      const legs = { L: { out: 0, back: 0, lift: 0 }, R: { out: 0, back: 0, lift: 0 } }, pl = pushL ? legs.L : legs.R;
+      pl.out = S * 0.34 * ext; pl.back = S * 0.16 * ext; pl.lift = S * lift;
+      const swing = S ? Math.cos(Math.min(1, ph / 0.6) * Math.PI) : 0;   // 1: poles planted ahead; -1: pushed through
+      const pole = S > 0.2 ? [0, 1].map((i) => new THREE.Vector3((i ? -1 : 1) * 0.1, -0.7 - 0.25 * Math.abs(swing), 0.55 * swing).normalize()) : null;
+      person.pose({ crouch: P.air ? 0.45 + 0.3 * P.grabMix : k + S * 0.25, tuck: P.tuck, grab: P.grabMix, lean: P.air || sport === 'board' ? 0 : P.lean, skid: P.air ? 0 : P.skid,
+        sit: riding ? 1 : 0, fall: crash ? 1 : 0, board: sport === 'board', legs, swing: S * swing, pole,
+        plant: P.plant && !P.air ? { sd: P.plant.i ? 'R' : 'L', k: Math.sin(Math.PI * (1 - P.plant.t / 0.42)) } : null });
+      // the body rides over the gliding ski
+      person.holder.position.x = S * (pushL ? -1 : 1) * 0.1 * ext; person.holder.rotation.z = S * (pushL ? 1 : -1) * 0.1 * ext;
+      person.skate = { S, ext, pushL };
     }
     if (person) {
-      const A = person.A || {}, k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / 0.48) * 0.6 + P.grabMix + P.comp * 0.8);
+      const A = person.A || {}, k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / CHARGE) * 0.6 + P.grabMix + P.comp * 0.8);
       const w = { idle: 0, land: 0, air: 0, sit: 0, fall: 0 };
       if (riding) w.sit = 1; else if (crash) w.fall = 1; else if (P.air && P.grabMix < 0.3) { w.air = 0.6; w.land = 0.4; } else { w.idle = 1 - k; w.land = k; }
       if (crash && !person.falling) { person.falling = true; A.fall && A.fall.reset().play(); }
@@ -1199,21 +1239,66 @@
       // boot soles on the skis' top, not through them, however deep the crouch
       if (!riding) {
         body.updateMatrixWorld(true);
+        if (!person.low && person.cc) {
+          // the soles of both boots: the lowest vertices under each foot as the rider first stands
+          const sides = [[], []]; person.holder.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); if (_cv.y < 0.3) sides[_cv.x > 0 ? 0 : 1].push([_cv.y, o, i]); } });
+          // every vertex near the bottom of each boot (the sole and its edges, so a rolled boot still finds its edge)
+          person.low = [].concat(...sides.map((s) => { const m = Math.min(...s.map((a) => a[0])); return s.filter((a) => a[0] < m + 0.05).filter((a, j) => j % 2 === 0).map(([, o, i]) => [o, i]); }));
+        }
         if (!person.low) { const all = []; person.holder.traverse((o) => { if (!o.isSkinnedMesh) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); all.push([_cv.y, o, i]); } }); all.sort((a, b) => a[0] - b[0]); person.low = all.slice(0, 150).map(([, o, i]) => [o, i]); }
         let lo = 1e9; for (const [o, i] of person.low) { o.getVertexPosition(i, _cv); _cv.applyMatrix4(o.matrixWorld); body.worldToLocal(_cv); lo = Math.min(lo, _cv.y); }
-        person.footY = 0.035 - lo; person.holder.position.y = person.footY;
+        person.footY = 0.031 - lo; person.holder.position.y = person.footY;
       }
       // skating: the body swings over the pushing leg, that ski angled out
-      const sw = P.skate * Math.sin((P.skateT / (sport === 'ski' ? 0.45 : 0.65)) * Math.PI) * (P.leg ? 1 : -1);
-      person.holder.rotation.z = sw * 0.12; person.holder.position.x = sw * 0.08;
-      if (body.userData.skis) body.userData.skis.forEach((sk, i) => (sk.rotation.y = P.skate * (i ? -0.32 : 0.32) * (P.leg === i ? 1 : 0.4)));
+      if (!person.cc) {
+        const sw = P.skate * Math.sin((P.skateT / (sport === 'ski' ? 0.45 : 0.65)) * Math.PI) * (P.leg ? 1 : -1);
+        person.holder.rotation.z = sw * 0.12; person.holder.position.x = sw * 0.08;
+        if (body.userData.skis) body.userData.skis.forEach((sk, i) => (sk.rotation.y = P.skate * (i ? 0.32 : -0.32) * (P.leg === i ? 1 : 0.4)));
+      }
       // skis under the boots
       const skis = body.userData.skis;
       if (skis) skis.forEach((sk) => (sk.visible = !P.drive));
-      if (skis && person.feet[0]) skis.forEach((sk, i) => { person.feet[i].getWorldPosition(_hv); body.worldToLocal(_hv); sk.position.x += (Math.max(-0.2, Math.min(0.2, _hv.x)) - sk.position.x) * Math.min(1, dt * 20); });
+      if (skis && person.cc && !riding) {
+        // each ski under its own boot: centred under the boot, lifted with it (the inside ski in a carve, the
+        // pushing ski as it comes back in), in a V when skating, rolled onto its inside edge as a leg pushes
+        body.updateMatrixWorld(true);
+        const heel = [0, 1].map((i) => { person.feet[i].getWorldPosition(_hv); return body.worldToLocal(_hv.clone()); });
+        const toe = [0, 1].map((i) => { person.toes[i].getWorldPosition(_hv); return body.worldToLocal(_hv.clone()); });
+        const low = Math.min(heel[0].y, heel[1].y);
+        const sk8 = person.skate || { S: 0, ext: 0, pushL: true };
+        skis.forEach((sk, i) => {
+          const mid = heel[i].clone().lerp(toe[i], 0.5);
+          sk.position.set(mid.x, heel[i].y - low, mid.z - 0.09);
+          const pushing = (i === 0) === sk8.pushL, sg = i ? -1 : 1;
+          sk.rotation.set(0, sg * sk8.S * (pushing ? 0.42 : 0.22), -sg * (pushing ? sk8.S * 0.35 * sk8.ext : 0));
+        });
+      } else if (skis && person.feet[0]) skis.forEach((sk, i) => { person.feet[i].getWorldPosition(_hv); body.worldToLocal(_hv); sk.position.x += (Math.max(-0.2, Math.min(0.2, _hv.x)) - sk.position.x) * Math.min(1, dt * 20); });
+      // the skis bend under load: the outside ski most in a carve, both in a hockey stop, both as you land
+      if (skis) {
+        const sp = P.vel.length(), carveLoad = Math.min(1, Math.abs(P.lean) / 0.45) * sat(sp / 12);
+        skis.forEach((sk, i) => {
+          const outside = P.lean > 0 ? i === 0 : i === 1;   // rolled toward the right foot: the left ski is on the outside
+          const want = P.air ? -0.01 : 0.055 * carveLoad * (outside ? 1 : 0.45) + 0.05 * Math.min(1, Math.abs(P.skid) / 1.2) * sat(sp / 4) + 0.06 * P.comp;
+          bendSki(sk, sk.userData.flex += (want - sk.userData.flex) * Math.min(1, dt * 14));
+        });
+      }
       // poles from the gloves to the snow, a little behind and outside
       const poles = body.userData.poles;
-      if (poles && person.hands[0]) {
+      if (poles && person.cc) {
+        // the poles run through the fists, grip just above the index finger
+        body.updateMatrixWorld(true);
+        const bq = body.getWorldQuaternion(new THREE.Quaternion()).invert();
+        poles.forEach((p, i) => {
+          p.visible = !crash && !P.drive && !usePro;
+          const G = person.grip(i), d = G.d.clone().applyQuaternion(bq);
+          const top = G.p.clone().addScaledVector(G.d, -0.07);
+          let L = 1.2; const tip = top.clone().addScaledVector(G.d, L), under = heightAt(tip.x, tip.z) + 0.02 - tip.y;
+          if (under > 0 && !riding) L = Math.max(0.5, L - under / Math.max(0.35, -G.d.y));   // the tip rests on the snow
+          p.position.copy(body.worldToLocal(top));
+          p.scale.set(1, L, 1);
+          p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
+        });
+      } else if (poles && person.hands[0]) {
         poles.forEach((p, i) => {
           p.visible = !crash && !P.drive && !usePro;
           person.hands[i].getWorldPosition(_hv); body.worldToLocal(_hv);
@@ -1243,6 +1328,13 @@
     } else P.lift = 0;
   }
   const _cv = new THREE.Vector3();
+  // bend a ski: the middle stays on the snow and the tip and tail rise (reverse camber) by f metres at the ends
+  function bendSki(sk, f) {
+    const u = sk.userData; if (!u.geo) return;
+    const a = u.geo.attributes.position, y0 = u.y0;
+    for (let i = 0; i < a.count; i++) { const z = (y0[i * 3 + 2] - 0.06) / 0.86; a.array[i * 3 + 1] = y0[i * 3 + 1] + f * z * z; }
+    a.needsUpdate = true; u.tip.position.y = f * 1.05;
+  }
   // the vertices that can touch the snow: the gear's (classic rider), or the lowest hundred of a picked rider's
   // skinned mesh as she stands at first (her board or skis)
   function contactsFor(pro) {
