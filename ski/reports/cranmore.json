@@ -27,7 +27,7 @@
  ],
  "openLifts": "5/7",
  "openTrails": "7/62",
- "nightTrails": "1",
+ "nightTrails": "0",
  "reopen": {
   "key": "2027-01-02",
   "said": "Tubing & Mountain Adventure Parks\n\nOur Tubing Park is open daily from 9am–9pm through Saturday, January 2, with Mountain Adventure Park rides operating from 10am–8pm."
@@ -59,12 +59,12 @@
   {
    "name": "Skimobile Express",
    "status": "open",
-   "hours": "8:30am - 8:00pm"
+   "hours": "8:30am - 4:00pm"
   },
   {
    "name": "South Quad",
    "status": "open",
-   "hours": "8:30am - 8:00pm"
+   "hours": "8:30am - 4:00pm"
   }
  ],
  "rides": [
@@ -646,18 +646,6 @@
  },
  "events": [
   {
-   "date": "2026-12-31",
-   "time": "15:00",
-   "title": "Après with Kyle Poirier",
-   "url": "https://cranmore.com/events/apres-with-kyle-poirier"
-  },
-  {
-   "date": "2026-12-31",
-   "time": "16:00",
-   "title": "NYE Cranapalooza Glo Party",
-   "url": "https://cranmore.com/events/nye-cranapalooza-glo-party"
-  },
-  {
    "date": "2027-01-01",
    "time": "13:00",
    "title": "Cranapalooza",
@@ -932,6 +920,18 @@
    "time": null,
    "title": "Passholder Early Lift Load",
    "url": "https://cranmore.com/events/early-lift-load"
+  },
+  {
+   "date": "2027-02-13",
+   "time": "13:00",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-02-14",
+   "time": "13:00",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
   }
  ],
  "cams": {
@@ -1006,5 +1006,5 @@
    }
   ]
  },
- "fetchedAt": "2026-12-31T19:49:44.941Z"
+ "fetchedAt": "2027-01-01T09:42:10.850Z"
 }
