@@ -1169,9 +1169,14 @@ function renderScene() {
   const narrow = innerWidth <= 700;
   if (p.profile === 'cranmore') p.sun = sunFor(day.key);
   const sig = JSON.stringify([state.resort, p, narrow, quietMotion()]);
-  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = skiScene(p, { relief: RELIEF, moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
+  // Cranmore: the mountain as the 3D game draws it (a still, so the page stays light), the day's weather over it
+  const real = p.profile === 'cranmore' && !RELIEF;
+  if (sig !== sceneSig) { sceneSig = sig; el.innerHTML = real
+    ? `<img class="scene3d" src="3d/hero.webp" srcset="3d/hero-sm.webp 900w, 3d/hero.webp 1600w" sizes="100vw" alt="">${/snow|mix/.test(p.precip || '') ? `<div class="scene-fall${/heavy/.test(p.precip) ? ' heavy' : ''}"></div>` : ''}`
+    : skiScene(p, { relief: RELIEF, moving: !quietMotion(), align: narrow ? 'xMidYMax' : 'xMidYMax', stakeScale: narrow ? 1 : 0.6 }); }
+  $('play3d').hidden = !real;
   $('scene-cap').textContent = cap + (RELIEF === 'data' && p.profile === 'cranmore' ? ' · map © OpenStreetMap, USGS' : '');
-  $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp;
+  $('hero').className = 'hero s-' + p.sky + ' t-' + p.temp + (real ? ' real' : '');
 }
 function renderAnswerLoading() {
   $('answer').className = 'answer';

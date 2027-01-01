@@ -573,3 +573,29 @@ html, body { overflow-x: clip; }
 
 /* trail names on the data map: only where there's room for them */
 @media (max-width: 900px) { .scene svg .tlabel { display: none; } }
+
+/* ---------- Cranmore: the 3D mountain as the hero's backdrop, with the way into the game ---------- */
+.scene3d { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+.hero.real { background: #4a7fc4; }
+.hero.real.s-overcast .scene3d, .hero.real.s-fog .scene3d { filter: saturate(.55) brightness(1.05) contrast(.85); }
+.hero.real.s-storm .scene3d { filter: saturate(.45) brightness(.8) contrast(.9); }
+.hero.real.s-partly .scene3d { filter: saturate(.85); }
+.hero.real.s-night .scene3d { filter: brightness(.38) saturate(.6) hue-rotate(12deg); }
+.hero.real.s-fog .scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(235, 240, 246, .75), rgba(235, 240, 246, .25)); }
+.scene-fall { position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(2px 2px at 80px 120px, #fff 50%, transparent 51%), radial-gradient(3px 3px at 150px 60px, rgba(255,255,255,.9) 50%, transparent 51%), radial-gradient(2px 2px at 200px 170px, #fff 50%, transparent 51%);
+  background-size: 240px 240px; animation: fall 9s linear infinite; opacity: .8; }
+.scene-fall.heavy { background-size: 140px 140px; animation-duration: 5s; opacity: .95; }
+@keyframes fall { to { background-position: 60px 240px, -40px 240px, 30px 240px, -20px 240px; } }
+@media (prefers-reduced-motion: reduce) { .scene-fall { animation: none; } }
+.play3d { position: absolute; z-index: 2; right: max(var(--s5), calc(50vw - 740px + var(--s4))); bottom: var(--s5); display: flex; gap: var(--s2); }
+.play3d a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: var(--t-sm); font-weight: 700; text-decoration: none; box-shadow: 0 8px 24px rgba(16, 42, 67, .3); transition: transform .15s, box-shadow .15s; }
+.play3d a:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(16, 42, 67, .38); }
+.play3d .p3-ski { background: #fff; color: #102a43; }
+.play3d .p3-exp { background: rgba(16, 42, 67, .8); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+@media (max-width: 700px) {
+  .play3d { left: var(--s3); right: var(--s3); top: calc(var(--s3) + env(safe-area-inset-top) + 40px); bottom: auto; justify-content: center; }
+  .hero.real .scene3d { object-position: 50% 80%; }
+  .play3d a { flex: 1; justify-content: center; padding: 0 12px; white-space: nowrap; font-size: 14px; }
+}
+@media (max-width: 420px) { .play3d .p3-long { display: none; } }
