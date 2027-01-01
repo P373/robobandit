@@ -76,18 +76,19 @@
   const status = (kind, name) => report[kind][String(name).toLowerCase()];
 
   // ---- load the mountain
+const DV = '?v=20270103b';   // bumped whenever the map data changes, so browsers fetch it fresh
   const load = async () => {
     const [w, hb, tb, tex, fb, ftex] = await Promise.all([
-      fetch('data/world.json').then((r) => r.json()),
-      fetch('data/height.bin').then((r) => r.arrayBuffer()),
-      fetch('data/trees.bin').then((r) => r.arrayBuffer()),
-      new Promise((res) => new THREE.TextureLoader().load('data/ground.webp', res)),
-      fetch('data/far.bin').then((r) => r.arrayBuffer()),
-      new Promise((res) => new THREE.TextureLoader().load('data/far.webp', res)),
+      fetch('data/world.json' + DV).then((r) => r.json()),
+      fetch('data/height.bin' + DV).then((r) => r.arrayBuffer()),
+      fetch('data/trees.bin' + DV).then((r) => r.arrayBuffer()),
+      new Promise((res) => new THREE.TextureLoader().load('data/ground.webp' + DV, res)),
+      fetch('data/far.bin' + DV).then((r) => r.arrayBuffer()),
+      new Promise((res) => new THREE.TextureLoader().load('data/far.webp' + DV, res)),
     ]);
     W = w; G = w.grid; NX = G.nx; NZ = G.nz; CELL = G.cell; HQ = new Uint16Array(hb);
     HALFX = (NX - 1) * CELL / 2; HALFZ = (NZ - 1) * CELL / 2;
-    shapeTerrain(); buildTerrain(tex); buildPark(); buildTrees(tb); buildLifts(); liftModel.then((g) => g && upgradeLifts(g)); buildBuildings(); buildFar(fb, ftex); buildSigns(); buildVehicles(); buildSledRace();
+    shapeTerrain(); buildTerrain(tex); buildTrailEdges(); buildPark(); buildTrees(tb); buildLifts(); liftModel.then((g) => g && upgradeLifts(g)); buildBuildings(); buildFar(fb, ftex); buildSigns(); buildVehicles(); buildSledRace();
   };
 
   // ---- the snow as the groomers leave it: on every trail the hollows are filled and the humps cut down (the cats push
@@ -95,6 +96,45 @@
   // across like a race hill, with a few big rollers left in it
   const HW = { novice: 19, easy: 17, beginner: 17, intermediate: 15, advanced: 13, expert: 12, freestyle: 12 };
   const downhill = (p) => (gridAt(p[0][0], p[0][1]) < gridAt(p[p.length - 1][0], p[p.length - 1][1]) ? p.slice().reverse() : p);
+  // ---- light dashed lines along both edges of every trail, to read the way down at a glance; left out where the
+  // edge runs into another trail (at junctions and where trails merge) so they never cross open snow
+  function buildTrailEdges() {
+    const own = new Int32Array(NX * NZ);   // which trail's snow each cell is (well inside its edges)
+    const trails = W.trails.filter((t) => !t.g && t.p.length > 1 && t.d !== 'freestyle');
+    trails.forEach((t, ti) => {
+      const hw = (HW[t.d] || 15) - 3;
+      for (let q = 1; q < t.p.length; q++) {
+        const [ax, az] = t.p[q - 1], [bx, bz] = t.p[q], L = Math.hypot(bx - ax, bz - az) || 1e-6;
+        for (let s = 0; s <= L; s += 2) {
+          const x = ax + (bx - ax) * s / L, z = az + (bz - az) * s / L, r = Math.ceil(hw / CELL);
+          const ci = Math.round((x + HALFX) / CELL), cj = Math.round((z + HALFZ) / CELL);
+          for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if ((di * di + dj * dj) * CELL * CELL > hw * hw) continue; const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < NX && j < NZ && !own[j * NX + i]) own[j * NX + i] = ti + 1; }
+        }
+      }
+    });
+    const pos = [];
+    trails.forEach((t, ti) => {
+      const hw = (HW[t.d] || 15) - 1.2;
+      // walk the centre line at an even pace, laying a 2.2 m dash every 6 m on each side
+      const P2 = t.p; let acc = 0;
+      for (let q = 1; q < P2.length; q++) {
+        const [ax, az] = P2[q - 1], [bx, bz] = P2[q], L = Math.hypot(bx - ax, bz - az) || 1e-6, ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux;
+        for (let s = (6 - acc % 6) % 6; s < L; s += 6) {
+          for (const sd of [-1, 1]) {
+            const x = ax + ux * s + nx * hw * sd, z = az + uz * s + nz * hw * sd;
+            const ci = Math.round((x + HALFX) / CELL), cj = Math.round((z + HALFZ) / CELL); if (ci < 0 || cj < 0 || ci >= NX || cj >= NZ) continue;
+            const o = own[cj * NX + ci]; if (o && o !== ti + 1) continue;
+            const x2 = x + ux * 2.2, z2 = z + uz * 2.2, w = 0.11, y1 = heightAt(x, z) + 0.06, y2 = heightAt(x2, z2) + 0.06;
+            pos.push(x - nx * w, y1, z - nz * w, x + nx * w, y1, z + nz * w, x2 + nx * w, y2, z2 + nz * w, x - nx * w, y1, z - nz * w, x2 + nx * w, y2, z2 + nz * w, x2 - nx * w, y2, z2 - nz * w);
+          }
+        }
+        acc += L;
+      }
+    });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#7fa6d8', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+    m.renderOrder = 1; scene.add(m);
+  }
   function shapeTerrain() {
     const N = NX * NZ, Hf = new Float32Array(N), mask = new Float32Array(N), comp = new Float32Array(N), sC = new Float32Array(N);
     for (let k = 0; k < N; k++) Hf[k] = HQ[k] * G.scale;
@@ -137,6 +177,23 @@
         Hf[k] += comp[k] * (B2[k] - Hf[k]);
         // rollers: big, smooth swells across the whole slope, 18 m long and 1.4 m high
         for (const f of [0.3, 0.5, 0.7]) { const u = (sC[k] - f * compL) / 9; if (Math.abs(u) < 1) Hf[k] += comp[k] * 1.4 * Math.cos(u * Math.PI / 2) ** 2; }
+      }
+    }
+    // the summit hub, graded as ski areas grade them: one broad, gently sloping area where the Skimobile
+    // Express, the Lookout and the Schneider unload side by side, running out onto Easy Street and the trails
+    {
+      const tops = W.lifts.filter((l) => l.k === 'chair_lift').map((l) => l.p[1]).filter(([x, z]) => Math.hypot(x - 265, z + 170) < 120);
+      if (tops.length) {
+        let cx = 0, cz = 0; tops.forEach(([x, z]) => { cx += x; cz += z; }); cx /= tops.length; cz /= tops.length;
+        const at = (x, z) => Hf[Math.round((z + HALFZ) / CELL) * NX + Math.round((x + HALFX) / CELL)];
+        let hT = 0; tops.forEach(([x, z]) => (hT += at(x, z))); hT /= tops.length;
+        const R0 = 48, R1 = 95;
+        for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+          const x = i * CELL - HALFX, z = j * CELL - HALFZ, d = Math.hypot(x - cx, z - cz); if (d > R1) continue;
+          const w = d < R0 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (d - R0) / (R1 - R0)), k = j * NX + i;
+          const plat = hT - d * 0.03;   // a 3% fall from the middle so it never pools
+          Hf[k] += (plat - Hf[k]) * w;
+        }
       }
     }
     for (let k = 0; k < N; k++) HQ[k] = Math.max(0, Math.min(65535, Math.round(Hf[k] / G.scale)));
@@ -1062,7 +1119,8 @@
       inp.tuck = Math.max(inp.tuck, trig(7));
       inp.brake = Math.max(inp.brake, trig(6));
       inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.dLeft = btn(14) && !padPrev[14]; inp.dRight = btn(15) && !padPrev[15]; inp.bNew = btn(1) && !padPrev[1]; inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8); inp.cam = inp.cam || btn(11); inp.dUp = btn(12) && !padPrev[12]; inp.dDown = btn(13) && !padPrev[13];
-      const rx = Math.abs(g.axes[2]) > 0.3 ? g.axes[2] : 0, ry = Math.abs(g.axes[3]) > 0.3 ? g.axes[3] : 0;
+      // a radial dead zone and a squared response: small pushes turn the camera gently, a full push swings it fast
+      const rm = Math.hypot(g.axes[2], g.axes[3]), rk = rm > 0.15 ? Math.pow((rm - 0.15) / 0.85, 2) / rm : 0, rx = g.axes[2] * rk, ry = g.axes[3] * rk;
       // right stick circles the camera round you (click it to swing back behind); in the air the left stick spins
       // (left/right) and flips (up/down)
       camIn.x = rx; camIn.y = ry; if (btn(10)) camIn.reset = true;
@@ -1280,11 +1338,12 @@
     edge: 0, side: 1, skid: 0, brake: 0, wobble: 0, comp: 0, flip: 0, spinRate: 0, flipRate: 0, flipArm: true, airT: 0, peak: 0, popped: false, grab: '', grabMix: 0, grabs: [], grabT: 0, hold: 0, landT: 0, score: 0, lift: 0, combo: { n: 0, pts: 0, t: 0 },
     slopeS: 0.2, grind: null, railT: 0, railName: '', recover: null, rag: null, popT: 0, skateDur: 0.45 };
   const startAtSummit = () => {
-    // the top of Middle, below the summit hut, pointing down the fall line
-    const t = W.trails.find((x) => x.n === 'Middle') || W.trails[0];
-    const [ax, az] = t.p[0];
+    // just off the Skimobile Express's unloading ramp at the summit, facing away from the lift, down the hill
+    const L = lifts.find((l) => /skimobile/i.test(l.name)) || lifts.find((l) => !l.carpet);
+    const d = new THREE.Vector3(L.b.x - L.a.x, 0, L.b.z - L.a.z).normalize(), sd = new THREE.Vector3(-d.z, 0, d.x);
+    const ax = L.b.x + d.x * 18 + sd.x * 3, az = L.b.z + d.z * 18 + sd.z * 3;
     P.pos.set(ax, 0, az); P.pos.y = heightAt(ax, az);
-    const n = normalAt(ax, az); P.head = Math.atan2(n.x, n.z); P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true;
+    P.head = Math.atan2(d.x, d.z);   // on the level summit: facing on, away from the lift P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true;
     P.rag = null; P.grind = null; P.recover = null; clearGear();
     updateTrees(P.pos.x, P.pos.z, true);
   };
@@ -1815,7 +1874,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       else html = overview ? 'Cranmore Mountain' : 'In the trees';
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
-    if (overview) $('hint').textContent = usingPad ? 'Left stick move · right stick turn · RT/LT zoom · View: back to skiing' : 'Drag to turn · right-drag or WASD to move · wheel or Q/E to zoom · arrows tilt · M back to skiing';
+    if (overview) $('hint').textContent = usingPad ? 'Left stick fly · right stick turn and tilt · RT/LT zoom · A ski from here · Y whole mountain · View: back' : 'Drag to turn · right-drag or WASD to move · wheel or Q/E to zoom · arrows tilt · M back to skiing';
     else $('hint').textContent = usingPad ? 'View: map · Stick steer · RT skate/tuck · LT brake · hold A, let go to jump · in the air: RT front flip · LT backflip · stick spins · RB/LB grab · right stick: camera · B 180 · Y lift · X ski/board' : 'A/D steer · W skate/tuck · S brake · hold Space, let go to jump · in the air: A/D spin, W/S flip, Shift/G grab · Q 180 · E lift · M map · Esc/R menu';
   }
 
@@ -1846,6 +1905,14 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   ['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, (e) => { ptrs.delete(e.pointerId); pinch0 = 0; }));
   canvas.addEventListener('wheel', (e) => { if (!overview) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   // keys and the controller, each frame
+  const exV = { px: 0, pz: 0, yaw: 0, pitch: 0, zoom: 0 }; let exA = true, exY = true;
+  const camInvert = { x: localStorage.getItem('cranmore3d.invx') === '1', y: localStorage.getItem('cranmore3d.invy') === '1' };
+  function closeOverview() {
+    signs.forEach((s) => { s.sp.scale.set(3.2, 0.8, 1); s.sp.position.y = s.y + 2.6; });
+    const tm = treeMeshes; [tm.trunk, tm.firSnow, tm.crown, tm.branch, tm.pine, tm.pineSnow, ...tm.fir].forEach((m) => (m.visible = true));
+    updateTrees(P.pos.x, P.pos.z, true);
+    $('spd').parentNode.querySelectorAll('b, span').forEach((el) => (el.style.display = ''));
+  }
   function exploreInput(dt, inp) {
     const k = (...c) => c.some((x) => keys.has(x));
     const pan = 500 * dt;
@@ -1855,20 +1922,30 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     if (k('Equal', 'NumpadAdd', 'KeyE')) zoomBy(Math.exp(-1.5 * dt)); if (k('Minus', 'NumpadSubtract', 'KeyQ')) zoomBy(Math.exp(1.5 * dt));
     const g = inp.pad;
     if (g) {
-      const a = (i) => (Math.abs(g.axes[i] || 0) > 0.15 ? g.axes[i] : 0);
-      panBy(a(0) * pan * 1.4, a(1) * pan * 1.4); orb.yaw -= a(2) * 1.6 * dt; orb.pitch = Math.max(0.05, Math.min(1.5, orb.pitch - a(3) * dt));
-      zoomBy(Math.exp(((g.buttons[6] ? g.buttons[6].value : 0) - (g.buttons[7] ? g.buttons[7].value : 0)) * 1.8 * dt));
+      // like a drone or a map app: left stick flies over the ground (faster zoomed out), right stick circles and
+      // tilts the view, triggers zoom (RT in, LT out), A drops you in to ski from the spot in the middle, Y shows the
+      // whole mountain again; every move eases in and out, with a squared response for fine control
+      const stick = (ix, iy) => { const x = g.axes[ix] || 0, y = g.axes[iy] || 0, m = Math.hypot(x, y); if (m < 0.15) return [0, 0]; const k = Math.pow(Math.min(1, (m - 0.15) / 0.85), 2) / m; return [x * k, y * k]; };
+      const [lx, ly] = stick(0, 1), [rx, ry] = stick(2, 3), btn = (i) => !!(g.buttons[i] && g.buttons[i].pressed), tv = (i) => (g.buttons[i] ? g.buttons[i].value : 0);
+      const e = exV, s = Math.min(1, dt * 8);
+      e.px += (lx * 1.6 - e.px) * s; e.pz += (ly * 1.6 - e.pz) * s;
+      e.yaw += (-rx * (camInvert.x ? -1 : 1) * 1.8 - e.yaw) * s; e.pitch += (-ry * (camInvert.y ? -1 : 1) * 1.1 - e.pitch) * s;
+      e.zoom += ((tv(6) - tv(7) + (btn(13) ? 0.7 : 0) - (btn(12) ? 0.7 : 0)) * 1.6 - e.zoom) * s;
+      panBy(e.px * pan, e.pz * pan); orb.yaw += e.yaw * dt; orb.pitch = Math.max(0.05, Math.min(1.5, orb.pitch + e.pitch * dt)); zoomBy(Math.exp(e.zoom * dt));
+      if (btn(0) && !exA) { overview = 0; closeOverview(); const t = orb.target; placeAtSafe(t.x, t.z, orb.yaw + Math.PI); flash('Ski from here'); }
+      if (btn(3) && !exY) { orb.target.set(80, heightAt(80, 0), 0); orb.yaw = Math.atan2(-1580, 250); orb.pitch = 0.42; orb.dist = 1750; }
+      exA = btn(0); exY = btn(3);
     }
     // close in, the woods come back round where you're looking; the signs shrink to fit
     const near = orb.dist < 700, tm = treeMeshes;
-    [tm.trunk, tm.firSnow, tm.crown, tm.branch, ...tm.fir].forEach((m) => (m.visible = near));
+    [tm.trunk, tm.firSnow, tm.crown, tm.branch, tm.pine, tm.pineSnow, ...tm.fir].forEach((m) => (m.visible = near));
     if (near) updateTrees(orb.target.x, orb.target.z);
     const sk = Math.max(1.5, Math.min(26, orb.dist / 70));
     signs.forEach((s) => { s.sp.scale.set(3.2 * sk, 0.8 * sk, 1); s.sp.position.y = s.y + 1.6 + sk * 0.85; });
   }
   const CAMS = [{ n: 'Chase camera', k: 1 }, { n: 'Close camera', k: 0.62 }, { n: 'Far camera', k: 1.75 }];
   let camMode = +(localStorage.getItem('cranmore3d.cam') || 0) % 3, camHeld = false;
-  const camIn = { x: 0, y: 0, reset: false }; let camOrbit = 0, camTilt = 0;
+  const camIn = { x: 0, y: 0, reset: false }; let camOrbit = 0, camTilt = 0, camOV = 0, camTV = 0, camIdle = 0; const camPivot = new THREE.Vector3();
   function updateCamera(dt, first) {
     if (overview > 0.01) {
       // a free camera round the mountain: orbit, zoom and pan
@@ -1886,12 +1963,21 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     let d = travel - camHead; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     camHead += d * Math.min(1, dt * 3);
     if (first) camHead = travel;
-    camOrbit += camIn.x * 2.4 * dt; camTilt = Math.max(-0.5, Math.min(1.2, camTilt - camIn.y * 1.4 * dt));
-    if (camIn.reset) { camOrbit = 0; camTilt = 0; camIn.reset = false; }
+    // the orbit speeds up and slows down (no instant starts and stops); left alone for a few seconds while you're
+    // moving, it swings back round behind you
+    camOV += (camIn.x * (camInvert.x ? -1 : 1) * 3.2 - camOV) * Math.min(1, dt * 9); camTV += (-camIn.y * (camInvert.y ? -1 : 1) * 1.6 - camTV) * Math.min(1, dt * 9);
+    camOrbit += camOV * dt; camTilt = Math.max(-0.35, Math.min(1.1, camTilt + camTV * dt));
+    camIdle = Math.abs(camIn.x) + Math.abs(camIn.y) > 0.02 ? 0 : camIdle + dt;
+    if (camIdle > 2.5 && sp > 3 && !P.riding) { camOrbit = Math.atan2(Math.sin(camOrbit), Math.cos(camOrbit)); camOrbit *= Math.exp(-dt * 1.4); camTilt *= Math.exp(-dt * 1.4); }
+    if (camIn.reset) { camOrbit = 0; camTilt = 0; camOV = camTV = 0; camIn.reset = false; }
     const big = P.drive && P.drive.kind === 'cat', back = (big ? 13 : 7) + Math.min(4, sp * 0.12), up = (big ? 5.5 : 2.8) + Math.min(2, sp * 0.05);
     const cz = CAMS[camMode].k * (P.riding && !P.riding.carpet ? 0.85 : 1), ch = camHead + camOrbit, tb = Math.cos(camTilt * 0.6), want = new THREE.Vector3(P.pos.x - Math.sin(ch) * back * cz * tb, 0, P.pos.z - Math.cos(ch) * back * cz * tb);
     want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + (up + camTilt * back * 0.6) * cz);
-    if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
+    // the camera sits on a sphere round a pivot that trails you smoothly, so orbiting swings it round you
+    // instead of cutting across
+    if (first) camPivot.copy(P.pos); else camPivot.lerp(P.pos, Math.min(1, dt * 6));
+    want.sub(P.pos).add(camPivot); want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.5);
+    if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 14));
     camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 1.2);   // never inside the hill
     // on a lift (or stood still) the camera circles the rider; moving, it looks a little ahead of you
     const la = (P.riding && !P.riding.carpet) || sp < 1 ? 0 : Math.max(0, 1 - Math.abs(Math.sin(camOrbit / 2)) * 1.6), look = P.pos.clone().add(new THREE.Vector3(Math.sin(ch) * 6 * la, 1.2, Math.cos(ch) * 6 * la));
@@ -2187,6 +2273,8 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     { t: () => `Rider: ${LOOKS[look] || look} ›`, f: () => { const ks = Object.keys(LOOKS); setLook(ks[(ks.indexOf(look) + 1) % ks.length]); renderPause(); } },
     { t: () => `Ride as: ${sport === 'ski' ? 'Skier' : 'Snowboarder'} ›`, f: () => { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); renderPause(); } },
     { t: () => 'Missions and races', f: () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); } },
+    { t: () => `Camera up/down: ${camInvert.y ? 'inverted' : 'normal'}`, f: () => { camInvert.y = !camInvert.y; localStorage.setItem('cranmore3d.invy', camInvert.y ? '1' : '0'); renderPause(); } },
+    { t: () => `Camera left/right: ${camInvert.x ? 'inverted' : 'normal'}`, f: () => { camInvert.x = !camInvert.x; localStorage.setItem('cranmore3d.invx', camInvert.x ? '1' : '0'); renderPause(); } },
     { t: () => `Vibration: ${rumbleOn ? 'on' : 'off'}`, f: () => { rumbleOn = !rumbleOn; localStorage.setItem('cranmore3d.rumble', rumbleOn ? 'on' : 'off'); if (rumbleOn && lastPad) rumble(lastPad, 200, 0.6); renderPause(); } },
     { t: () => 'Explore the mountain (map)', f: () => { pauseMenu(false); keys.add('KeyM'); setTimeout(() => keys.delete('KeyM'), 120); } },
     { t: () => 'Main menu', f: () => { pauseMenu(false); $('menu').hidden = false; started = false; $('hud').hidden = true; } },
@@ -2196,7 +2284,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     if (!pause.el) {
       const el = pause.el = document.createElement('div');
       el.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,25,40,.45);z-index:20';
-      el.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px 20px;min-width:min(340px,86vw);box-shadow:0 10px 40px rgba(0,0,0,.3)"><h2 style="margin:0 0 10px;font-size:22px">Paused</h2><ol style="list-style:none;margin:0;padding:0"></ol><p style="margin:10px 0 0;font-size:12px;color:#52606d">↑ ↓ and Enter · D-pad and A · or tap. Esc / Start / B to resume.</p></div>';
+      el.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px 20px;min-width:min(340px,86vw);max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h2 style="margin:0 0 10px;font-size:22px">Paused</h2><ol style="list-style:none;margin:0;padding:0"></ol><p style="margin:10px 0 0;font-size:12px;color:#52606d">↑ ↓ and Enter · D-pad and A · or tap. Esc / Start / B to resume.</p></div>';
       el.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { pause.sel = +li.dataset.i; PAUSE[pause.sel].f(); } else if (e.target === el) pauseMenu(false); });
       document.body.appendChild(el);
     }
@@ -2341,12 +2429,8 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       const sub = dt > 0.02 ? 2 : 1;
       if (inp.map && !mapHeld) {
         overview = overview ? 0 : 1;
-        if (overview) { orb.target.set(80, heightAt(80, 0), 0); orb.yaw = Math.atan2(-1580, 250); orb.pitch = 0.42; orb.dist = 1750; }
-        else {
-          signs.forEach((s) => { s.sp.scale.set(3.2, 0.8, 1); s.sp.position.y = s.y + 2.6; });
-          const tm = treeMeshes; [tm.trunk, tm.firSnow, tm.crown, tm.branch, ...tm.fir].forEach((m) => (m.visible = true));
-          updateTrees(P.pos.x, P.pos.z, true);
-        }
+        if (overview) { orb.target.set(80, heightAt(80, 0), 0); orb.yaw = Math.atan2(-1580, 250); orb.pitch = 0.42; orb.dist = 1750; exA = exY = true; }
+        else closeOverview();
         $('spd').parentNode.querySelectorAll('b, span').forEach((e) => (e.style.display = overview ? 'none' : ''));
         $('prompt').hidden = true;
       }
