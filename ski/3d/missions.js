@@ -18,8 +18,8 @@
     { id: 'r180', t: 'Ride switch', d: 'Land a 180 and ride away backwards', trick: (e) => Math.abs(e.halfs) % 2 === 1 },
     { id: 'r360', t: 'Land a 360', d: 'Spin with A/D (stick) in the air', trick: (e) => Math.abs(e.halfs) >= 2 },
     { id: 'grab', t: 'Stomp a grab', d: 'Shift / G (RB / LB) in the air, let go before you land', trick: (e) => e.grabs.length && e.grade === 'stomped' },
-    { id: 'back', t: 'Land a backflip', d: 'S or LT once you are in the air', trick: (e) => e.flips < 0 },
-    { id: 'front', t: 'Land a front flip', d: 'W or RT once you are in the air', trick: (e) => e.flips > 0 },
+    { id: 'back', t: 'Land a backflip', d: 'Off a jump, tap S (LT, or stick ↓) in the air', trick: (e) => e.flips < 0 },
+    { id: 'front', t: 'Land a front flip', d: 'Off a jump, tap W (RT, or stick ↑) in the air', trick: (e) => e.flips > 0 },
     { id: 'big', t: 'Two seconds of air', d: 'Find a big roller and pop off its lip', trick: (e) => e.air >= 2 },
     { id: 'r720', t: 'Go big: a 720 or a flip with a 360', d: 'Spin twice, or flip and spin', trick: (e) => Math.abs(e.halfs) >= 4 || (e.flips && Math.abs(e.halfs) >= 2) },
     { id: 'combo', t: 'Combo of three', d: 'Three tricks, each within 4 seconds of the last', check: (G) => G.P.combo.n >= 3 },
@@ -31,6 +31,7 @@
     { id: 'tokens', t: `Collect the ${TOKENS} gold snowflakes`, d: 'One on each of the longest trails, a little way down', prog: () => `${S.tokens.length}/${TOKENS}`, check: () => S.tokens.length >= TOKENS },
     ...RACES.map((n) => ({ id: 'race:' + n, t: `Race ${n}`, d: 'Through every gate, top to bottom', race: n })),
     { id: 'sledwin', t: 'Win the sled race', d: 'Get on the orange race sled at the top of Upper Tommy\'s (press Enter / A here to go there)', go: () => window.cranmore3d.goSledRace(), ev: (k, v) => k === 'sledrace' && v === 1 },
+    { id: 'mortons', t: "Morton's 60 jump line", d: 'Clear all four tabletops in one run (Enter / A here to start up the slope above them)', go: () => window.cranmore3d.goMortons(), ev: (k) => k === 'mortons' },
     { id: 'race:Slalom', t: 'Slalom on Competition Slope', d: 'Tight gates, left and right: ski through the start arch or pick it here', race: 'Slalom' },
   ];
   const isDone = (m) => (m.race ? !!S.best[m.race] : !!S.done[m.id]);

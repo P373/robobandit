@@ -129,3 +129,6 @@ body.explore .runclock, body.explore .replaybtn, body.explore .speed { display: 
 .ptset { list-style: none; margin: 0; padding: 8px 14px 14px; font: 600 15px system-ui; }
 .ptset li { padding: 10px 14px; margin: 4px 0; border-radius: 10px; background: #eef2f7; cursor: pointer; color: #102a43; }
 .ptset li.on { background: #102a43; color: #fff; }
+
+.airtip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); background: rgba(16,42,67,.82); color: #fff; padding: 8px 14px; border-radius: 12px; font: 600 14px system-ui; pointer-events: none; z-index: 6; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
+.airtip b { color: #ffd84a; margin-right: 6px; }
