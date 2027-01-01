@@ -228,6 +228,28 @@
     "The Alley"
    ],
    "reopen": "2027-01-02"
+  },
+  "2027-01-01": {
+   "lifts": "5/7",
+   "trails": "7/62",
+   "open": [
+    "Beginner Basin",
+    "Chinstrap",
+    "Macaroni",
+    "South Slope",
+    "Artist Falls",
+    "Jimmy's Run",
+    "Schneider"
+   ],
+   "liftsOpen": [
+    "C-More Double",
+    "Flying Carpet",
+    "Magic Carpet",
+    "Skimobile Express",
+    "South Quad"
+   ],
+   "snowmaking": [],
+   "reopen": "2027-01-02"
   }
  }
 }
