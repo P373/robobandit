@@ -56,6 +56,7 @@
         if (farTrees) farTrees.uniforms.uFar.value = L.far;
         if (lastTreeAt) updateTrees(lastTreeAt[0], lastTreeAt[1], true);
       }
+      if (typeof crowds !== 'undefined' && crowds.stand) crowds.show(L.skiers > 8);
       if (typeof resize === 'function') resize();
     },
     // called every frame: the average frame rate over the last two seconds, and a step down when it sags (or back
@@ -216,7 +217,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
     const keep = []; for (let i = 0; i < TN; i++) if (alive[i]) keep.push(i);
     const pick = (A) => Float32Array.from(keep, (i) => A[i]);
     farTrees = CranFarTrees.build({ renderer, scene, TX: pick(TX), TZ: pick(TZ), TH: pick(TH), TC: pick(TC), TK: Uint8Array.from(keep, (i) => TK[i]), heightAt });
-    night.build(); if (localStorage.getItem('cranmore3d.night') === '1' || location.hash === '#night') night.set(true);
+    crowds.build(); night.build(); if (localStorage.getItem('cranmore3d.night') === '1' || location.hash === '#night') night.set(true);
     quality.apply();
     markLoaded();
   };
@@ -764,6 +765,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
       });
     });
     if (liftInst) liftInst.allChairs.forEach((im) => (im.instanceMatrix.needsUpdate = true));
+    crowds.flush();
   }
   // ---- the real thing: a galvanised tower with its sheave trains and a detachable quad chair from Kagelok's
   // "Chair Lift" (Sketchfab, CC BY 4.0), one instanced mesh per part for every tower and chair on the mountain
@@ -773,6 +775,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
     _lq.setFromAxisAngle(_lup, c.yaw + (c.up ? Math.PI : 0));   // the model's seat faces its -z: riders going up face up the hill
     _ls.set(liftInst.k, liftInst.k, liftInst.k);
     _m4.compose(p, _lq, _ls); liftInst.chairs[c.seats].forEach((im) => im.setMatrixAt(c.inst, _m4));
+    if (typeof crowds !== 'undefined') crowds.place(c, p);
   }
   const liftModel = new Promise((res) => { if (!THREE.GLTFLoader) return res(null); new THREE.GLTFLoader().load('vehicles/chairlift.glb', res, null, (e) => { console.warn('chairlift', e); res(null); }); });
   function upgradeLifts(g) {
@@ -2086,7 +2089,7 @@ const DV = '?v=20270105a';   // bumped whenever the map data changes, so browser
     P.vel.set(P.vel.x * k, 0, P.vel.z * k);
     const dir = h > 0.5 ? Math.atan2(P.vel.x, P.vel.z) : P.head;
     P.rag = { t: 0, rest: 0, roll: 0, dir, sp0: sp, seed: Math.random() * 10, mode: sp > 9 && Math.random() < 0.45 ? 'tumble' : 'roll', side: Math.random() < 0.5 ? 1 : -1, lost: { ski: [false, false], pole: [false, false] }, yaw: 0, spin: (Math.random() - 0.5) * 3 };
-    flash(msg); endCombo(); setTimeout(() => replay.offer(), 1200);
+    flash(msg); endCombo(); setTimeout(() => replay.offer(), 1200); if (sp > 14) setTimeout(() => patrol.call(sp), 2200);
     sprayAt(P.pos, P.vel, 1.5 + sp * 0.22, 0.3 + Math.min(1, sp / 20) * 0.45, Math.min(200, 20 + sp * 7));
     yardSale(sp);
   }
@@ -2721,7 +2724,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const placeAtSafe = (x, z, head) => window.cranmore3d.placeAt(x, z, head);
   window.cranmore3d = { bear: () => bear, updateBear, camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
-    rider: () => rider, body: () => body, replay: () => replay, runs: () => runs, cond: () => cond, mogulAt: (x, z) => mogulAt(x, z), trails: () => W.trails, signs: () => signs.map((q) => [q.n, Math.round(q.sx), Math.round(q.sz)]), farTrees: () => farTrees, renderer, quality, night: () => night, skiers: () => skiers, sledRace: () => sledRace, goRace, sfx: () => sfx, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
+    rider: () => rider, body: () => body, replay: () => replay, runs: () => runs, crowds: () => crowds, patrol: () => patrol, cond: () => cond, mogulAt: (x, z) => mogulAt(x, z), trails: () => W.trails, signs: () => signs.map((q) => [q.n, Math.round(q.sx), Math.round(q.sz)]), farTrees: () => farTrees, renderer, quality, night: () => night, skiers: () => skiers, sledRace: () => sledRace, goRace, sfx: () => sfx, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); if (keys.world) { updateSkiers(1 / 60); updateBear(1 / 60); updateLoose(1 / 60); } T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
@@ -2763,6 +2766,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     { t: () => `Snow: ${cond.labelS()} ›`, f: () => { cond.cycleS(); renderPause(); } },
     { t: () => `Weather: ${cond.labelW()} ›`, f: () => { cond.cycleW(); renderPause(); } },
     { t: () => 'Instant replay ▶', f: () => { pauseMenu(false); replay.start(); } },
+    { t: () => 'Trail map 🗺️', f: () => { pauseMenu(false); tmap.show(true); } },
     { t: () => `Rider: ${LOOKS[look] || look} ›`, f: () => { const ks = Object.keys(LOOKS); setLook(ks[(ks.indexOf(look) + 1) % ks.length]); renderPause(); } },
     { t: () => `Ride as: ${sport === 'ski' ? 'Skier' : 'Snowboarder'} ›`, f: () => { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); renderPause(); } },
     { t: () => 'Missions and races', f: () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); } },
@@ -2981,13 +2985,13 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   // and the speed (rivals' engines heard as they come near); the chairlift's hum and the clack over each tower;
   // landings, crashes and trees. Starts on your first click, tap or key (browsers' rule); Sound on/off in the menu
   const sfx = (() => {
-    const FILES = ['slide', 'wind', 'engine', 'chairlift', 'tower', 'crash', 'tree', 'land', 'step'];
+    const FILES = ['slide', 'wind', 'engine', 'chairlift', 'tower', 'crash', 'tree', 'land', 'step', 'crowd', 'birds'];
     let ctx = null, master = null, buf = {}, loops = {}, on = localStorage.getItem('cranmore3d.sound') !== '0', towerNear = false, lastLeg = null, rev = 0;
     const start = () => {
       if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? 0.9 : 0; master.connect(ctx.destination);
-      FILES.forEach((n) => fetch('sounds/' + n + '.mp3' + DV).then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => { buf[n] = b; if (['slide', 'wind', 'engine', 'chairlift'].includes(n)) mkLoop(n); }).catch(() => {}));
+      FILES.forEach((n) => fetch('sounds/' + n + '.mp3' + DV).then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => { buf[n] = b; if (['slide', 'wind', 'engine', 'chairlift', 'crowd', 'birds'].includes(n)) mkLoop(n); }).catch(() => {}));
     };
     ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, start, { passive: true }));
     // a looping layer: source → low-pass → gain → out, with its level, pitch and brightness steered every frame
@@ -3033,6 +3037,11 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       // skating: a crunch at each push
       if (onSnow && P.skate > 0.3 && P.leg !== lastLeg && lastLeg !== null) play('step', 0.35, board ? 0.9 : 1.1);
       lastLeg = P.leg;
+      // the place: the murmur of the crowd round the base lodges and lift lines; chickadees in the quiet of the woods
+      const bc = crowds.base, db = bc ? Math.hypot(camera.position.x - bc.x, camera.position.z - bc.z) : 1e9;
+      set('crowd', overview ? 0 : (db < 260 ? 0.32 * Math.pow(1 - db / 260, 1.4) : 0) * (night.on ? 0.6 : 1), 1, 3000);
+      const woods = !riding && !V && (!curTrail || curTrail.g);
+      set('birds', !overview && !night.on && woods ? 0.22 * (1 - sat1(sp / 12)) : 0, 1, 7000);
     }
     let lastThr = 0;
     return { play, update, start, throttle: (t) => (lastThr = t), get on() { return on; },
@@ -3204,8 +3213,10 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       return true;
     }
     function offer() { offerT = 5; btn.hidden = false; }
+    // the rider's path over the last secs, oldest first (the ski patrol follows it)
+    function track(secs) { const out = []; let t = 0; for (let n = 0; n < count - 1 && t < secs; n++) { const f = (head - 1 - n + F) % F, k = f * nodes.length * 7; out.unshift(new THREE.Vector3(buf[k], buf[k + 1], buf[k + 2])); t += dtb[f]; } return out.filter((v, i, a) => i === 0 || v.distanceTo(a[i - 1]) > 0.5 || i === a.length - 1); }
     function tick(dt) { if (offerT > 0 && (offerT -= dt) <= 0) btn.hidden = true; }
-    return { record, start, stop, step, offer, tick, get on() { return !!play; } };
+    return { record, start, stop, step, offer, tick, track, get on() { return !!play; } };
   })();
   // ---- timed runs on every trail: start near a trail's top heading down and the clock runs until you reach its
   // foot; your best time on each is kept in this browser, and so is the run itself, which comes back as a see-through
@@ -3277,6 +3288,147 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     }
     return { update, stop, get on() { return !!R; } };
   })();
+  // ---- people: lines of skiers waiting at the open lifts, a crowd out front of the base lodge, and skiers riding
+  // the chairs (about two in five chairs going up carry someone). Simple figures, instanced, in all sorts of jackets
+  const crowds = (() => {
+    const JK = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#00838f', '#ef6c00', '#37474f', '#ad1457', '#4e342e', '#e0e0e0', '#283593'];
+    const merge = (list0) => { const list = list0.map((g) => (g.index ? g.toNonIndexed() : g)); let n = 0; list.forEach((g) => (n += g.attributes.position.count)); const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0; list.forEach((q) => { pos.set(q.attributes.position.array, o); nor.set(q.attributes.normal.array, o); o += q.attributes.position.array.length; }); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return out; };
+    const bx = (w, h, d, x, y, z, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g; };
+    // standing, facing +z: jacket (torso, arms) and dark parts (pants, helmet, boots, skis, poles)
+    const standJ = merge([bx(0.42, 0.55, 0.26, 0, 1.25, 0), bx(0.12, 0.5, 0.12, -0.28, 1.22, 0.04, -0.2), bx(0.12, 0.5, 0.12, 0.28, 1.22, 0.04, -0.2)]);
+    const standD = merge([bx(0.16, 0.75, 0.18, -0.11, 0.55, 0), bx(0.16, 0.75, 0.18, 0.11, 0.55, 0), new THREE.SphereGeometry(0.15, 8, 6).translate(0, 1.68, 0), bx(0.09, 0.03, 1.7, -0.12, 0.03, 0.1), bx(0.09, 0.03, 1.7, 0.12, 0.03, 0.1), bx(0.03, 1.1, 0.03, -0.34, 0.6, 0.15), bx(0.03, 1.1, 0.03, 0.34, 0.6, 0.15)]);
+    // seated on a chair, in the chair's frame (grip at 0, seat 2.3 m below), facing -z like the chair
+    const sitJ = merge([bx(0.42, 0.55, 0.26, 0, -1.72, 0.22, -0.1), bx(0.12, 0.42, 0.12, -0.28, -1.78, 0.12, 0.5), bx(0.12, 0.42, 0.12, 0.28, -1.78, 0.12, 0.5)]);
+    const sitD = merge([bx(0.16, 0.16, 0.5, -0.11, -2.15, -0.05), bx(0.16, 0.16, 0.5, 0.11, -2.15, -0.05), bx(0.14, 0.5, 0.16, -0.11, -2.42, -0.28), bx(0.14, 0.5, 0.16, 0.11, -2.42, -0.28), new THREE.SphereGeometry(0.15, 8, 6).translate(0, -1.27, 0.2), bx(0.09, 0.03, 1.6, -0.12, -2.68, -0.45), bx(0.09, 0.03, 1.6, 0.12, -2.68, -0.45)]);
+    const mJ = new THREE.MeshLambertMaterial({ color: '#ffffff' }), mD = new THREE.MeshLambertMaterial({ color: '#2a2f36' });
+    const out = { base: null, stand: null, sit: null, seatsOf: new Map() };
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    out.build = () => {
+      const spots = [];
+      const open = lifts.filter((L) => L.moving && !L.carpet && L.up);
+      open.forEach((L) => {
+        const d = L.b.clone().sub(L.a).setY(0).normalize(), sd = new THREE.Vector3(d.z, 0, -d.x);
+        const n = 6 + Math.floor(Math.random() * 7);
+        for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), k = (i % 3) - 1, x = L.a.x - d.x * (7 + row * 2.2) + sd.x * k * 0.95 + (Math.random() - 0.5) * 0.3, z = L.a.z - d.z * (7 + row * 2.2) + sd.z * k * 0.95 + (Math.random() - 0.5) * 0.3; spots.push([x, z, Math.atan2(d.x, d.z) + (Math.random() - 0.5) * 0.4]); }
+      });
+      // the base lodge: the biggest building near the foot of the lifts, a loose crowd out front (on its downhill side)
+      const bases = lifts.filter((L) => !L.carpet).map((L) => L.a); if (bases.length) { const c = bases.reduce((a, b) => a.clone().add(b), new THREE.Vector3()).multiplyScalar(1 / bases.length); out.base = c; }
+      const bl = (W.buildings || []).map((b) => { const xs = b.p.map((v) => v[0]), zs = b.p.map((v) => v[1]); return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2, a: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)), r: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 }; })
+        .filter((b) => out.base && Math.hypot(b.x - out.base.x, b.z - out.base.z) < 250).sort((a, b) => b.a - a.a)[0];
+      if (bl) { const toward = out.base.clone().sub(new THREE.Vector3(bl.x, 0, bl.z)).setY(0).normalize(); for (let i = 0; i < 18; i++) { const a = (Math.random() - 0.5) * 1.6, r = bl.r + 4 + Math.random() * 14, dir = toward.clone().applyAxisAngle(up, a); const x = bl.x + dir.x * r, z = bl.z + dir.z * r; if (treeHit(x, z, 0.8) < 0) spots.push([x, z, Math.random() * 6.28]); } }
+      const J = new THREE.InstancedMesh(standJ, mJ, spots.length), D = new THREE.InstancedMesh(standD, mD, spots.length);
+      spots.forEach(([x, z, h], i) => { q.setFromAxisAngle(up, h); m4.compose(new THREE.Vector3(x, heightAt(x, z), z), q, one); J.setMatrixAt(i, m4); D.setMatrixAt(i, m4); J.setColorAt(i, col.set(JK[i % JK.length])); });
+      J.castShadow = D.castShadow = SHADOWS; J.frustumCulled = D.frustumCulled = false; scene.add(J, D); out.stand = [J, D];
+      // riders on the chairs: slots filled when the chairs are placed (placeChair)
+      let slots = 0; lifts.forEach((L) => { if (!L.moving || !L.chairs) return; L.chairs.forEach((c) => { if (!c.up || Math.random() > 0.4) return; const ns = c.seats || L.seats || 3, k = 1 + Math.floor(Math.random() * Math.min(ns, 3)); const seats = []; const pick = [...Array(ns).keys()].sort(() => Math.random() - 0.5).slice(0, k); pick.forEach((si) => seats.push({ off: (si - (ns - 1) / 2) * 0.52, idx: slots++ })); out.seatsOf.set(c, seats); }); });
+      const SJ = new THREE.InstancedMesh(sitJ, mJ, Math.max(1, slots)), SD = new THREE.InstancedMesh(sitD, mD, Math.max(1, slots)); SJ.count = SD.count = slots; SJ.frustumCulled = SD.frustumCulled = false;
+      for (let i = 0; i < slots; i++) SJ.setColorAt(i, col.set(JK[(i * 7) % JK.length]));
+      scene.add(SJ, SD); out.sit = [SJ, SD];
+      lifts.forEach((L) => L.chairs && L.chairs.forEach((c) => { const seats = out.seatsOf.get(c); if (seats) out.place(c, L.up ? along(c.up ? L.up : L.down, c.up ? c.t : 1 - c.t) : null); }));
+      out.show(QL[quality.cur].skiers > 8);
+    };
+    const _o = new THREE.Vector3();
+    out.place = (c, p) => {
+      const seats = out.seatsOf.get(c); if (!seats || !out.sit || !p) return;
+      q.setFromAxisAngle(up, c.yaw + (c.up ? Math.PI : 0));
+      seats.forEach((st) => { if (P.riding && P.riding.chair === c && Math.abs(P.riding.off - st.off) < 0.3) { m4.makeScale(0, 0, 0); } else { _o.set(st.off, 0, 0).applyQuaternion(q).add(p); m4.compose(_o, q, one); } out.sit.forEach((im) => im.setMatrixAt(st.idx, m4)); });
+      out.dirty = true;
+    };
+    out.flush = () => { if (out.dirty && out.sit) { out.sit.forEach((im) => (im.instanceMatrix.needsUpdate = true)); out.dirty = false; } };
+    out.show = (on) => { [...(out.stand || []), ...(out.sit || [])].forEach((m) => (m.visible = on)); };
+    return out;
+  })();
+
+  // ---- ski patrol: after a hard fall a patroller on a red snowmobile towing a rescue toboggan comes down your own
+  // tracks, pulls up beside you, checks you're all right, and heads back up
+  const patrol = (() => {
+    let S = null, cool = 0;
+    function mesh() {
+      const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+      body.add(new THREE.Mesh(sledGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })));
+      sledReady.then((o) => { if (o) { body.clear(); body.add(o.clone()); } });
+      const rd = sledRiderMesh('#c62828'); g.add(rd);
+      const tob = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.32, 2.2), new THREE.MeshLambertMaterial({ color: '#c62828' })); tob.position.set(0, 0.2, -3.2); g.add(tob);
+      const cr = new THREE.MeshBasicMaterial({ color: '#ffffff' }); const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.14), cr), c2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.5), cr); c1.position.set(0, 0.37, -3.2); c2.position.set(0, 0.37, -3.2); g.add(c1, c2);
+      scene.add(g); return g;
+    }
+    function call(sp) {
+      if (S || cool > 0 || P.drive || sledRace.on || !replay.track) return;
+      const tr = replay.track(9); if (tr.length < 10) return;
+      S = { g: mesh(), path: tr, d: 0, v: 0, state: 'in', t: 0 }; cool = 75;
+      setTimeout(() => S && flash('Ski Patrol is on the way 🚑'), 1500);
+    }
+    function update(dt) {
+      cool = Math.max(0, cool - dt); if (!S) return;
+      const path = S.path, segL = (i) => path[i].distanceTo(path[i + 1]);
+      const endD = (() => { let L = 0; for (let i = 0; i < path.length - 1; i++) L += segL(i); return L; })();
+      const stopAt = Math.max(0, endD - 5);
+      if (S.state === 'in') { S.v += (Math.min(9, (stopAt - S.d) * 0.8 + 1.5) - S.v) * Math.min(1, dt * 1.5); S.d += S.v * dt; if (S.d >= stopAt) { S.d = stopAt; S.state = 'wait'; S.t = 0; flash('Ski Patrol: you OK? 👍'); } }
+      else if (S.state === 'wait') { if ((S.t += dt) > 4 && P.crash <= 0) { S.state = 'out'; flash('Ski Patrol: have a good one!'); } }
+      else { S.v += (9 - S.v) * Math.min(1, dt); S.d -= S.v * dt; if (S.d <= 0) { scene.remove(S.g); S = null; return; } }
+      // where along the path, and which way it's heading
+      let d = S.d, i = 0; while (i < path.length - 2 && d > segL(i)) { d -= segL(i); i++; }
+      const a = path[i], b = path[i + 1], u = Math.min(1, d / (segL(i) || 1)), x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u;
+      const off = S.state === 'in' && S.d > stopAt - 12 ? Math.min(2.5, (S.d - (stopAt - 12)) * 0.25) : S.state === 'wait' ? 2.5 : 2.5;
+      const dir = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x);
+      const px = x + side.x * off, pz = z + side.z * off, head = Math.atan2(dir.x, dir.z) + (S.state === 'out' ? Math.PI : 0);
+      S.g.position.set(px, heightAt(px, pz), pz); S.g.rotation.set(0, head, 0);
+    }
+    return { call, update };
+  })();
+
+  // ---- the trail map: the whole mountain drawn flat as the trail maps are (from the base, looking up: the summit at
+  // the top), every trail in its colour (closed ones faded), the lifts, and you. Tap a trail to go to its top
+  const tmap = (() => {
+    const el = document.createElement('div'); el.className = 'tmap'; el.hidden = true;
+    el.innerHTML = '<div class="tcard"><div class="thead"><b>Cranmore trail map</b><span>tap a trail to go to its top · N or B to close</span><button class="tx">✕</button></div><canvas></canvas></div>';
+    document.body.appendChild(el);
+    const cv = el.querySelector('canvas'), g = cv.getContext('2d');
+    const COL = { novice: '#2e9d4a', easy: '#2e9d4a', beginner: '#2e9d4a', intermediate: '#1f6fd6', advanced: '#111', expert: '#111', freestyle: '#f08c00' };
+    let tf = null, hits = [];
+    function layout() {
+      const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; W.trails.forEach((t) => t.p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }));
+      // screen x = z (south to the right, as you look up from the base), screen y = -x (the summit, east, at the top)
+      const k = Math.min((w - 40) / (z1 - z0), (h - 40) / (x1 - x0));
+      tf = { k, ox: (w - (z1 - z0) * k) / 2 - z0 * k, oy: (h - (x1 - x0) * k) / 2 + x1 * k };
+    }
+    const S2 = (x, z) => [tf.ox + z * tf.k, tf.oy - x * tf.k];
+    function draw() {
+      layout(); const w = cv.clientWidth, h = cv.clientHeight; hits = [];
+      g.fillStyle = '#f3f6fa'; g.fillRect(0, 0, w, h);
+      const st = (t) => status('trails', t.n);
+      W.trails.forEach((t) => {
+        const open = st(t) !== 'closed'; g.strokeStyle = COL[t.d] || '#1f6fd6'; g.globalAlpha = open ? 1 : 0.28; g.lineWidth = t.g ? 2 : 4; g.setLineDash(t.g ? [3, 4] : []); g.lineCap = 'round';
+        g.beginPath(); t.p.forEach(([x, z], i) => { const [sx, sy] = S2(x, z); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.stroke();
+        t.p.forEach(([x, z]) => hits.push([...S2(x, z), t]));
+      });
+      g.setLineDash([]); g.globalAlpha = 1;
+      lifts.forEach((L) => { const [ax, ay] = S2(L.a.x, L.a.z), [bx2, by] = S2(L.b.x, L.b.z); g.strokeStyle = L.moving ? '#d93025' : '#9aa5b1'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx2, by); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(ax, ay, 3, 0, 7); g.arc(bx2, by, 3, 0, 7); g.fill(); });
+      // names, along the longest piece of each trail
+      g.font = '600 11px system-ui'; g.textAlign = 'center'; const done = new Set();
+      W.trails.slice().sort((a, b) => b.p.length - a.p.length).forEach((t) => { if (done.has(t.n) || t.p.length < 3) return; done.add(t.n); const [x, z] = t.p[Math.floor(t.p.length / 2)], [sx, sy] = S2(x, z); g.fillStyle = 'rgba(255,255,255,.8)'; const tw = g.measureText(t.n).width; g.fillRect(sx - tw / 2 - 2, sy - 9, tw + 4, 13); g.fillStyle = st(t) === 'closed' ? '#8a96a3' : '#102a43'; g.fillText(t.n, sx, sy + 1); });
+      // you are here
+      const [px, py] = S2(P.pos.x, P.pos.z), hd = P.head;
+      g.fillStyle = 'rgba(240,140,0,.25)'; g.beginPath(); g.arc(px, py, 16, 0, 7); g.fill();
+      g.save(); g.translate(px, py); g.rotate(Math.atan2(Math.sin(hd), -Math.cos(hd))); g.fillStyle = '#f08c00'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore();
+      g.font = '800 12px system-ui'; g.fillStyle = '#f08c00'; g.fillText('You are here', px, py - 20);
+    }
+    cv.addEventListener('click', (e) => {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 18 * 18;
+      hits.forEach(([hx, hy, t]) => { const d = (hx - x) ** 2 + (hy - y) ** 2; if (d < bd) { bd = d; best = t; } });
+      if (!best) return;
+      const t = W.trails.filter((q) => q.n === best.n).sort((a, b) => b.p.length - a.p.length)[0], p = downhill(t.p), [x0, z0] = p[0], [x1, z1] = p[Math.min(2, p.length - 1)];
+      show(false); if (sledRace.on) endSledRace(); if (overview) keys.add('KeyM'), setTimeout(() => keys.delete('KeyM'), 120);
+      placeAtSafe ? placeAtSafe(x0, z0, Math.atan2(x1 - x0, z1 - z0)) : 0; flash(`${best.n}${st2(best) === 'closed' ? ' (closed today)' : ''}`);
+    });
+    const st2 = (t) => status('trails', t.n);
+    el.querySelector('.tx').addEventListener('click', () => show(false));
+    el.addEventListener('click', (e) => { if (e.target === el) show(false); });
+    function show(on) { el.hidden = !on; tmap.open = on; if (on) draw(); }
+    const tmap = { open: false, show, toggle: () => show(el.hidden) };
+    return tmap;
+  })();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (started && !pause.open) quality.tick((now - (frame.prev || now)) / 1000); frame.prev = now;
@@ -3300,6 +3452,8 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       camHeld = inp.cam;
       if (window.cranmoreMissions && !overview && !pause.open) window.cranmoreMissions.update(dt, inp);
       if (inp.pad) lastPad = inp.pad;
+      const nk = keys.has('KeyN'); if (nk && !frame.nHeld && !pause.open && !guide.open) tmap.toggle(); frame.nHeld = nk;
+      if (tmap.open && (inp.bNew || inp.start)) { tmap.show(false); inp.start = false; }
       if (guide.open) { if (inp.aNew || inp.bNew || inp.start) controlsGuide(false); else if (inp.dRight || inp.dLeft) guide.tab(inp.dRight ? 1 : -1); }
       else if (inp.start) pauseMenu(!pause.open);
       else if (pause.open) {
@@ -3313,13 +3467,13 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       replay.tick(dt);
       if (replay.on) { replay.step(dt); updateSpray(dt); flakes.update(dt); hud(dt); sfx.update(0); }
       else {
-      if (pause.open || guide.open) { /* paused */ }
+      if (pause.open || guide.open || tmap.open) { /* paused */ }
       else if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt); sfx.throttle(inp.tuck || 0); sfx.update(pause.open ? 0 : dt);
       speedFx.update(dt, P.drive ? P.drive.v || 0 : P.vel.length(), P.drive ? 0 : P.rough || 0); flakes.update(dt);
       if (!pause.open && !guide.open) { replay.record(dt); runs.update(dt); }
-      frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt); updateBear(dt);
+      frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt); updateBear(dt); patrol.update(dt);
       }
       night.update(camera.position.x, camera.position.z);
       if (window.__camHook) window.__camHook();   // tests

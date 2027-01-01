@@ -10,3 +10,5 @@ crash.mp3      "S29-30 Body falls in hard snow.wav" by craigsmith        https:/
 tree.mp3       "Tree Hit - Skier Tree Impact (Variation 3 of 3)" by el_boss  https://freesound.org/s/751711/
 land.mp3       "JM_IMPACT_01b - Snow on cement.wav" by Julien_Matthey    https://freesound.org/s/167081/
 step.mp3       "FOOT_STEPS_SNOW_HEAVY.wav" by alexo400                   https://freesound.org/s/543385/
+crowd.mp3      "Generic Exterior Walla" by brunoboselli                  https://freesound.org/s/634880/
+birds.mp3      "Meise im Winter-Wald / chikadee in forest (winter)" by FunkyFilms   https://freesound.org/s/458512/

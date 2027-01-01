@@ -108,3 +108,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .runclock { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 5; padding: 6px 14px; border-radius: 999px; background: rgba(16,42,67,.78); color: #fff; font: 800 18px system-ui; font-variant-numeric: tabular-nums; pointer-events: none; }
 .runclock small { font-size: 13px; font-weight: 700; margin-left: 6px; opacity: .9; }
 .runclock small.ahead { color: #7ee2a8; } .runclock small.behind { color: #ffb4a8; }
+
+.tmap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,25,40,.55); z-index: 24; padding: 10px; }
+.tmap[hidden] { display: none; }
+.tcard { background: #fff; border-radius: 16px; width: min(1100px, 98vw); height: min(760px, 94vh); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.thead { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font: 14px system-ui; color: #102a43; border-bottom: 1px solid #e6ebf1; }
+.thead span { color: #627d98; font-size: 12.5px; flex: 1; }
+.tx { border: 0; background: #eef2f7; border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; }
+.tmap canvas { flex: 1; width: 100%; min-height: 0; cursor: pointer; }
