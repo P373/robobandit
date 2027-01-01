@@ -1022,12 +1022,18 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
     const groundT = mkTex((c, w, h) => { boards(c, w, h, '#4a5a6d'); glass(c, 40, 50, 66, 80, TRIM); glass(c, 150, 50, 66, 80, TRIM); c.fillStyle = TRIM; c.fillRect(0, 0, w, 8); });
     const upperT = mkTex((c, w, h) => { shingles(c, w, h, '#a58c6c'); glass(c, 44, 44, 60, 96, TRIM); glass(c, 152, 44, 60, 96, TRIM); c.fillStyle = TRIM; c.fillRect(0, h - 5, w, 5); });
     const bayT = mkTex((c, w, h) => { shingles(c, w, h, '#9d7650'); glass(c, 60, 46, 52, 92, TRIM); glass(c, 144, 46, 52, 92, TRIM); });
+    // the slopeside residences: sage-grey lap siding, big orange-framed windows; a cedar-shingle and stone ground floor
+    const lap = (c, w, h, col) => { c.fillStyle = col; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 7) { c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(0, y + 5, w, 2); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(0, y, w, 2); } };
+    const big = (c, x, y, w, h) => { glass(c, x, y, w, h, '#b65a2a'); c.fillStyle = '#b65a2a'; c.fillRect(x + w / 4 - 1, y, 3, h); c.fillRect(x + 3 * w / 4 - 1, y, 3, h); };
+    const resUpT = mkTex((c, w, h) => { lap(c, w, h, '#7d8a88'); big(c, 30, 40, 92, 100); big(c, 150, 40, 80, 100); c.fillStyle = '#b65a2a'; c.fillRect(0, h - 6, w, 6); });
+    const resLowT = mkTex((c, w, h) => { shingles(c, w, h, '#8f7a62'); big(c, 30, 50, 92, 90); big(c, 150, 50, 80, 90); c.fillStyle = '#b65a2a'; c.fillRect(0, 0, w, 7); });
     const greenT = mkTex((c, w, h) => { boards(c, w, h, '#2f4a3d'); glass(c, 70, 60, 116, 90, '#1f2a24'); });
     const stoneT = mkTex((c, w, h) => { c.fillStyle = '#7d766d'; c.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const v = 90 + Math.random() * 70 | 0; c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 14, 6 + Math.random() * 8, 0, 0, 7); c.fill(); } }, 128, 128);
     const M = (map) => new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+    const resUpM = M(resUpT), resLowM = M(resLowT), timberM = new THREE.MeshLambertMaterial({ color: '#a8672f' }), brownM = new THREE.MeshLambertMaterial({ color: '#8a5a34' });
     const groundM = M(groundT), upperM = M(upperT), bayM = M(bayT), greenM = M(greenT), stoneM = M(stoneT);
     const snowM = new THREE.MeshLambertMaterial({ color: '#f4f7fb', side: THREE.DoubleSide }), fasciaM = new THREE.MeshLambertMaterial({ color: '#4a2c1a', side: THREE.DoubleSide });
-    const railM = new THREE.MeshLambertMaterial({ color: '#1d1f22' }), deckM = new THREE.MeshLambertMaterial({ color: '#6b4a30' });
+    const railM = new THREE.MeshLambertMaterial({ color: '#2a2420' }), deckM = new THREE.MeshLambertMaterial({ color: '#6b4a30' });
     const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
     const mesh = (pos, uv, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return add(g, mat); };
     // a band of wall round a closed outline from y0 to y1, texture repeating every 4.2 m and every storey
@@ -1059,10 +1065,11 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
       if (area < 30) return;
       const gys = p.map(([x, z]) => heightAt(x, z)), y0 = Math.min(...gys) - 1.5, base = Math.max(...gys) + 0.2;
       const storeys = STYLE[b.n] || (area > 1500 ? 4 : area > 900 ? 3 : area > 250 ? 2 : 1), SH = 3.2, top = base + storeys * SH;
-      const tickets = b.n === 'Tickets';
+      const tickets = b.n === 'Tickets', res = !b.n && storeys >= 2;
       // stone plinth where it meets the slope, then the storeys
       band(p, y0, base + 0.6, stoneM, 1);
       if (tickets) band(p, base + 0.6, top, greenM, 1);
+      else if (res) { band(p, base + 0.6, base + SH, resLowM, 1); band(p, base + SH, top, resUpM, storeys - 1); }
       else { band(p, base + 0.6, base + SH, groundM, 1); if (storeys > 1) band(p, base + SH, top, upperM, storeys - 1); }
       // the rectangle the footprint sits in (principal axes)
       let cx = 0, cz = 0; p.forEach(([x, z]) => { cx += x; cz += z; }); cx /= p.length; cz /= p.length;
@@ -1094,11 +1101,11 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
         const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 9 || tickets) continue;
         const ux = (x2 - x1) / L, uz = (z2 - z1) / L; let ox = uz, oz = -ux;   // outward normal: flip it if it points in
         if (inside(p, (x1 + x2) / 2 + ox, (z1 + z2) / 2 + oz)) { ox = -ox; oz = -oz; }
-        const bays = storeys >= 3 && L > 24 ? Math.max(1, Math.round(L / 30)) : 0, bayAt = [];
+        const bays = storeys >= 3 && L > 24 ? Math.max(1, Math.round(L / (storeys >= 4 ? 19 : 28))) : 0, bayAt = [];
         for (let k = 0; k < bays; k++) {
           const s = L * (k + 0.5) / bays, bw = 9, bd = 1.4, bx = x1 + ux * s, bzc = z1 + uz * s; bayAt.push(s);
           const c0 = [bx - ux * bw / 2, bzc - uz * bw / 2], c1 = [bx + ux * bw / 2, bzc + uz * bw / 2], c2 = [c1[0] + ox * bd, c1[1] + oz * bd], c3 = [c0[0] + ox * bd, c0[1] + oz * bd];
-          band([c0, c1, c2, c3].reverse(), y0, base + SH, stoneM, 1); band([c0, c1, c2, c3].reverse(), base + SH, top, bayM, storeys - 1);
+          band([c0, c1, c2, c3].reverse(), y0, base + SH, stoneM, 1); band([c0, c1, c2, c3].reverse(), base + SH, top, res ? resUpM : bayM, storeys - 1);
           // its own gable, ridge running out from the wall
           const rise = Math.tan(0.7) * (bw / 2 + 0.6), E = 0.6, yE = top - 0.3, back = -4;
           const l0 = [c3[0] - ux * E + ox * E, c3[1] - uz * E + oz * E], r0 = [c2[0] + ux * E + ox * E, c2[1] + uz * E + oz * E], m0 = [(l0[0] + r0[0]) / 2, (l0[1] + r0[1]) / 2];
@@ -1107,7 +1114,18 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
           const rp = [...V(l0, yE), ...V(m0, yE + rise), ...V(m1, yE + rise), ...V(l0, yE), ...V(m1, yE + rise), ...V(l1, yE), ...V(r0, yE), ...V(r1, yE), ...V(m1, yE + rise), ...V(r0, yE), ...V(m1, yE + rise), ...V(m0, yE + rise)];
           mesh(rp, null, snowM).position.y = 0.05; mesh(rp, null, fasciaM).position.y = -0.3;
           const f0 = [c3[0], c3[1]], f1 = [c2[0], c2[1]], fm = [(f0[0] + f1[0]) / 2, (f0[1] + f1[1]) / 2];
-          mesh([...V(f0, top), ...V(f1, top), ...V(fm, top + rise - 0.6)], [0, 0, bw / 4.2, 0, bw / 8.4, 1], bayM);
+          mesh([...V(f0, top), ...V(f1, top), ...V(fm, top + rise - 0.6)], [0, 0, bw / 4.2, 0, bw / 8.4, 1], res ? resUpM : bayM);
+          // the residences' timber entry porch under the bay: four posts, a beam and a little shingled gable
+          if (res && k === 0) {
+            const pd = 3.2, pw = 4.4, py = heightAt(bx + ox * (bd + pd / 2), bzc + oz * (bd + pd / 2)), yaw = Math.atan2(ux, uz);
+            const grp = new THREE.Group(); grp.position.set(bx + ox * bd, Math.max(py, base), bzc + oz * bd); grp.rotation.y = Math.atan2(-oz, ox);   // local x points out from the wall
+            const pst = new THREE.BoxGeometry(0.32, 3, 0.32);
+            [[pd, -pw / 2], [pd, pw / 2]].forEach(([a, c2]) => { const m = new THREE.Mesh(pst, timberM); m.position.set(a, 1.5, c2); grp.add(m); });
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, pw + 0.6), timberM); beam.position.set(pd, 3.1, 0); grp.add(beam);
+            const half = new THREE.BoxGeometry(pd + 0.8, 0.15, pw / 2 + 0.9);
+            [-1, 1].forEach((s) => { const r = new THREE.Mesh(half, brownM); r.position.set(pd / 2, 3.75, s * (pw / 4 + 0.2)); r.rotation.x = s * 0.55; grp.add(r); const sn = new THREE.Mesh(half, snowM); sn.position.set(pd / 2, 3.86, s * (pw / 4 + 0.15)); sn.rotation.x = s * 0.55; sn.scale.set(1, 0.6, 0.98); grp.add(sn); });
+            grp.traverse((o) => { o.castShadow = o.receiveShadow = true; }); scene.add(grp);
+          }
         }
         if (storeys < 2) continue;
         for (let s = 4; s < L - 3; s += 8.4) {
@@ -1116,6 +1134,24 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
             const y = base + f * SH + 0.05, px = x1 + ux * s + ox * 0.75, pz = z1 + uz * s + oz * 0.75, yaw = Math.atan2(ux, uz);
             balc.push([px, y, pz, yaw]); rails.push([px + ox * 0.7, y + 0.55, pz + oz * 0.7, yaw]);
           }
+        }
+      }
+      // Fairbank's slopeside patio: a timber deck along the uphill wall with a rail, tables and green umbrellas
+      if (b.n === 'Fairbank Lodge') {
+        let best = -1, bi = 0;
+        for (let i = 0; i < p.length; i++) { const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length], L = Math.hypot(x2 - x1, z2 - z1), score = L * Math.max(0, (x1 + x2) / 2 - cx); if (score > best) { best = score; bi = i; } }
+        const [x1, z1] = p[bi], [x2, z2] = p[(bi + 1) % p.length], L = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / L, uz = (z2 - z1) / L;
+        let ox = uz, oz = -ux; if (inside(p, (x1 + x2) / 2 + ox, (z1 + z2) / 2 + oz)) { ox = -ox; oz = -oz; }
+        const dep = 14, len = Math.min(L - 4, 50), mx = (x1 + x2) / 2 + ox * dep / 2, mz = (z1 + z2) / 2 + oz * dep / 2, yaw = Math.atan2(ux, uz);
+        const dk = new THREE.Mesh(new THREE.BoxGeometry(dep, 0.5, len), deckM); dk.position.set(mx, base + 0.35, mz); dk.rotation.y = Math.atan2(-oz, ox); dk.receiveShadow = true; scene.add(dk);
+        const under = new THREE.Mesh(new THREE.BoxGeometry(dep, 6, len), stoneM); under.position.set(mx, base - 2.8, mz); under.rotation.y = Math.atan2(-oz, ox); scene.add(under);
+        const rl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1, len), railM); rl.position.set(mx + ox * dep / 2, base + 1.1, mz + oz * dep / 2); rl.rotation.y = yaw; scene.add(rl);
+        const umb = new THREE.MeshLambertMaterial({ color: '#2f7a4a' }), tbl = new THREE.MeshLambertMaterial({ color: '#3a3430' });
+        for (let s = -len / 2 + 4; s < len / 2 - 2; s += 7) for (const d of [4, 10]) {
+          const x = mx + ux * s + ox * (d - dep / 2), z = mz + uz * s + oz * (d - dep / 2);
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.08, 10), tbl); t.position.set(x, base + 1.35, z); scene.add(t);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 5), tbl); pole.position.set(x, base + 1.9, z); scene.add(pole);
+          const u = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.6, 8), umb); u.position.set(x, base + 3.2, z); u.castShadow = true; scene.add(u);
         }
       }
       // lamp posts round the lots and paths, as in the evening photos
@@ -1471,12 +1507,17 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
     if (P.air) {
       P.airT += dt; P.popT = Math.max(0, P.popT - dt);
       // popped just as you leave a lip: timed right, the lip throws you much higher
-      if (pop && !P.popped && P.airT < 0.25) { P.vy += pop * (1.3 - 1.6 * P.airT); P.popped = true; P.flipArm = true; if (P.airT < 0.1) flash('Perfect pop!'); }
+      if (pop && !P.popped && P.airT < 0.25) { P.vy += pop * (1.3 - 1.6 * P.airT); P.popped = true; if (P.airT < 0.1) flash('Perfect pop!'); }
       else if (pop) { P.jumpBuf = 0.22; P.bufPop = pop; }
       // spins (A/D, stick) and flips (W/S, right stick: pressed after you leave the snow) build while held; let go
       // and you open out toward the nearest half turn (spin) or whole turn (flip) you can still reach
-      if (!inp.tuck && !inp.brake && !inp.flipAx) P.flipArm = true;
-      const flipIn = P.flipArm ? clamp1((inp.tuck > 0.5 ? 1 : 0) - (inp.brake > 0.5 ? 1 : 0) + (inp.flipAx || 0)) : 0;
+      // as in most ski and board games, a flip takes a fresh, deliberate input in the air: whatever you were holding
+      // as you left the snow (a tuck, a crouch for the pop, a brake) has to be let go first, and the flip input has to
+      // be held for a tenth of a second before the body commits, so a brush of a key or trigger doesn't send you over
+      const rawFlip = (inp.tuck > 0.5 ? 1 : 0) - (inp.brake > 0.5 ? 1 : 0) + (Math.abs(inp.flipAx || 0) > 0.6 ? Math.sign(inp.flipAx) : 0);
+      if (!rawFlip && inp.tuck < 0.2 && inp.brake < 0.2 && Math.abs(inp.flipAx || 0) < 0.3) P.flipArm = true;
+      P.flipHold = P.flipArm && rawFlip ? (P.flipHold || 0) + dt : 0;
+      const flipIn = P.flipArm && (P.flipHold > 0.1 || Math.abs(P.flipRate) > 0.5) ? clamp1(rawFlip) : 0;
       const turnInAir = (angle, rate, input, top, interval) => {
         if (input) return rate + (input * top - rate) * Math.min(1, 8 * dt);   // a body takes a moment to wind up
         const target = Math.round((angle + rate * 0.085) / interval) * interval, delta = target - angle;
@@ -1597,7 +1638,7 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
         const k = 1 + 0.5 * lip; if (lip > 0.5) flash('Perfect pop!');
         P.vel.x += n.x * pop; P.vel.z += n.z * pop; takeoff(P.vel.y + n.y * pop * k, true);
         // steering as you let go winds the spin up off the snow (a pre-spin, as in the snowboard games)
-        P.spinRate = -clamp1(inp.steer) * 3.2;
+        P.spinRate = Math.abs(inp.steer) > 0.85 ? -Math.sign(inp.steer) * 3.2 : 0;   // a pre-wind only from a hard, deliberate steer, not the carve you were in
       }
       else {
         // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it. Crouched (jump held)
@@ -1707,7 +1748,7 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
   // leaving the snow (off a lip, a pop, or the end of a rail)
   function goAir(vy, popped, armed) {
     P.air = true; P.vy = vy; P.vel.y = 0; P.pos.y += 0.05; P.popped = popped; P.airT = 0; P.peak = 0; P.popT = popped ? 0.14 : 0;
-    P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabs = []; P.grabT = 0; P.hold = 0; P.grabMix = 0; P.flipArm = !armed; P.railT = 0;
+    P.spin = P.flip = P.spinRate = P.flipRate = 0; P.grabs = []; P.grabT = 0; P.hold = 0; P.grabMix = 0; P.flipArm = false; P.flipHold = 0; P.railT = 0;
   }
   // ---- rails and boxes: ride or drop onto one moving along it and you slide it to the end (Space pops you off)
   function tryGrind() {
@@ -1916,16 +1957,26 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const flash = (t) => { const p = $('prompt'); p.textContent = t; p.hidden = false; flashT = 1.2; };
 
   // ---- the trail you're on (or the woods), and whether it's open
-  const trailAt = (x, z) => {
-    let best = null, bd = 1e9;
+  // which trail you're on: the nearest centre line within that trail's own width, but where trails cross or merge
+  // (Easy Street's switchbacks cut across most of the mountain) the one you're travelling along wins, and the
+  // trail you were already on is kept until you're clearly off it
+  let curTrail = null;
+  const trailAt = (x, z, vx = 0, vz = 0, sticky = false) => {
+    let best = null, bs = 1e9; const sp = Math.hypot(vx, vz);
     for (const t of W.trails) {
-      const half = t.g ? 14 : 16;
+      const half = t.g ? 14 : (HW[t.d] || 15) + 1;
       for (let i = 0; i < t.p.length - 1; i++) {
         const [ax, az] = t.p[i], [bx, bz] = t.p[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
         const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * u, z - az - dz * u);
-        if (d < half && d < bd) { bd = d; best = t; }
+        const keep = sticky && t === curTrail;
+        if (d > half + (keep ? 5 : 0)) continue;
+        let s = d / half;
+        if (sp > 2) s += 0.8 * (1 - Math.abs((vx * dx + vz * dz) / (sp * Math.sqrt(l2))));
+        if (keep) s -= 0.45;
+        if (s < bs) { bs = s; best = t; }
       }
     }
+    if (sticky) curTrail = best;
     return best;
   };
   let hudT = 0, lastTrail = '';
@@ -1939,7 +1990,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     let html;
     if (P.riding) html = `On the ${P.riding.L.name}`;
     else {
-      const t = overview ? trailAt(orb.target.x, orb.target.z) : trailAt(P.pos.x, P.pos.z);
+      const t = overview ? trailAt(orb.target.x, orb.target.z) : trailAt(P.pos.x, P.pos.z, P.vel.x, P.vel.z, true);
       if (t) { const st = status('trails', t.n); html = `${t.n}${st ? `<span class="st ${st === 'open' ? 'open' : 'closed'}">${st === 'open' ? 'Open' : 'Closed'}</span>` : ''}`; }
       else html = overview ? 'Cranmore Mountain' : 'In the trees';
     }
