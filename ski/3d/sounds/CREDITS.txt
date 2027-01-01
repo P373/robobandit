@@ -1,0 +1,12 @@
+Sound effects from Freesound (https://freesound.org), all released under CC0 1.0 (public domain); trimmed, looped and
+re-encoded for the game.
+
+slide.mp3      "Snowboard_Slide_Loop_Mono_02.wav" by Nox_Sound           https://freesound.org/s/612664/
+wind.mp3       "Cold Day Wind" by craigsmith                             https://freesound.org/s/817182/
+engine.mp3     "Skidoo Skandik engine" by SoundsLikeYukon                https://freesound.org/s/726286/
+chairlift.mp3  "chairlift.aif" by dmartinp                               https://freesound.org/s/263134/
+tower.mp3      "Passing Chairlift Tower" by andriiperevodchyk            https://freesound.org/s/519459/
+crash.mp3      "S29-30 Body falls in hard snow.wav" by craigsmith        https://freesound.org/s/675895/
+tree.mp3       "Tree Hit - Skier Tree Impact (Variation 3 of 3)" by el_boss  https://freesound.org/s/751711/
+land.mp3       "JM_IMPACT_01b - Snow on cement.wav" by Julien_Matthey    https://freesound.org/s/167081/
+step.mp3       "FOOT_STEPS_SNOW_HEAVY.wav" by alexo400                   https://freesound.org/s/543385/
