@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));   // phones: a lighter load, steadier frame rate
   const scene = new THREE.Scene();
   const SKY = new THREE.Color('#a9c9e8');
   scene.background = SKY;
@@ -982,20 +982,36 @@
   const keys = new Set();
   addEventListener('keydown', (e) => { keys.add(e.code); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
   addEventListener('keyup', (e) => keys.delete(e.code));
-  const touch = { steer: 0, brake: false, jump: false, lift: false, map: false };
-  let tId = null, tX0 = 0;
-  canvas.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; tId = t.identifier; tX0 = t.clientX; }, { passive: true });
-  canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === tId) touch.steer = Math.max(-1, Math.min(1, (t.clientX - tX0) / 90)); }, { passive: true });
-  canvas.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === tId) { tId = null; touch.steer = 0; } }, { passive: true });
-  const hold = (id, k) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch[k] = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => (touch[k] = false))); };
-  hold('t-brake', 'brake'); hold('t-jump', 'jump'); hold('t-lift', 'lift'); hold('t-map', 'map');
+  // touch, as phone games do it: a floating thumbstick wherever the left thumb lands (steer; push up to skate or
+  // tuck, pull down to brake; in the air it spins and flips), big buttons under the right thumb (Jump with a ring
+  // that fills as you load it, Grab, and Ride/Drive when there's something to ride), and dragging on the right of
+  // the screen circles the camera
+  const touch = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, map: false, grab: false };
+  const stickEl = document.createElement('div'); stickEl.className = 'stick'; stickEl.innerHTML = '<div class="knob"></div>'; document.body.appendChild(stickEl);
+  let stickId = null, sx0 = 0, sy0 = 0, camId = null, cx0 = 0, cy0 = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !started || overview > 0.01) return;
+    if (e.clientX < innerWidth * 0.5 && stickId === null) { stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY; stickEl.style.display = 'block'; stickEl.style.left = sx0 + 'px'; stickEl.style.top = sy0 + 'px'; stickEl.firstChild.style.transform = 'translate(-50%,-50%)'; }
+    else if (camId === null) { camId = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId === stickId) {
+      let dx = e.clientX - sx0, dy = e.clientY - sy0; const r = Math.hypot(dx, dy), R = 56; if (r > R) { dx *= R / r; dy *= R / r; }
+      touch.steer = Math.abs(dx) < 6 ? 0 : dx / R; touch.tuck = Math.max(0, -dy / R - 0.25) / 0.75; touch.brake = Math.max(0, dy / R - 0.25) / 0.75;
+      stickEl.firstChild.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    } else if (e.pointerId === camId) { camOrbit += (e.clientX - cx0) * 0.009; camTilt = Math.max(-0.5, Math.min(1.2, camTilt + (e.clientY - cy0) * 0.006)); cx0 = e.clientX; cy0 = e.clientY; }
+  });
+  const upTouch = (e) => { if (e.pointerId === stickId) { stickId = null; touch.steer = touch.tuck = touch.brake = 0; stickEl.style.display = 'none'; } if (e.pointerId === camId) camId = null; };
+  ['pointerup', 'pointercancel'].forEach((ev) => canvas.addEventListener(ev, upTouch));
+  const hold = (id, k) => { const b = $(id); if (!b) return; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = true; if (navigator.vibrate) navigator.vibrate(8); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => (touch[k] = false))); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
+  hold('t-jump', 'jump'); hold('t-lift', 'lift'); hold('t-map', 'map'); hold('t-grab', 'grab');
   let padPrev = [], usingPad = false;
   function readInput() {
     const k = (...c) => c.some((x) => keys.has(x));
     const inp = {
       steer: (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + touch.steer,
-      tuck: k('KeyW', 'ArrowUp') ? 1 : 0, brake: k('KeyS', 'ArrowDown') || touch.brake ? 1 : 0,
-      jump: k('Space') || touch.jump, grab: k('ShiftLeft', 'ShiftRight') ? 'mute' : k('KeyG') ? 'tail' : '', flipAx: 0, spinAx: 0, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: k('KeyR'), flip: k('KeyQ'), map: k('KeyM') || touch.map, cam: k('KeyC'),
+      tuck: Math.max(k('KeyW', 'ArrowUp') ? 1 : 0, Math.min(1, touch.tuck)), brake: Math.max(k('KeyS', 'ArrowDown') ? 1 : 0, Math.min(1, touch.brake)),
+      jump: k('Space') || touch.jump, grab: k('ShiftLeft', 'ShiftRight') || touch.grab ? 'mute' : k('KeyG') ? 'tail' : '', flipAx: 0, spinAx: 0, lift: k('KeyE') || touch.lift, swap: k('Tab'), reset: false, flip: k('KeyQ'), map: k('KeyM') || touch.map, cam: k('KeyC'),
     };
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : [];
     const g = pads[0];
@@ -1008,7 +1024,7 @@
       const trig = (i) => { const v = g.buttons[i] ? g.buttons[i].value : 0; return v < 0.15 ? 0 : (v - 0.15) / 0.85; };
       inp.tuck = Math.max(inp.tuck, trig(7));
       inp.brake = Math.max(inp.brake, trig(6));
-      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.reset = inp.reset || btn(9); inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8); inp.cam = inp.cam || btn(11); inp.dUp = btn(12) && !padPrev[12]; inp.dDown = btn(13) && !padPrev[13];
+      inp.jump = inp.jump || btn(0); inp.lift = inp.lift || btn(3); inp.swap = inp.swap || btn(2); inp.dLeft = btn(14) && !padPrev[14]; inp.dRight = btn(15) && !padPrev[15]; inp.bNew = btn(1) && !padPrev[1]; inp.flip = inp.flip || btn(1); inp.map = inp.map || btn(8); inp.cam = inp.cam || btn(11); inp.dUp = btn(12) && !padPrev[12]; inp.dDown = btn(13) && !padPrev[13];
       const rx = Math.abs(g.axes[2]) > 0.3 ? g.axes[2] : 0, ry = Math.abs(g.axes[3]) > 0.3 ? g.axes[3] : 0;
       // right stick circles the camera round you (click it to swing back behind); in the air the left stick spins
       // (left/right) and flips (up/down)
@@ -1021,7 +1037,8 @@
     inp.steer = Math.max(-1, Math.min(1, inp.steer));
     return inp;
   }
-  const rumble = (pad, ms, mag) => { try { pad && pad.vibrationActuator && pad.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: mag, weakMagnitude: mag }); } catch (e) { /* no rumble */ } };
+  let rumbleOn = localStorage.getItem('cranmore3d.rumble') !== 'off';
+  const rumble = (pad, ms, mag) => { if (!rumbleOn) return; if (!pad && navigator.vibrate && mag > 0.5) { navigator.vibrate(Math.min(300, ms)); return; } try { pad && pad.vibrationActuator && pad.vibrationActuator.playEffect('dual-rumble', { duration: ms * 1.2, strongMagnitude: Math.min(1, mag * 1.6), weakMagnitude: Math.min(1, mag * 1.3) }); } catch (e) { /* no rumble */ } };
 
   // ---- the rider: one of Quaternius' rigged people (CC0, as EBITDA Hero uses them) in a ski suit, helmet and
   // goggles, on skis with poles or on a board, in a motion-captured athletic crouch that deepens as you tuck
@@ -1123,12 +1140,48 @@
     }
     return { holder, sc, mixer, A, tc, hands: [sc.getObjectByName('hand_l'), sc.getObjectByName('hand_r')], feet: [sc.getObjectByName('foot_l'), sc.getObjectByName('foot_r')], fallT: 0 };
   }
+  // a penguin on skis (an original cartoon one, in a red beanie and scarf): the look of the little ones on
+  // Cranmore's penguin-named trails
+  function makePenguin() {
+    const holder = new THREE.Group(), inner = new THREE.Group(); holder.add(inner);
+    const M = (c) => new THREE.MeshLambertMaterial({ color: c }), blk = M('#1b1f27'), wht = M('#f4f6f8'), org = M('#f29a1f'), red = M('#d62839');
+    const ball = new THREE.SphereGeometry(1, 20, 14);
+    const ell = (rx, ry, rz, m, x, y, z) => { const s = new THREE.Mesh(ball, m); s.scale.set(rx, ry, rz); s.position.set(x, y, z); s.castShadow = true; return s; };
+    const torso = new THREE.Group(); torso.position.y = 0.3; inner.add(torso);
+    torso.add(ell(0.3, 0.44, 0.27, blk, 0, 0.32, 0), ell(0.24, 0.37, 0.15, wht, 0, 0.28, 0.14));
+    const head = new THREE.Group(); head.position.set(0, 0.84, 0.03); torso.add(head);
+    head.add(ell(0.2, 0.19, 0.19, blk, 0, 0, 0), ell(0.075, 0.07, 0.04, wht, 0.07, 0.02, 0.16), ell(0.075, 0.07, 0.04, wht, -0.07, 0.02, 0.16));
+    head.add(ell(0.024, 0.028, 0.02, blk, 0.07, 0.03, 0.19), ell(0.024, 0.028, 0.02, blk, -0.07, 0.03, 0.19));
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 10), org); beak.rotation.x = Math.PI / 2; beak.position.set(0, -0.035, 0.24); head.add(beak);
+    const hat = ell(0.205, 0.15, 0.205, red, 0, 0.07, 0); hat.scale.y = 0.13; head.add(hat);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 0.04; head.add(cap);
+    head.add(ell(0.06, 0.06, 0.06, wht, 0, 0.27, 0));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 8, 24), wht); band.rotation.x = Math.PI / 2; band.position.y = 0.05; head.add(band);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 24), red); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.66; torso.add(scarf);
+    const tail = ell(0.06, 0.03, 0.12, red, 0.1, 0.6, 0.2); torso.add(tail);
+    const flip = [1, -1].map((sg) => { const f = new THREE.Group(); f.position.set(sg * 0.28, 0.55, 0.02); torso.add(f); f.add(ell(0.05, 0.24, 0.11, blk, 0, -0.2, 0)); const hand = new THREE.Object3D(); hand.position.set(0, -0.42, 0.02); f.add(hand); f.userData.hand = hand; return f; });
+    const feet = [1, -1].map((sg) => { inner.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.3, 8), blk)).position.set(sg * 0.1, 0.18, 0); const ft = ell(0.075, 0.04, 0.15, org, sg * 0.1, 0.04, 0.05); inner.add(ft); return ft; });
+    function update(P, dt, riding, crash) {
+      const ch = Math.min(1, P.charge / CHARGE), crouch = Math.min(1, 0.15 + 0.5 * ch + 0.6 * P.tuck + 0.5 * P.comp + 0.4 * P.grabMix);
+      inner.scale.y = riding ? 0.92 : 1 - 0.2 * crouch;
+      torso.rotation.x = riding ? 0.05 : crash ? -0.3 : 0.15 + 0.55 * P.tuck + 0.25 * ch;
+      torso.rotation.y = P.air ? Math.max(-1, Math.min(1, P.spinRate / 8)) * 0.35 : 0;
+      head.rotation.x = -torso.rotation.x * 0.7;
+      const sk = P.skate * Math.sin((1 - P.skateT / (P.skateDur || 0.45)) * Math.PI);
+      flip.forEach((f, i) => {
+        const sg = i ? -1 : 1, spread = P.air ? 0.9 - 0.5 * Math.min(1, Math.abs(P.spinRate) / 8) : crash ? 1.2 : 0.35;
+        f.rotation.set(-0.85 - 0.5 * P.tuck + (P.skate > 0.2 ? sk * 1.1 : 0) + (crash ? Math.sin(performance.now() / 90 + i) : 0), 0, sg * spread);
+      });
+      inner.rotation.z = P.skate * (P.leg ? 0.1 : -0.1);
+    }
+    return { holder, penguin: true, A: {}, mixer: null, tc: 0, hands: flip.map((f) => f.userData.hand), feet, update };
+  }
   function buildRider() {
     if (body) rider.remove(body);
     body = new THREE.Group();
     const M = (c) => new THREE.MeshLambertMaterial({ color: c });
     const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); return m; };
-    person = CC[look] ? window.CCRider.make(CC[look], KIT[look]) : PEOPLE ? makePerson() : null;
+    person = look === 'penguin' ? makePenguin() : CC[look] ? window.CCRider.make(CC[look], KIT[look]) : PEOPLE ? makePerson() : null;
     if (person) {
       body.add(person.holder);
       if (sport === 'board') person.holder.rotation.y = -Math.PI / 2;
@@ -1227,7 +1280,7 @@
     if (P.plant && (P.plant.t -= dt) <= 0) P.plant = null;
     // hold jump to crouch and load it (full in half a second); let go to pop
     let pop = 0;
-    if (!inp.jump && jumpHeld) { const c = sat(P.charge / CHARGE); pop = ski ? 2.4 + 4.6 * c : 2.2 + 4.8 * c; }
+    if (!inp.jump && jumpHeld) { const c = sat(P.charge / CHARGE); pop = ski ? 1.7 + 2.0 * c : 1.8 + 2.2 * c; }   // m/s up: a real ollie, 0.15 to 0.7 m on the flat
     P.charge = inp.jump ? P.charge + dt : 0;
     const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
     const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
@@ -1235,7 +1288,7 @@
     if (P.air) {
       P.airT += dt; P.popT = Math.max(0, P.popT - dt);
       // popped just as you leave a lip: timed right, the lip throws you much higher
-      if (pop && !P.popped && P.airT < 0.16) { P.vy += pop * (1.75 - 2 * P.airT); P.popped = true; if (P.airT < 0.1) flash('Perfect pop!'); }
+      if (pop && !P.popped && P.airT < 0.16) { P.vy += pop * (1.3 - 2 * P.airT); P.popped = true; if (P.airT < 0.1) flash('Perfect pop!'); }
       // spins (A/D, stick) and flips (W/S, right stick: pressed after you leave the snow) build while held; let go
       // and you open out toward the nearest half turn (spin) or whole turn (flip) you can still reach
       if (!inp.tuck && !inp.brake && !inp.flipAx) P.flipArm = true;
@@ -1340,7 +1393,16 @@
       P.pos.y = gy;
       if (tryGrind()) { jumpHeld = inp.jump; return; }
       // a hockey stop or a hard carve throws up snow
-      if (Math.abs(P.skid) > 0.6 && speed > 6 && Math.random() < 0.7) sprayAt(P.pos, P.vel, Math.min(4, speed * 0.2), 0.3);
+      if (Math.abs(P.skid) > 0.6 && speed > 6 && Math.random() < 0.7) sprayAt(P.pos, P.vel, Math.min(4, speed * 0.2), 0.3, 3, fwd.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, 0.6, 0)));
+      {
+        const load = e * sat((speed - 6) / 14);   // snow comes off the edges in a carve: more the harder and faster
+        if (load > 0.08 && Math.random() < Math.min(1, load * 1.6)) {
+          const side = new THREE.Vector3().crossVectors(n, fwd).multiplyScalar(Math.sign(P.edge));   // the outside of the turn
+          const tail = P.pos.clone().addScaledVector(fwd, -0.65).addScaledVector(side, 0.15);
+          sprayAt(tail, P.vel.clone().multiplyScalar(0.3), 1.2 + speed * 0.1 * e, 0.2 + 0.12 * load, 1 + (load > 0.5 ? 1 : 0), side.clone().add(new THREE.Vector3(0, 0.55, 0)).addScaledVector(fwd, -0.25).normalize());
+        }
+        if (speed > 18 && Math.random() < 0.25) sprayAt(P.pos.clone().addScaledVector(fwd, -0.8), P.vel.clone().multiplyScalar(0.2), 0.5, 0.18, 1);   // fine dust off the tails at speed
+      }
       const takeoff = (vy, popped) => goAir(vy, popped, inp.tuck > 0.3 || inp.brake > 0.3);
       if (pop && speed < 40) {
         // timing: pop on the lip of a bump or a kicker (the snow ahead falls away from the line you're on, or you're
@@ -1348,8 +1410,10 @@
         const T = 0.22, arc = P.pos.y + P.vel.y * T - 0.5 * g * T * T * 0.35;
         const drop = arc - heightAt(P.pos.x + P.vel.x * T, P.pos.z + P.vel.z * T);
         const lip = Math.min(1, sat(drop / 0.5) + sat(P.vel.y / 4) * 0.6);
-        const k = 1 + 0.9 * lip; if (lip > 0.5) flash('Perfect pop!');
+        const k = 1 + 0.5 * lip; if (lip > 0.5) flash('Perfect pop!');
         P.vel.x += n.x * pop; P.vel.z += n.z * pop; takeoff(P.vel.y + n.y * pop * k, true);
+        // steering as you let go winds the spin up off the snow (a pre-spin, as in the snowboard games)
+        P.spinRate = -clamp1(inp.steer) * 3.2;
       }
       else {
         // over a crest: if the snow ahead drops away below the arc you'd fly on, you leave it. Crouched (jump held)
@@ -1596,13 +1660,14 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     });
     spray.mesh = new THREE.Points(geo, mat); spray.mesh.frustumCulled = false; scene.add(spray.mesh);
   }
-  function sprayAt(p, v, power, size, count = 2) {
+  function sprayAt(p, v, power, size, count = 2, dir = null) {
     if (!spray.mesh) sprayMesh();
     for (let c = 0; c < count; c++) {
       const i = spray.next; spray.next = (spray.next + 1) % SPRAY_N;
       const th = Math.random() * Math.PI * 2, up = 0.3 + Math.random() * 0.9, m = power * (0.35 + Math.random() * 0.8);
       spray.pos[i * 3] = p.x + (Math.random() - 0.5) * 0.8; spray.pos[i * 3 + 1] = p.y + 0.15 + Math.random() * 0.3; spray.pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.8;
-      spray.vel[i * 3] = Math.cos(th) * m + v.x * 0.35; spray.vel[i * 3 + 1] = up * m; spray.vel[i * 3 + 2] = Math.sin(th) * m + v.z * 0.35;
+      if (dir) { const sp = 0.35 * m; spray.vel[i * 3] = dir.x * m + Math.cos(th) * sp + v.x * 0.5; spray.vel[i * 3 + 1] = dir.y * m + up * sp; spray.vel[i * 3 + 2] = dir.z * m + Math.sin(th) * sp + v.z * 0.5; }
+      else { spray.vel[i * 3] = Math.cos(th) * m + v.x * 0.35; spray.vel[i * 3 + 1] = up * m; spray.vel[i * 3 + 2] = Math.sin(th) * m + v.z * 0.35; }
       spray.life0[i] = spray.life[i] = 0.7 + Math.random() * 1.1; spray.s0[i] = size * (0.6 + Math.random() * 0.8);
     }
   }
@@ -1668,6 +1733,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   };
   let hudT = 0, lastTrail = '';
   function hud(dt) {
+    const tj = $('t-jump'); if (tj && tj.offsetParent) { const c = Math.round(Math.min(1, P.charge / CHARGE) * 100); tj.style.background = c ? `conic-gradient(#f0b429 ${c}%, rgba(16,42,67,.72) 0)` : ''; }
     if (trickT > 0 && (trickT -= dt) <= 0.4) $('trick').classList.add('out');
     $('spd').textContent = Math.round(P.vel.length() * 2.237);
     hudT -= dt; if (flashT > 0 && (flashT -= dt) <= 0) $('prompt').hidden = true;
@@ -1682,7 +1748,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     }
     if (html !== lastTrail) { $('trail').innerHTML = html; lastTrail = html; }
     if (overview) $('hint').textContent = usingPad ? 'Left stick move · right stick turn · RT/LT zoom · View: back to skiing' : 'Drag to turn · right-drag or WASD to move · wheel or Q/E to zoom · arrows tilt · M back to skiing';
-    else $('hint').textContent = usingPad ? 'View: map · Stick steer · RT skate/tuck · LT brake · hold A, let go to jump · right stick: camera · in the air: left stick spins and flips, RB/LB grab · B 180 · Y lift · X ski/board' : 'A/D steer · W skate/tuck · S brake · hold Space, let go to jump · in the air: A/D spin, W/S flip, Shift/G grab · Q 180 · E lift · M map · R summit';
+    else $('hint').textContent = usingPad ? 'View: map · Stick steer · RT skate/tuck · LT brake · hold A, let go to jump · in the air: RT front flip · LT backflip · stick spins · RB/LB grab · right stick: camera · B 180 · Y lift · X ski/board' : 'A/D steer · W skate/tuck · S brake · hold Space, let go to jump · in the air: A/D spin, W/S flip, Shift/G grab · Q 180 · E lift · M map · Esc/R menu';
   }
 
   // ---- camera: behind and above, swinging round with your line
@@ -1879,6 +1945,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       person.holder.position.x = S * (pushL ? -1 : 1) * 0.1 * ext; person.holder.rotation.z = S * (pushL ? 1 : -1) * 0.1 * ext;
       person.skate = { S, ext, pushL };
     }
+    if (person && person.penguin) person.update(P, dt, riding, crash);
     if (person) {
       const A = person.A || {}, k = Math.min(1, 0.3 + 0.55 * P.tuck + Math.min(1, P.charge / CHARGE) * 0.6 + P.grabMix + P.comp * 0.8);
       const w = { idle: 0, land: 0, air: 0, sit: 0, fall: 0 };
@@ -1893,7 +1960,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       person.holder.position.y = riding ? (person.cc ? (onSled ? -(person.hipY || 0.9) : -0.05) : 0.05) : 0;
       if (person.cc && person.hipY == null) { person.holder.updateMatrixWorld(true); const hp = person.bone.Hip.getWorldPosition(new THREE.Vector3()); person.holder.worldToLocal(hp); person.hipY = hp.y; }
       // boot soles on the skis' top, not through them, however deep the crouch
-      if (!riding) {
+      if (!riding && !person.penguin) {
         body.updateMatrixWorld(true);
         if (!person.low && person.cc) {
           // the soles of both boots: the lowest vertices under each foot as the rider first stands
@@ -2032,7 +2099,43 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     camera.position.set(-1400, 520, 300); camera.lookAt(0, 250, 0);
     if (location.hash === '#explore') $('explore').click();
   }).catch((e) => { $('loading').textContent = 'Could not load the mountain: ' + e.message; });
-  addEventListener('keydown', (e) => { if (!started && e.code === 'Enter') begin(); if (started && e.code === 'Escape') { $('menu').hidden = false; started = false; $('hud').hidden = true; } });
+  addEventListener('keydown', (e) => {
+    if (!started && e.code === 'Enter') begin();
+    if (!started) return;
+    if (e.code === 'Escape' || e.code === 'KeyR') { pauseMenu(!pause.open); e.preventDefault(); return; }
+    if (!pause.open) return;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { pause.sel = (pause.sel + 1) % PAUSE.length; renderPause(); }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') { pause.sel = (pause.sel + PAUSE.length - 1) % PAUSE.length; renderPause(); }
+    if (e.code === 'Enter' || e.code === 'Space') { PAUSE[pause.sel].f(); e.preventDefault(); }
+  });
+  // ---- the pause menu: Esc / R, Start on a controller, or the ❚❚ button: nothing happens until you choose
+  const LOOKS = { bjorn: 'Bjorn', kira: 'Kira', penguin: 'Penguin 🐧', pro: 'Onirix (board)', classic: 'Classic' };
+  const pause = { open: false, sel: 0, el: null };
+  const setLook = (l) => { look = l; localStorage.setItem('cranmore3d.look', look); document.querySelectorAll('.choice[data-look]').forEach((x) => x.classList.toggle('on', x.dataset.look === look)); buildRider(); };
+  const PAUSE = [
+    { t: () => 'Resume', f: () => pauseMenu(false) },
+    { t: () => 'Back to the summit', f: () => { pauseMenu(false); if (sledRace.on) endSledRace(); startAtSummit(); if (window.cranmoreMissions) window.cranmoreMissions.event('reset'); } },
+    { t: () => `Rider: ${LOOKS[look] || look} ›`, f: () => { const ks = Object.keys(LOOKS); setLook(ks[(ks.indexOf(look) + 1) % ks.length]); renderPause(); } },
+    { t: () => `Ride as: ${sport === 'ski' ? 'Skier' : 'Snowboarder'} ›`, f: () => { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); renderPause(); } },
+    { t: () => 'Missions and races', f: () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); } },
+    { t: () => `Vibration: ${rumbleOn ? 'on' : 'off'}`, f: () => { rumbleOn = !rumbleOn; localStorage.setItem('cranmore3d.rumble', rumbleOn ? 'on' : 'off'); if (rumbleOn && lastPad) rumble(lastPad, 200, 0.6); renderPause(); } },
+    { t: () => 'Explore the mountain (map)', f: () => { pauseMenu(false); keys.add('KeyM'); setTimeout(() => keys.delete('KeyM'), 120); } },
+    { t: () => 'Main menu', f: () => { pauseMenu(false); $('menu').hidden = false; started = false; $('hud').hidden = true; } },
+  ];
+  let lastPad = null;
+  function renderPause() {
+    if (!pause.el) {
+      const el = pause.el = document.createElement('div');
+      el.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,25,40,.45);z-index:20';
+      el.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px 20px;min-width:min(340px,86vw);box-shadow:0 10px 40px rgba(0,0,0,.3)"><h2 style="margin:0 0 10px;font-size:22px">Paused</h2><ol style="list-style:none;margin:0;padding:0"></ol><p style="margin:10px 0 0;font-size:12px;color:#52606d">↑ ↓ and Enter · D-pad and A · or tap. Esc / Start / B to resume.</p></div>';
+      el.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { pause.sel = +li.dataset.i; PAUSE[pause.sel].f(); } else if (e.target === el) pauseMenu(false); });
+      document.body.appendChild(el);
+    }
+    pause.el.querySelector('ol').innerHTML = PAUSE.map((it, i) => `<li data-i="${i}" style="padding:11px 14px;margin:4px 0;border-radius:10px;font-weight:600;cursor:pointer;background:${i === pause.sel ? '#102a43' : '#eef2f7'};color:${i === pause.sel ? '#fff' : '#102a43'}">${it.t()}</li>`).join('');
+  }
+  function pauseMenu(on) { pause.open = on; if (on) { pause.sel = 0; renderPause(); } if (pause.el) pause.el.style.display = on ? 'flex' : 'none'; }
+  // a pause button for touch screens
+  { const pb = document.createElement('button'); pb.textContent = '❚❚'; pb.setAttribute('aria-label', 'Pause'); pb.className = 'pausebtn'; pb.addEventListener('click', () => started && pauseMenu(!pause.open)); document.getElementById('hud').appendChild(pb); }
   // ---- other skiers: riders in all sorts of suits skiing the open trails, linking turns across them at their
   // own speed, top to bottom, then starting again somewhere else
   const SUITS = [
@@ -2077,7 +2180,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   function updateSkiers(dt) {
     if (!skiers.length) {
       if (!ccLoaded) return;
-      for (let i = 0; i < 12; i++) { const S = makeSkier(i); if (S) skiers.push(S); }
+      for (let i = 0; i < (matchMedia('(pointer: coarse)').matches ? 6 : 12); i++) { const S = makeSkier(i); if (S) skiers.push(S); }
       return;
     }
     const cam = camera.position;
@@ -2141,8 +2244,16 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       mapHeld = inp.map;
       if (inp.cam && !camHeld) { camMode = (camMode + 1) % 3; localStorage.setItem('cranmore3d.cam', camMode); flash(CAMS[camMode].n); }
       camHeld = inp.cam;
-      if (window.cranmoreMissions && !overview) window.cranmoreMissions.update(dt, inp);
-      if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
+      if (window.cranmoreMissions && !overview && !pause.open) window.cranmoreMissions.update(dt, inp);
+      if (inp.pad) lastPad = inp.pad;
+      if (inp.start) pauseMenu(!pause.open);
+      else if (pause.open) {
+        if (inp.dDown) { pause.sel = (pause.sel + 1) % PAUSE.length; renderPause(); }
+        if (inp.dUp) { pause.sel = (pause.sel + PAUSE.length - 1) % PAUSE.length; renderPause(); }
+        if (inp.aNew) PAUSE[pause.sel].f(); else if (inp.bNew) pauseMenu(false);
+      }
+      if (pause.open) { /* paused */ }
+      else if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
       frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt);

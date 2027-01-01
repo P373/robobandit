@@ -14,12 +14,12 @@
 
   // ---- the list
   const M = [
-    { id: 'pop', t: 'Pop a jump', d: 'Hold jump, let go: land 1 second of air', trick: (e) => e.air >= 1 },
+    { id: 'pop', t: 'Pop a jump', d: 'Hold jump, let go on the lip of a roller or kicker: 1 second of air', trick: (e) => e.air >= 1 },
     { id: 'r180', t: 'Ride switch', d: 'Land a 180 and ride away backwards', trick: (e) => Math.abs(e.halfs) % 2 === 1 },
     { id: 'r360', t: 'Land a 360', d: 'Spin with A/D (stick) in the air', trick: (e) => Math.abs(e.halfs) >= 2 },
     { id: 'grab', t: 'Stomp a grab', d: 'Shift / G (RB / LB) in the air, let go before you land', trick: (e) => e.grabs.length && e.grade === 'stomped' },
-    { id: 'back', t: 'Land a backflip', d: 'S (left stick ↓) once you are in the air', trick: (e) => e.flips < 0 },
-    { id: 'front', t: 'Land a front flip', d: 'W (left stick ↑) once you are in the air', trick: (e) => e.flips > 0 },
+    { id: 'back', t: 'Land a backflip', d: 'S or LT once you are in the air', trick: (e) => e.flips < 0 },
+    { id: 'front', t: 'Land a front flip', d: 'W or RT once you are in the air', trick: (e) => e.flips > 0 },
     { id: 'big', t: 'Two seconds of air', d: 'Find a big roller and pop off its lip', trick: (e) => e.air >= 2 },
     { id: 'r720', t: 'Go big: a 720 or a flip with a 360', d: 'Spin twice, or flip and spin', trick: (e) => Math.abs(e.halfs) >= 4 || (e.flips && Math.abs(e.halfs) >= 2) },
     { id: 'combo', t: 'Combo of three', d: 'Three tricks, each within 4 seconds of the last', check: (G) => G.P.combo.n >= 3 },
@@ -96,7 +96,7 @@
     if (race) { track.innerHTML = `<b>Race ${race.n}</b><small>${pad ? 'Start' : 'R'}: give up</small>`; return; }
     const next = M.find((m) => !m.race && !isDone(m));
     const n = M.filter(isDone).length;
-    track.innerHTML = next ? `<b>${next.t}${next.prog ? ` · ${next.prog()}` : ''}</b>${next.d}<br><small>${n}/${M.length} missions · ${key}: all missions and races</small>`
+    track.innerHTML = next ? `<b>${next.t}${next.prog ? ` · ${next.prog()}` : ''}</b>${next.d}<br><small>${n}/${M.length} missions · ${matchMedia("(pointer: coarse)").matches ? "tap here" : key}: all missions and races</small>`
       : `<b>All missions done 🎉</b><small>${key}: races — beat your times</small>`;
   }
 
@@ -277,6 +277,7 @@
     },
     state: () => ({ S, races, tokens: tokens.length, race: race && { n: race.n, next: race.next, t: race.t } }),
     startRace,
+    open: () => openPanel(true),
   };
   window.cranmoreMissions = api;
 })();

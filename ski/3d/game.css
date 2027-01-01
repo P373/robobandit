@@ -34,8 +34,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc3e6; fon
 .alt { font-size: 12px; opacity: .8; }
 .prompt { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); background: rgba(16, 42, 67, .85); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; }
 .hint { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 320px; text-align: right; color: #102a43; font-size: 12px; text-shadow: 0 1px 2px #fff; }
-.touch { display: none; position: absolute; right: 14px; bottom: max(90px, calc(env(safe-area-inset-bottom) + 80px)); gap: 10px; flex-direction: column; pointer-events: auto; }
-.touch button { width: 76px; height: 76px; border-radius: 50%; border: 0; background: rgba(16, 42, 67, .7); color: #fff; font: inherit; font-weight: 700; }
+.touch { display: none; position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px)); gap: 12px; flex-direction: column; align-items: flex-end; pointer-events: auto; }
+.touch button { width: 72px; height: 72px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(16, 42, 67, .72); color: #fff; font: inherit; font-weight: 700; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.touch button.big { width: 96px; height: 96px; font-size: 18px; }
+.touch button.small { width: 52px; height: 52px; font-size: 12px; }
+.touch button:active { transform: scale(.94); background-color: rgba(16, 42, 67, .9); }
+.stick { display: none; position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(16,42,67,.25); pointer-events: none; z-index: 5; }
+.stick .knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.85); transform: translate(-50%,-50%); }
+.turn { display: none; }
+@media (pointer: coarse) and (orientation: portrait) { .turn { display: block; position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); background: rgba(16,42,67,.85); color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 600; pointer-events: none; } }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media (pointer: coarse) { .touch { display: flex; } .hint { display: none; } }
 
 .credit { font-size: 12px; opacity: 0.7; margin: 14px 0 0; line-height: 1.4; }
@@ -48,3 +56,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc3e6; fon
 .trick b { display: block; font-size: clamp(24px, 4.4vw, 44px); font-weight: 800; letter-spacing: .01em; }
 .trick span { display: block; margin-top: 4px; font-size: clamp(14px, 2vw, 20px); font-weight: 600; }
 .trick.out { opacity: 0; transform: translateY(-12px); }
+
+.pausebtn { position: absolute; right: 16px; top: max(64px, calc(env(safe-area-inset-top) + 56px)); width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(16, 42, 67, .78); color: #fff; font-size: 16px; pointer-events: auto; }
+@media (pointer: fine) { .pausebtn { opacity: .75; } }
+/* phones: the right-thumb cluster as a fan round Jump, clear of the pause button; smaller panels */
+@media (pointer: coarse) {
+  .touch { display: grid; grid-template-columns: auto auto; grid-template-areas: ". lift" "map grab" ". jump"; align-items: end; justify-items: center; }
+  .touch #t-jump { grid-area: jump; } .touch #t-grab { grid-area: grab; } .touch #t-map { grid-area: map; align-self: center; } .touch #t-lift { grid-area: lift; }
+  .touch #t-grab { width: 62px; height: 62px; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .mtrack { transform: scale(.72); transform-origin: top left; }
+  .touch button.big { width: 84px; height: 84px; }
+}
