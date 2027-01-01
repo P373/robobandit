@@ -1,0 +1,508 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2027-01-01T03:07:36Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  ,
+    "note": "Served by backend: Overpass9"},
+  "elements": [
+
+{
+  "type": "node",
+  "id": 2656131214,
+  "lat": 44.0594754,
+  "lon": -71.1074911,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 2656131274,
+  "lat": 44.0595551,
+  "lon": -71.1082110,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295500,
+  "lat": 44.0517814,
+  "lon": -71.0995773,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295501,
+  "lat": 44.0525665,
+  "lon": -71.0985523,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295502,
+  "lat": 44.0537653,
+  "lon": -71.0969871,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295503,
+  "lat": 44.0542200,
+  "lon": -71.0963934,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295504,
+  "lat": 44.0547523,
+  "lon": -71.0956984,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295505,
+  "lat": 44.0560066,
+  "lon": -71.0940609,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295506,
+  "lat": 44.0564626,
+  "lon": -71.0934655,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295507,
+  "lat": 44.0565871,
+  "lon": -71.0933029,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295508,
+  "lat": 44.0567238,
+  "lon": -71.0931244,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295509,
+  "lat": 44.0569551,
+  "lon": -71.0928224,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295510,
+  "lat": 44.0576118,
+  "lon": -71.0931484,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295511,
+  "lat": 44.0578724,
+  "lon": -71.0930208,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295512,
+  "lat": 44.0579314,
+  "lon": -71.0935530,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295513,
+  "lat": 44.0576069,
+  "lon": -71.0938828,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295514,
+  "lat": 44.0580234,
+  "lon": -71.0943838,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295515,
+  "lat": 44.0575992,
+  "lon": -71.0950134,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821295516,
+  "lat": 44.0581593,
+  "lon": -71.0956108,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330117,
+  "lat": 44.0575913,
+  "lon": -71.0961881,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330118,
+  "lat": 44.0575850,
+  "lon": -71.0971290,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330119,
+  "lat": 44.0583150,
+  "lon": -71.0970162,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330120,
+  "lat": 44.0575784,
+  "lon": -71.0981065,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330121,
+  "lat": 44.0584419,
+  "lon": -71.0981617,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330122,
+  "lat": 44.0575720,
+  "lon": -71.0990569,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330123,
+  "lat": 44.0575626,
+  "lon": -71.1004488,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330124,
+  "lat": 44.0587013,
+  "lon": -71.1005036,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330125,
+  "lat": 44.0585716,
+  "lon": -71.0993326,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330126,
+  "lat": 44.0575520,
+  "lon": -71.1020199,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330127,
+  "lat": 44.0589339,
+  "lon": -71.1026025,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330128,
+  "lat": 44.0588214,
+  "lon": -71.1015871,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330129,
+  "lat": 44.0575409,
+  "lon": -71.1036561,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330130,
+  "lat": 44.0575326,
+  "lon": -71.1048850,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330131,
+  "lat": 44.0575233,
+  "lon": -71.1062667,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330132,
+  "lat": 44.0575156,
+  "lon": -71.1074174,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330133,
+  "lat": 44.0575088,
+  "lon": -71.1084148,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330134,
+  "lat": 44.0575046,
+  "lon": -71.1090436,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330135,
+  "lat": 44.0588627,
+  "lon": -71.1086648,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330136,
+  "lat": 44.0588396,
+  "lon": -71.1075248,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330137,
+  "lat": 44.0588249,
+  "lon": -71.1067992,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330138,
+  "lat": 44.0587922,
+  "lon": -71.1051850,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330139,
+  "lat": 44.0588068,
+  "lon": -71.1059091,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330140,
+  "lat": 44.0590439,
+  "lon": -71.1035959,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330141,
+  "lat": 44.0591624,
+  "lon": -71.1046659,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330142,
+  "lat": 44.0592844,
+  "lon": -71.1057667,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330143,
+  "lat": 44.0555473,
+  "lon": -71.1096585,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330144,
+  "lat": 44.0555454,
+  "lon": -71.1088565,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330145,
+  "lat": 44.0555425,
+  "lon": -71.1076832,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330146,
+  "lat": 44.0555398,
+  "lon": -71.1065623,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330147,
+  "lat": 44.0555376,
+  "lon": -71.1056818,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330148,
+  "lat": 44.0555340,
+  "lon": -71.1042039,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330149,
+  "lat": 44.0555307,
+  "lon": -71.1028403,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330150,
+  "lat": 44.0555277,
+  "lon": -71.1015837,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330151,
+  "lat": 44.0555255,
+  "lon": -71.1006913,
+  "tags": {
+    "aerialway": "pylon"
+  }
+},
+{
+  "type": "node",
+  "id": 8821330152,
+  "lat": 44.0555242,
+  "lon": -71.1001797,
+  "tags": {
+    "aerialway": "pylon"
+  }
+}
+
+  ]
+}

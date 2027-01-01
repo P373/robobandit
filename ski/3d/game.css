@@ -82,3 +82,18 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
   .hud-top { top: calc(max(8px, env(safe-area-inset-top)) + 46px); }
   .hud-top .pill { transform: scale(.85); }
 }
+
+.lbar { height: 6px; background: #e3eaf2; border-radius: 3px; overflow: hidden; margin: 12px 0 0; }
+.lbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2f6fb5, #4fa3e0); transition: width .25s; }
+.guide { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,25,40,.5); z-index: 25; padding: 12px; }
+.gcard { background: #fff; border-radius: 18px; padding: 18px 20px 16px; width: min(640px, 96vw); max-height: 92vh; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.3); color: #102a43; font: 15px/1.4 system-ui, sans-serif; }
+.gcard h2 { margin: 0 0 10px; font-size: 22px; }
+.gtabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.gtabs button { flex: 1; border: 0; border-radius: 10px; padding: 9px 6px; font-weight: 700; background: #eef2f7; color: #102a43; cursor: pointer; font-size: 14px; }
+.gtabs button.on { background: #102a43; color: #fff; }
+.padsvg { width: 100%; height: auto; display: block; }
+.gsub { margin: 6px 0 0; font-size: 13.5px; color: #486581; }
+.gkeys { width: 100%; border-collapse: collapse; font-size: 14px; }
+.gkeys td { padding: 6px 4px; border-bottom: 1px solid #eef2f7; }
+.gkeys td:last-child { font-weight: 700; text-align: right; }
+.gok { margin-top: 14px; width: 100%; }
