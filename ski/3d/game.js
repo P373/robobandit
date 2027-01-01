@@ -76,7 +76,7 @@
   const status = (kind, name) => report[kind][String(name).toLowerCase()];
 
   // ---- load the mountain
-const DV = '?v=20270104a';   // bumped whenever the map data changes, so browsers fetch it fresh
+const DV = '?v=20270105a';   // bumped whenever the map data changes, so browsers fetch it fresh
   const load = async () => {
     const [w, hb, tb, tex, fb, ftex] = await Promise.all([
       fetch('data/world.json' + DV).then((r) => r.json()),
@@ -1006,6 +1006,15 @@ const DV = '?v=20270104a';   // bumped whenever the map data changes, so browser
     });
     V.pos.x += Math.cos(h.h) * 0; SR.hud.style.display = 'block'; if (SR.markers) SR.markers.visible = true;
     flash('Sled race: 3 · 2 · 1 …');
+  }
+  // straight onto the race sled on the grid, with the countdown running (the pause menu's "Snowmobile race")
+  function goRace() {
+    const SR = sledRace, h = SR.home; if (!h) return;
+    if (SR.on) endSledRace();
+    P.pos.set(h.x, heightAt(h.x, h.z), h.z); P.head = h.h; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.rag = null;
+    P.drive = SR.sled; SR.sled.v = 0; liftHeld = true; rider.visible = true; updateTrees(h.x, h.z, true);
+    if (window.cranmoreMissions) window.cranmoreMissions.event('drive', 'sled');
+    startSledRace();
   }
   function endSledRace() { const SR = sledRace; SR.on = false; if (SR.markers) SR.markers.visible = false; SR.hud.style.display = 'none'; SR.bots.forEach((B) => scene.remove(B.mesh)); SR.bots = []; }
   function sledRaceStep(dt) {
@@ -2067,19 +2076,21 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   let curTrail = null;
   const trailAt = (x, z, vx = 0, vz = 0, sticky = false) => {
     let best = null, bs = 1e9; const sp = Math.hypot(vx, vz);
+    // first within each trail's width; if that finds none (open snow between two trails), the nearest within 10 m more
+    for (const slack of [0, 10]) { if (best) break;
     for (const t of W.trails) {
       const half = t.g ? 14 : (HW[t.d] || 15) + 1;
       for (let i = 0; i < t.p.length - 1; i++) {
         const [ax, az] = t.p[i], [bx, bz] = t.p[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
         const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * u, z - az - dz * u);
         const keep = sticky && t === curTrail;
-        if (d > half + (keep ? 5 : 0)) continue;
+        if (d > half + slack + (keep ? 5 : 0)) continue;
         let s = d / half;
         if (sp > 2) s += 0.8 * (1 - Math.abs((vx * dx + vz * dz) / (sp * Math.sqrt(l2))));
         if (keep) s -= 0.45;
         if (s < bs) { bs = s; best = t; }
       }
-    }
+    } }
     if (sticky) curTrail = best;
     return best;
   };
@@ -2466,7 +2477,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const placeAtSafe = (x, z, head) => window.cranmore3d.placeAt(x, z, head);
   window.cranmore3d = { bear: () => bear, updateBear, camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
-    rider: () => rider, body: () => body, skiers: () => skiers, sledRace: () => sledRace, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
+    rider: () => rider, body: () => body, skiers: () => skiers, sledRace: () => sledRace, goRace, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
     sim: (n, keys = {}) => { const T = []; for (let i = 0; i < n; i++) { const inp = { steer: 0, tuck: 0, brake: 0, jump: false, lift: false, swap: false, reset: false, flip: false, map: false, ...keys }; step(1 / 60, inp); T.push([+P.vel.length().toFixed(2), P.air ? 1 : 0, +(P.pos.y - heightAt(P.pos.x, P.pos.z)).toFixed(3), P.crash > 0 ? 1 : 0, +P.pos.x.toFixed(1), +P.pos.z.toFixed(1)]); } return T; } };   // for tests
   // ---- go
@@ -2500,6 +2511,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   const PAUSE = [
     { t: () => 'Resume', f: () => pauseMenu(false) },
     { t: () => 'Back to the summit', f: () => { pauseMenu(false); if (sledRace.on) endSledRace(); startAtSummit(); if (window.cranmoreMissions) window.cranmoreMissions.event('reset'); } },
+    { t: () => 'Snowmobile race 🏁', f: () => { pauseMenu(false); goRace(); } },
     { t: () => `Rider: ${LOOKS[look] || look} ›`, f: () => { const ks = Object.keys(LOOKS); setLook(ks[(ks.indexOf(look) + 1) % ks.length]); renderPause(); } },
     { t: () => `Ride as: ${sport === 'ski' ? 'Skier' : 'Snowboarder'} ›`, f: () => { sport = sport === 'ski' ? 'board' : 'ski'; buildRider(); renderPause(); } },
     { t: () => 'Missions and races', f: () => { pauseMenu(false); if (window.cranmoreMissions && window.cranmoreMissions.open) window.cranmoreMissions.open(); } },

@@ -12,6 +12,29 @@ T['trails'].append({'n':'Easy Street','d':'easy','g':False,'lines':[[((lo-lon0)*
 # Beginner's Luck; OpenStreetMap labels that lower run Gibson and Lower Gibson
 for t in T['trails']:
     if t['n'] in ('Gibson','Lower Gibson'): t['n']='Easy Street'
+# trail review, round 2. North Slope and Morton's 60 share one wide slope: Morton's 60, the terrain park, down its
+# left (south) side, and North Slope the rest of it, so North Slope moves in off the north tree line where they run
+# side by side. Tschol's Terrain Garden hugs the left (south-west) side of the wide lower trail, and Lower Beginner's
+# Luck keeps the right. Red Pine Glades weaves through the trees to the right (north) of where OSM draws it.
+import math as _m
+def _blend(lines, f):
+    return [[f(E,N) for E,N in L] for L in lines]
+def _ramp(v, a, b):   # 0 outside [a-20, b+20], 1 inside [a, b]
+    return max(0.0, min(1.0, (v-(a-20))/20, ((b+20)-v)/20))
+for t in T['trails']:
+    if t['n']=="Morton's 60":
+        t['lines']=_blend(t['lines'], lambda E,N: (E, 2683.0))
+    elif t['n']=='North Slope':
+        t['lines']=_blend(t['lines'], lambda E,N: (E, N+(2716.0-N)*_ramp(E,1460,1825)))
+    elif t['n'] in ("Tschol's Terrain Garden","Lower Beginner's Luck"):
+        ux,uy=-0.823,0.567; lx,ly=-uy,ux   # downhill unit vector (to the north-west), and its left (south-west)
+        off=8.0   # + to the left
+        if t['n'].startswith('Tschol'):
+            t['lines']=_blend(t['lines'], lambda E,N: (E+lx*off, N+ly*off))
+        else:   # only along the stretch it shares with the park
+            t['lines']=_blend(t['lines'], lambda E,N: (E-lx*7.0*_ramp(E,1400,1575), N-ly*7.0*_ramp(E,1400,1575)))
+    elif t['n']=='Red Pine Glades':
+        t['lines']=[[(2602.7,2733.8),(2586,2724),(2568,2716),(2550,2712),(2532,2719),(2514,2713),(2496,2706),(2478,2712),(2460,2703),(2442,2694),(2428,2684),(2416,2672),(2413.4,2661.9)]]
 dem=np.array(Image.open(S+'dl/dem2.tif')).astype(float); Hd,Wd=dem.shape
 # region (lon, lat) and grid
 LW,LE,LS,LN=-71.113,-71.079,44.045,44.067
