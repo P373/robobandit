@@ -293,23 +293,38 @@
     const cone = (r0, y0, y1) => { const g = new THREE.ConeGeometry(r0, y1 - y0, 7, 1); g.translate(0, (y0 + y1) / 2, 0); return g; };
     const MAXI = 26000;
     const mk = (geo, color, extra) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(Object.assign({ color, flatShading: true }, extra || {})), MAXI); m.count = 0; m.frustumCulled = false; m.castShadow = !extra; scene.add(m); return m; };
+    // a pine's crown: flat tufts of needles on long limbs, in layers up the top third of a tall bare trunk
+    function tufts() {
+      const parts = [], rnd = (() => { let a = 11; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+      for (let i = 0; i < 7; i++) {
+        const y = 0.62 + i * 0.055, a = i * 2.4 + rnd(), o = i === 6 ? 0 : 0.25 + rnd() * 0.45;
+        const t = new THREE.IcosahedronGeometry(0.42 - i * 0.03, 0); t.scale(1, 0.38, 1); t.translate(Math.cos(a) * o, y, Math.sin(a) * o); parts.push(t.toNonIndexed());
+      }
+      let n = 0; parts.forEach((p) => (n += p.attributes.position.count));
+      const pos = new Float32Array(n * 3); let o = 0; parts.forEach((p) => { pos.set(p.attributes.position.array, o); o += p.attributes.position.array.length; });
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.computeVertexNormals(); return gg;
+    }
     treeMeshes = {
-      trunk: mk((() => { const g = new THREE.CylinderGeometry(0.05, 0.09, 1, 5); g.translate(0, 0.5, 0); return g; })(), '#5a4a42'),
+      trunk: mk((() => { const g = new THREE.CylinderGeometry(0.05, 0.09, 1, 5); g.translate(0, 0.5, 0); return g; })(), '#ffffff'),
+      pine: mk(tufts(), '#ffffff'), pineSnow: mk((() => { const t = tufts(); t.scale(0.92, 0.5, 0.92); t.translate(0, 0.5, 0); return t; })(), '#f2f5fb'),
       fir: [mk(cone(1, 0.15, 0.6), '#24412f'), mk(cone(0.78, 0.4, 0.82), '#2a4a36'), mk(cone(0.5, 0.62, 1.02), '#335a40')],
       firSnow: mk(cone(0.6, 0.55, 0.74), '#f2f5fb'),
       // a bare hardwood: limbs reaching up and out in a vase, and a faint haze of twigs that gives the woods
       // their lilac-grey winter colour from a distance
-      crown: mk((() => { const g = new THREE.IcosahedronGeometry(1, 1); g.scale(1, 0.6, 1); g.translate(0, 0.68, 0); return g; })(), '#b9a3b3', { transparent: true, opacity: 0.17, depthWrite: false }),
+      crown: mk((() => { const g = new THREE.IcosahedronGeometry(1, 1); g.scale(1, 0.6, 1); g.translate(0, 0.68, 0); return g; })(), '#ffffff', { transparent: true, opacity: 0.2, depthWrite: false }),
       branch: mk(limbs(), '#6a5a58'),
     };
   }
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   let lastTreeAt = null;
+  const C_ONE = new THREE.Color(1, 1, 1), C_BARK = new THREE.Color('#5a4a42'), C_BIRCH = new THREE.Color('#e9e6df'), C_RPINE = new THREE.Color('#9a5a3a'),
+    C_HEM = new THREE.Color(0.82, 0.92, 0.98), C_WPN = new THREE.Color('#3d5e46'), C_RPN = new THREE.Color('#4a6a44'),
+    C_MAPLE = new THREE.Color('#b9a3b3'), C_BEECH = new THREE.Color('#c8a06a'), C_BIRCHC = new THREE.Color('#cfc3cc'), C_BIRCHB = new THREE.Color('#d8d2cc');
   const TREE_R = 420;
   function updateTrees(px, pz, force) {
     if (!force && lastTreeAt && Math.hypot(px - lastTreeAt[0], pz - lastTreeAt[1]) < 35) return;
     lastTreeAt = [px, pz];
-    const M = treeMeshes; let nf = 0, nh = 0;
+    const M = treeMeshes; let nf = 0, nh = 0, np = 0, nt = 0;
     const r = Math.ceil(TREE_R / HC), ci = Math.floor(px / HC), cj = Math.floor(pz / HC);
     const set = (mesh, idx, x, y, z, sx, sy, yaw) => { _q.setFromAxisAngle(_up, yaw); _s.set(sx, sy, sx); _p.set(x, y, z); _m.compose(_p, _q, _s); mesh.setMatrixAt(idx, _m); };
     for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
@@ -317,20 +332,30 @@
       const a = hash.get(hkey(ci + di, cj + dj)); if (!a) continue;
       for (const i of a) {
         const x = TX[i], z = TZ[i], y = heightAt(x, z) - 0.2, hgt = TH[i], cr = TC[i], yaw = (i * 2.399) % 6.283;
-        if (TK[i]) {
-          if (nf >= 26000) continue;
-          set(M.trunk, nf + nh, x, y, z, cr * 0.5, hgt, yaw);
-          M.fir.forEach((m) => set(m, nf, x, y, z, cr, hgt, yaw)); set(M.firSnow, nf, x, y + hgt * 0.03, z, cr * 1.02, hgt, yaw + 0.4); nf++;
+        const k = TK[i];
+        if (nt >= 26000) continue;
+        if (k === 1 || k === 3) {
+          // spruce and fir: dense dark tiers; hemlock: softer, a little broader and bluer
+          set(M.trunk, nt, x, y, z, cr * 0.5, hgt, yaw); M.trunk.setColorAt(nt, C_BARK); nt++;
+          const w = k === 3 ? cr * 1.12 : cr; M.fir.forEach((m) => { set(m, nf, x, y, z, w, hgt, yaw); m.setColorAt(nf, k === 3 ? C_HEM : C_ONE); });
+          set(M.firSnow, nf, x, y + hgt * 0.03, z, w * 1.02, hgt, yaw + 0.4); nf++;
+        } else if (k === 2 || k === 6) {
+          // white pine: tall, open, flat tufts on its upper limbs; red pine: shorter, rounder, an orange-red trunk
+          set(M.trunk, nt, x, y, z, cr * 0.42, hgt * 0.98, yaw); M.trunk.setColorAt(nt, k === 6 ? C_RPINE : C_BARK); nt++;
+          set(M.pine, np, x, y, z, cr * (k === 6 ? 0.85 : 1), hgt, yaw); M.pine.setColorAt(np, k === 6 ? C_RPN : C_WPN);
+          set(M.pineSnow, np, x, y + hgt * 0.02, z, cr * (k === 6 ? 0.85 : 1), hgt, yaw); np++;
         } else {
-          if (nh >= 26000 - nf) continue;
-          set(M.trunk, nf + nh, x, y, z, cr * 0.45, hgt * 0.75, yaw);
-          set(M.crown, nh, x, y, z, cr * 0.95, hgt, yaw); set(M.branch, nh, x, y, z, cr, hgt, yaw + 1); nh++;
+          // the bare hardwoods: maple and oak lilac-grey; birch with its white trunk, finer and paler; beech holding
+          // its dead tan leaves
+          set(M.trunk, nt, x, y, z, cr * (k === 4 ? 0.36 : 0.45), hgt * 0.75, yaw); M.trunk.setColorAt(nt, k === 4 ? C_BIRCH : C_BARK); nt++;
+          set(M.crown, nh, x, y, z, cr * 0.95, hgt, yaw); M.crown.setColorAt(nh, k === 5 ? C_BEECH : k === 4 ? C_BIRCHC : C_MAPLE);
+          set(M.branch, nh, x, y, z, cr, hgt, yaw + 1); M.branch.setColorAt(nh, k === 4 ? C_BIRCHB : C_ONE); nh++;
         }
       }
     }
     window.__trees = [nf, nh, TN];
-    M.trunk.count = nf + nh; M.fir.forEach((m) => (m.count = nf)); M.firSnow.count = nf; M.crown.count = nh; M.branch.count = nh;
-    [M.trunk, M.firSnow, M.crown, M.branch, ...M.fir].forEach((m) => (m.instanceMatrix.needsUpdate = true));
+    M.trunk.count = nt; M.fir.forEach((m) => (m.count = nf)); M.firSnow.count = nf; M.crown.count = nh; M.branch.count = nh; M.pine.count = M.pineSnow.count = np;
+    [M.trunk, M.firSnow, M.crown, M.branch, M.pine, M.pineSnow, ...M.fir].forEach((m) => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   }
   // the nearest trunk the rider would hit
   function treeHit(x, z, rad) {
@@ -493,24 +518,31 @@
       if (carpet) { buildCarpet(lift, a, b); return; }
       const K = LIFT_KIND[L.n.toLowerCase()] || { seats: 3, color: '#3e4c59', gap: 22 };
       const dir = new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x), yaw = Math.atan2(dir.x, dir.z);
-      const H = CHAIR_DROP + 0.05, nT = Math.max(2, Math.round(len / 55));
-      // where the cable runs: 9.5 m up at the terminals' bullwheels; each tower's height is chosen from the ground
-      // under it and its neighbours, so the cable runs in long, fairly straight spans (short towers on crests, tall
-      // ones across dips) and never comes within 6 m of the snow between them
+      const H = CHAIR_DROP + 0.05;
+      // the towers where they really stand (OpenStreetMap's mapped pylons, as fractions of the way up the line), or
+      // if a lift has none mapped, one every 55 m
+      let ts = (L.towers || []).map(([x, z]) => ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / (len * len)).filter((t) => t > 0.01 && t < 0.99).sort((p, q) => p - q);
+      if (!ts.length) { const n = Math.max(2, Math.round(len / 55)); for (let i = 1; i < n; i++) ts.push(i / n); }
+      ts = [0, ...ts, 1]; const nT = ts.length - 1;
+      // the cable: at the terminals' bullwheels it's at loading height; each tower's height is chosen from the ground
+      // under it and its neighbours, so the cable runs in fairly straight spans (short towers on crests, tall ones
+      // across dips) and keeps well clear of the snow between them
       const gAt = (t) => heightAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
-      const tops = []; for (let i = 0; i <= nT; i++) tops.push(i === 0 ? ya + H : i === nT ? yb + H : gAt(i / nT) + 8);
+      const tops = []; for (let i = 0; i <= nT; i++) tops.push(i === 0 ? ya + H : i === nT ? yb + H : gAt(ts[i]) + 8);
       for (let it = 0; it < 40; it++) {
-        for (let i = 1; i < nT; i++) { const gy = gAt(i / nT); tops[i] = Math.max(gy + 5.5, Math.min(gy + 12.5, 0.5 * tops[i] + 0.25 * (tops[i - 1] + tops[i + 1]))); }
+        for (let i = 1; i < nT; i++) { const gy = gAt(ts[i]); tops[i] = Math.max(gy + 5.5, Math.min(gy + 14, 0.5 * tops[i] + 0.25 * (tops[i - 1] + tops[i + 1]))); }
         for (let i = 0; i < nT; i++) for (let q = 1; q < 8; q++) {   // clearance along each span
-          const u = q / 8, y = tops[i] + (tops[i + 1] - tops[i]) * u - Math.sin(u * Math.PI) * 0.6, dEnd = Math.min(i + u, nT - i - u) * len / nT, need = gAt((i + u) / nT) + Math.min(5, H + dEnd * 0.12) - y;
+          const u = q / 8, t = ts[i] + (ts[i + 1] - ts[i]) * u, y = tops[i] + (tops[i + 1] - tops[i]) * u - Math.sin(u * Math.PI) * 0.6, dEnd = Math.min(t, 1 - t) * len, need = gAt(t) + Math.min(5, H + dEnd * 0.12) - y;
           if (need > 0) { if (i > 0) tops[i] += need * (1 - u); if (i + 1 < nT) tops[i + 1] += need * u; }
         }
       }
-      const topAt = (t) => { const f = Math.max(0, Math.min(nT - 1e-6, t * nT)), i = f | 0, u = f - i; return tops[i] + (tops[i + 1] - tops[i]) * u; };
-      const cable = (off) => { const pts = []; for (let i = 0; i <= nT * 4; i++) { const t = i / (nT * 4), x = a[0] + (b[0] - a[0]) * t + side.x * off, z = a[1] + (b[1] - a[1]) * t + side.z * off; const tt = (i % 4) / 4, sag = Math.sin(tt * Math.PI) * 0.6; pts.push(new THREE.Vector3(x, topAt(t) - sag, z)); } return pts; };
+      const spanAt = (t) => { let i = 0; while (i < nT - 1 && t > ts[i + 1]) i++; return [i, (t - ts[i]) / (ts[i + 1] - ts[i])]; };
+      const topAt = (t) => { const [i, u] = spanAt(t); return tops[i] + (tops[i + 1] - tops[i]) * u; };
+      // points evenly spaced along the line (chairs move at a steady speed), sagging a little between towers
+      const cable = (off) => { const pts = [], n = Math.max(8, Math.round(len / 4)); for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t + side.x * off, z = a[1] + (b[1] - a[1]) * t + side.z * off; const [, u] = spanAt(t), sag = Math.sin(Math.max(0, Math.min(1, u)) * Math.PI) * 0.6; pts.push(new THREE.Vector3(x, topAt(t) - sag, z)); } return pts; };
       for (let i = 1; i < nT; i++) {
-        const t = i / nT, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, gy = heightAt(x, z), top = topAt(t);
-        const dS = len / nT, sIn = (tops[i] - tops[i - 1]) / dS, sOut = (tops[i + 1] - tops[i]) / dS;
+        const t = ts[i], x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, gy = heightAt(x, z), top = tops[i];
+        const sIn = (tops[i] - tops[i - 1]) / ((ts[i] - ts[i - 1]) * len), sOut = (tops[i + 1] - tops[i]) / ((ts[i + 1] - ts[i]) * len);
         const m = new THREE.Mesh(towerGeometry(top - gy, Math.atan((sIn + sOut) / 2), Math.atan(sIn) - Math.atan(sOut)), vmat);
         m.position.set(x, gy, z); m.rotation.y = yaw; m.castShadow = true; scene.add(m);
         (lift.towers = lift.towers || []).push({ m, x, z, gy, top, yaw });
@@ -544,7 +576,7 @@
   let liftInst = null;
   const _m4 = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _ls = new THREE.Vector3(), _lup = new THREE.Vector3(0, 1, 0);
   function placeChair(c, p) {
-    _lq.setFromAxisAngle(_lup, c.yaw + (c.up ? 0 : Math.PI)); _ls.set(liftInst.k * c.seats / 4, liftInst.k, liftInst.k);
+    _lq.setFromAxisAngle(_lup, c.yaw + (c.up ? Math.PI : 0));   // the model's seat faces its -z: riders going up face up the hill _ls.set(liftInst.k * c.seats / 4, liftInst.k, liftInst.k);
     _m4.compose(p, _lq, _ls); liftInst.chairs.forEach((im) => im.setMatrixAt(c.inst, _m4));
   }
   const liftModel = new Promise((res) => { if (!THREE.GLTFLoader) return res(null); new THREE.GLTFLoader().load('vehicles/chairlift.glb', res, null, (e) => { console.warn('chairlift', e); res(null); }); });
@@ -1148,27 +1180,40 @@
   // a penguin on skis (an original cartoon one, in a red beanie and scarf): the look of the little ones on
   // Cranmore's penguin-named trails
   function makePenguin() {
-    const holder = new THREE.Group(), inner = new THREE.Group(); holder.add(inner);
-    const M = (c) => new THREE.MeshLambertMaterial({ color: c }), blk = M('#1b1f27'), wht = M('#f4f6f8'), org = M('#f29a1f'), red = M('#d62839');
-    const ball = new THREE.SphereGeometry(1, 20, 14);
+    // proportions of a real penguin (an Adélie-like build: a pear-shaped body, short legs and big webbed feet),
+    // dressed for the hill in a red beanie and scarf; the feet stand on the skis, always in view
+    const holder = new THREE.Group(), inner = new THREE.Group(); inner.position.y = 0.2; holder.add(inner);
+    const M = (c) => new THREE.MeshLambertMaterial({ color: c }), blk = M('#15181f'), wht = M('#f4f6f8'), org = M('#f08a24'), pnk = M('#e9a06a'), red = M('#d62839'), gry = M('#2a2f38');
+    const ball = new THREE.SphereGeometry(1, 22, 16);
     const ell = (rx, ry, rz, m, x, y, z) => { const s = new THREE.Mesh(ball, m); s.scale.set(rx, ry, rz); s.position.set(x, y, z); s.castShadow = true; return s; };
-    const torso = new THREE.Group(); torso.position.y = 0.3; inner.add(torso);
-    torso.add(ell(0.3, 0.44, 0.27, blk, 0, 0.32, 0), ell(0.24, 0.37, 0.15, wht, 0, 0.28, 0.14));
-    const head = new THREE.Group(); head.position.set(0, 0.84, 0.03); torso.add(head);
-    head.add(ell(0.2, 0.19, 0.19, blk, 0, 0, 0), ell(0.075, 0.07, 0.04, wht, 0.07, 0.02, 0.16), ell(0.075, 0.07, 0.04, wht, -0.07, 0.02, 0.16));
-    head.add(ell(0.024, 0.028, 0.02, blk, 0.07, 0.03, 0.19), ell(0.024, 0.028, 0.02, blk, -0.07, 0.03, 0.19));
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 10), org); beak.rotation.x = Math.PI / 2; beak.position.set(0, -0.035, 0.24); head.add(beak);
-    const hat = ell(0.205, 0.15, 0.205, red, 0, 0.07, 0); hat.scale.y = 0.13; head.add(hat);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 0.04; head.add(cap);
-    head.add(ell(0.06, 0.06, 0.06, wht, 0, 0.27, 0));
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 8, 24), wht); band.rotation.x = Math.PI / 2; band.position.y = 0.05; head.add(band);
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 24), red); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.66; torso.add(scarf);
-    const tail = ell(0.06, 0.03, 0.12, red, 0.1, 0.6, 0.2); torso.add(tail);
-    const flip = [1, -1].map((sg) => { const f = new THREE.Group(); f.position.set(sg * 0.28, 0.55, 0.02); torso.add(f); f.add(ell(0.05, 0.24, 0.11, blk, 0, -0.2, 0)); const hand = new THREE.Object3D(); hand.position.set(0, -0.42, 0.02); f.add(hand); f.userData.hand = hand; return f; });
-    const feet = [1, -1].map((sg) => { inner.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.3, 8), blk)).position.set(sg * 0.1, 0.18, 0); const ft = ell(0.075, 0.04, 0.15, org, sg * 0.1, 0.04, 0.05); inner.add(ft); return ft; });
+    const torso = new THREE.Group(); torso.position.y = 0.0; inner.add(torso);
+    torso.add(ell(0.3, 0.3, 0.27, blk, 0, 0.26, -0.01), ell(0.25, 0.36, 0.23, blk, 0, 0.5, -0.02));   // the pear: round low, narrower up top
+    torso.add(ell(0.25, 0.27, 0.17, wht, 0, 0.27, 0.12), ell(0.19, 0.3, 0.14, wht, 0, 0.5, 0.11));     // the white front
+    const tail = ell(0.1, 0.03, 0.12, blk, 0, 0.06, -0.24); tail.rotation.x = -0.5; torso.add(tail);
+    const head = new THREE.Group(); head.position.set(0, 0.86, 0.02); torso.add(head);
+    head.add(ell(0.17, 0.17, 0.18, blk, 0, 0, 0));
+    [1, -1].forEach((s) => { head.add(ell(0.045, 0.045, 0.02, wht, s * 0.08, 0.03, 0.145)); head.add(ell(0.02, 0.024, 0.012, blk, s * 0.08, 0.03, 0.163)); });
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.16, 10), blk); beak.rotation.x = Math.PI / 2; beak.position.set(0, -0.03, 0.24); beak.scale.set(1, 1, 0.75); head.add(beak);
+    const bt = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 8), org); bt.rotation.x = Math.PI / 2; bt.position.set(0, -0.035, 0.3); head.add(bt);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.178, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 0.045; head.add(cap);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.03, 8, 24), wht); band.rotation.x = Math.PI / 2; band.position.y = 0.05; head.add(band);
+    head.add(ell(0.055, 0.055, 0.055, wht, 0, 0.24, 0));
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 24), red); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.72; torso.add(scarf);
+    const sEnd = ell(0.055, 0.03, 0.13, red, 0.09, 0.62, 0.17); sEnd.rotation.x = 0.9; torso.add(sEnd);
+    const flip = [1, -1].map((sg) => { const f = new THREE.Group(); f.position.set(sg * 0.25, 0.62, 0.0); torso.add(f); const w = ell(0.04, 0.24, 0.1, blk, 0, -0.2, 0); w.rotation.z = sg * 0.08; f.add(w); f.add(ell(0.02, 0.16, 0.07, wht, -sg * 0.025, -0.22, 0.01)); const hand = new THREE.Object3D(); hand.position.set(0, -0.42, 0.02); f.add(hand); f.userData.hand = hand; return f; });
+    // legs: short, feathered to the ankle, then the bare scaly shank; the feet: broad, three webbed toes, flat on the ski
+    const feet = [1, -1].map((sg) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.2, 10), gry); leg.position.set(sg * 0.12, 0.14, 0); leg.castShadow = true; holder.add(leg);
+      const foot = new THREE.Group(); foot.position.set(sg * 0.12, 0.03, 0); holder.add(foot);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 0.035, 3), org); pad.rotation.y = Math.PI / 6 + Math.PI; pad.scale.set(0.9, 1, 1.35); pad.position.z = 0.07; foot.add(pad);
+      [-1, 0, 1].forEach((t) => foot.add(ell(0.028, 0.02, 0.065, pnk, t * 0.055, 0.01, 0.15 + (t ? -0.015 : 0))));
+      foot.add(ell(0.05, 0.03, 0.05, pnk, 0, 0.02, -0.01));
+      foot.userData.leg = leg; return foot;
+    });
     function update(P, dt, riding, crash) {
       const ch = Math.min(1, P.charge / CHARGE), crouch = Math.min(1, 0.15 + 0.5 * ch + 0.6 * P.tuck + 0.5 * P.comp + 0.4 * P.grabMix);
-      inner.scale.y = riding ? 0.92 : 1 - 0.2 * crouch;
+      inner.scale.y = riding ? 0.92 : 1 - 0.16 * crouch; inner.position.y = 0.2 - 0.06 * crouch;
+      feet.forEach((f) => { f.userData.leg.scale.y = 1 - 0.3 * crouch; f.userData.leg.position.y = 0.05 + 0.1 * (1 - 0.3 * crouch); });
       torso.rotation.x = riding ? 0.05 : crash ? -0.3 : 0.15 + 0.55 * P.tuck + 0.25 * ch;
       torso.rotation.y = P.air ? Math.max(-1, Math.min(1, P.spinRate / 8)) * 0.35 : 0;
       head.rotation.x = -torso.rotation.x * 0.7;
@@ -1288,13 +1333,17 @@
     let pop = 0;
     if (!inp.jump && jumpHeld) { const c = sat(P.charge / CHARGE); pop = ski ? 1.7 + 2.0 * c : 1.8 + 2.2 * c; }   // m/s up: a real ollie, 0.15 to 0.7 m on the flat
     P.charge = inp.jump ? P.charge + dt : 0;
+    // a jump let go of in the air just before you land is kept and pops you as you touch down
+    if (P.jumpBuf > 0) P.jumpBuf -= dt;
+    if (!P.air && !P.grind && P.jumpBuf > 0 && !pop) { pop = P.bufPop; P.jumpBuf = 0; }
     const fwdH = new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
     const fwd = fwdH.clone().addScaledVector(n, -fwdH.dot(n)).normalize();   // along the snow
     if (P.grind) { grindStep(dt, inp, pop); jumpHeld = inp.jump; return; }
     if (P.air) {
       P.airT += dt; P.popT = Math.max(0, P.popT - dt);
       // popped just as you leave a lip: timed right, the lip throws you much higher
-      if (pop && !P.popped && P.airT < 0.16) { P.vy += pop * (1.3 - 2 * P.airT); P.popped = true; if (P.airT < 0.1) flash('Perfect pop!'); }
+      if (pop && !P.popped && P.airT < 0.25) { P.vy += pop * (1.3 - 1.6 * P.airT); P.popped = true; P.flipArm = true; if (P.airT < 0.1) flash('Perfect pop!'); }
+      else if (pop) { P.jumpBuf = 0.22; P.bufPop = pop; }
       // spins (A/D, stick) and flips (W/S, right stick: pressed after you leave the snow) build while held; let go
       // and you open out toward the nearest half turn (spin) or whole turn (flip) you can still reach
       if (!inp.tuck && !inp.brake && !inp.flipAx) P.flipArm = true;
@@ -1409,7 +1458,7 @@
         }
         if (speed > 18 && Math.random() < 0.25) sprayAt(P.pos.clone().addScaledVector(fwd, -0.8), P.vel.clone().multiplyScalar(0.2), 0.5, 0.18, 1);   // fine dust off the tails at speed
       }
-      const takeoff = (vy, popped) => goAir(vy, popped, inp.tuck > 0.3 || inp.brake > 0.3);
+      const takeoff = (vy, popped) => goAir(vy, popped, !popped && (inp.tuck > 0.3 || inp.brake > 0.3));   // popped: a trigger you're already holding flips you
       if (pop && speed < 40) {
         // timing: pop on the lip of a bump or a kicker (the snow ahead falls away from the line you're on, or you're
         // riding up a ramp) and the pop is far bigger than on a flat pitch
@@ -1840,11 +1889,12 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     camOrbit += camIn.x * 2.4 * dt; camTilt = Math.max(-0.5, Math.min(1.2, camTilt - camIn.y * 1.4 * dt));
     if (camIn.reset) { camOrbit = 0; camTilt = 0; camIn.reset = false; }
     const big = P.drive && P.drive.kind === 'cat', back = (big ? 13 : 7) + Math.min(4, sp * 0.12), up = (big ? 5.5 : 2.8) + Math.min(2, sp * 0.05);
-    const cz = CAMS[camMode].k, ch = camHead + camOrbit, tb = Math.cos(camTilt * 0.6), want = new THREE.Vector3(P.pos.x - Math.sin(ch) * back * cz * tb, 0, P.pos.z - Math.cos(ch) * back * cz * tb);
+    const cz = CAMS[camMode].k * (P.riding && !P.riding.carpet ? 0.85 : 1), ch = camHead + camOrbit, tb = Math.cos(camTilt * 0.6), want = new THREE.Vector3(P.pos.x - Math.sin(ch) * back * cz * tb, 0, P.pos.z - Math.cos(ch) * back * cz * tb);
     want.y = Math.max(heightAt(want.x, want.z) + 1.5, P.pos.y + (up + camTilt * back * 0.6) * cz);
     if (first) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
     camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 1.2);   // never inside the hill
-    const la = Math.max(0, 1 - Math.abs(Math.sin(camOrbit / 2)) * 1.6), look = P.pos.clone().add(new THREE.Vector3(Math.sin(ch) * 6 * la, 1.2, Math.cos(ch) * 6 * la));
+    // on a lift (or stood still) the camera circles the rider; moving, it looks a little ahead of you
+    const la = (P.riding && !P.riding.carpet) || sp < 1 ? 0 : Math.max(0, 1 - Math.abs(Math.sin(camOrbit / 2)) * 1.6), look = P.pos.clone().add(new THREE.Vector3(Math.sin(ch) * 6 * la, 1.2, Math.cos(ch) * 6 * la));
     if (first) camLook.copy(look); else camLook.lerp(look, Math.min(1, dt * 8));
     camera.fov += ((62 + Math.min(14, sp * 0.4)) - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix();
     camera.position.copy(camPos); camera.lookAt(camLook);
@@ -2098,7 +2148,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
   }
 
   const placeAtSafe = (x, z, head) => window.cranmore3d.placeAt(x, z, head);
-  window.cranmore3d = { camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
+  window.cranmore3d = { bear: () => bear, updateBear, camera, poseRider: (dt) => poseRider(dt), orb: () => orb, P, lifts, heightAt, normalAt, vehicles, scene, W: () => W, flash, trailAt, isSwitch, usingPad: () => usingPad, started: () => started,
     placeAt: (x, z, head) => { P.pos.set(x, heightAt(x, z), z); P.head = head; P.vel.set(0, 0, 0); P.air = false; P.crash = 0; P.riding = null; P.drive = null; if (rider) rider.visible = true; P.combo = { n: 0, pts: 0, t: 0 }; P.rag = null; P.grind = null; P.recover = null; clearGear(); updateTrees(x, z, true); first = true; },
     rider: () => rider, body: () => body, skiers: () => skiers, sledRace: () => sledRace, goSledRace: () => { const h = sledRace.home; if (!h) return; const V = sledRace.sled; placeAtSafe(h.x - Math.cos(h.h) * 3, h.z + Math.sin(h.h) * 3, h.h); }, snap: () => { poseRider(0.016); updateCamera(0.016, true); }, treeHit,
     // tests: run the physics alone at 60 steps a second, return what happened
@@ -2196,10 +2246,50 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
     S.R = trailRun(); S.d = anywhere ? Math.random() * S.R.L * 0.8 : 0; S.v = anywhere ? S.vmax * 0.7 : 2; S.ph = Math.random() * 6;
   }
   const _sv = new THREE.Vector3();
+  // ---- now and then a black bear (the Mount Washington Valley has plenty; they're out early and late in the
+  // season) lopes across the slope ahead of you, from the woods on one side to the woods on the other
+  const bear = { g: null, on: false, wait: 40 + Math.random() * 50, t: 0 };
+  function makeBear() {
+    const B = new THREE.Group(), fur = new THREE.MeshLambertMaterial({ color: '#1c1917' }), muz = new THREE.MeshLambertMaterial({ color: '#8a6a4a' });
+    const ball = new THREE.SphereGeometry(1, 14, 10), el = (m, sx, sy, sz, x, y, z) => { const s = new THREE.Mesh(ball, m); s.scale.set(sx, sy, sz); s.position.set(x, y, z); s.castShadow = true; return s; };
+    const body = new THREE.Group(); body.position.y = 0.78; B.add(body);
+    body.add(el(fur, 0.42, 0.42, 0.78, 0, 0, 0), el(fur, 0.44, 0.46, 0.42, 0, 0.08, -0.38));   // body and the rump
+    const head = new THREE.Group(); head.position.set(0, 0.1, 0.82); body.add(head);
+    head.add(el(fur, 0.26, 0.24, 0.3, 0, 0, 0), el(muz, 0.12, 0.11, 0.17, 0, -0.06, 0.26), el(fur, 0.05, 0.04, 0.04, 0, -0.02, 0.42));
+    [-1, 1].forEach((s) => head.add(el(fur, 0.08, 0.08, 0.05, s * 0.16, 0.2, -0.04)));
+    const legs = [[0.24, 0.5], [-0.24, 0.5], [0.24, -0.5], [-0.24, -0.5]].map(([x, z]) => { const l = new THREE.Group(); l.position.set(x, 0.72, z); l.add(el(fur, 0.12, 0.38, 0.14, 0, -0.34, 0)); l.add(el(fur, 0.13, 0.07, 0.18, 0, -0.7, 0.05)); B.add(l); return l; });
+    B.userData = { body, head, legs }; B.visible = false; scene.add(B); return B;
+  }
+  function updateBear(dt) {
+    if (!started || overview > 0.01) return;
+    if (!bear.g) bear.g = makeBear();
+    const B = bear.g;
+    if (!bear.on) {
+      bear.wait -= dt; if (bear.wait > 0 || P.riding || P.crash > 0) return;
+      // start in the trees to one side of the trail ahead, heading across the fall line
+      const sp = P.vel.length(), fwd = sp > 2 ? new THREE.Vector3(P.vel.x, 0, P.vel.z).normalize() : new THREE.Vector3(Math.sin(P.head), 0, Math.cos(P.head));
+      const ahead = P.pos.clone().addScaledVector(fwd, 45 + sp * 3), n = normalAt(ahead.x, ahead.z), across = new THREE.Vector3(-n.z, 0, n.x).normalize();
+      if (across.lengthSq() < 0.1) across.set(-fwd.z, 0, fwd.x);
+      const side = Math.random() < 0.5 ? 1 : -1; bear.from = ahead.clone().addScaledVector(across, -side * 45); bear.dir = across.clone().multiplyScalar(side);
+      bear.on = true; bear.t = 0; bear.seen = false; bear.v = 8 + Math.random() * 3; B.visible = true;
+    }
+    bear.t += dt; const d = bear.v * bear.t;
+    const p = bear.from.clone().addScaledVector(bear.dir, d); p.y = heightAt(p.x, p.z);
+    B.position.copy(p); B.rotation.y = Math.atan2(bear.dir.x, bear.dir.z);
+    // a lope: the back end and the front end rise and fall in turn
+    const ph = bear.t * bear.v * 0.9, U = B.userData;
+    U.body.rotation.x = Math.sin(ph) * 0.12; U.body.position.y = 0.78 + Math.abs(Math.sin(ph)) * 0.12; U.head.rotation.x = -Math.sin(ph) * 0.15;
+    U.legs.forEach((l, i) => { l.rotation.x = Math.sin(ph + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.35) * 0.9; });
+    if (Math.random() < 0.3) sprayAt(p, bear.dir.clone().multiplyScalar(bear.v * 0.3), 1.2, 0.25, 1);
+    const dist = B.position.distanceTo(P.pos);
+    if (!bear.seen && dist < 45) { bear.seen = true; flash('🐻 A black bear!'); if (window.cranmoreMissions) window.cranmoreMissions.event('bear'); }
+    if (dist < 1.6 && P.crash <= 0 && !P.riding && !P.drive) wipeout(P.vel.length(), 'Bear!');
+    if (d > 95) { bear.on = false; B.visible = false; bear.wait = 70 + Math.random() * 110; }
+  }
   function updateSkiers(dt) {
     if (!skiers.length) {
       if (!ccLoaded) return;
-      for (let i = 0; i < (matchMedia('(pointer: coarse)').matches ? 6 : 12); i++) { const S = makeSkier(i); if (S) skiers.push(S); }
+      for (let i = 0; i < (matchMedia('(pointer: coarse)').matches ? 12 : 26); i++) { const S = makeSkier(i); if (S) skiers.push(S); }
       return;
     }
     const cam = camera.position;
@@ -2275,7 +2365,7 @@ void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || va <= 0.0) d
       else if (overview) exploreInput(dt, inp); else if (!(window.cranmoreMissions && window.cranmoreMissions.paused)) for (let i = 0; i < sub; i++) step(dt / sub, inp);
       if (!overview) updateTrees(P.pos.x, P.pos.z);
       poseRider(dt); updateCamera(dt, first); first = false; hud(dt);
-      frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt);
+      frameN++; updateSkiers(dt); updateLoose(dt); updateSpray(dt); updateBear(dt);
       if (window.__camHook) window.__camHook();   // tests
       if (SHADOWS) { followSun(overview ? orb.target : P.pos); rider.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
     }
