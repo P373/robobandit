@@ -5,7 +5,7 @@
  "kind": "boyne",
  "updated": "Dec 31, 2026",
  "updatedKey": "2026-12-31",
- "updatedAt": "2026-12-31T18:22:02Z",
+ "updatedAt": "2026-12-31T22:12:01Z",
  "report": "Afternoon Report\n\nLast Updated: 12/31/2026 | 1:21PM\n\nGood afternoon, Sunday River! The last laps of 2026 are almost here, and there's no better place to finish out the year than your happy place. 250 acres, 12 lifts, and we're extending South Ridge skiing until 8PM tonight, so you've got plenty of time to get after it. Fresh terrain alert: Right Stuff is now open! It hasn't been pushed out by our grooming team yet, so if snowmaking piles are your kind of fun, this one's for you. Heads up: cold temps are sticking around, which means our snowmakers are going full force, including on some open terrain. Keep an eye out as you pick your line this afternoon. And they're not slowing down. The team will be out all night, right through the turn of the calendar. This snowmaking window has been a good one with no end in sight, and they're taking full advantage. Some notable terrain they're currently working on: Little White Cap, Monday Morning, Escapades, and Grand Rapids. And with an hour or so already in the books, The Iglu is open and running! Head to Jordan Basin to toast some champagne and take in the incredible ice bar. Although there is ski access to Jordan, conditions are making the route more challenging than usual, so beginners are encouraged to take the shuttle over. Then close it out right: fireworks over South Ridge at 9PM, followed by the New Year's Eve Party at the Foggy Goggle from 9:30PM to 12:30AM for the 21+ crowd. Happy New Year, Sunday River! Cheers to another trip around the sun at our happy place. -Team Snow\n\nLast Updated: 12/31/2026 | 6:36AM\n\nGood morning, Sunday River! The last day of 2026 has arrived, and we're spending it at our happy place with nearly 250 acres of open terrain and counting. First chair launches at 8AM, and with our special New Year's Eve hours, we're lapping for 12 hours straight until last chair at 8PM. It's 20°F in South Ridge Basin right now, with summit temps in the teens. What does that mean for our snowmakers? Aggressive production at all elevations. They've been online for about 34 hours straight this window, and with no warm-up in sight, they can keep firing into 2027 at full force. Tonight's fireworks show is great and all, but our favorite is when the snowguns light up the sky over the mountain. Worth noting : with temps this good, snowmaking is running on open terrain while we build up our base. Heads up as you pick your line today. As for grooming, the team crushed it. They pushed out the snowmaking piles and carved corduroy straight into today's trails. And if you thought today couldn't get sweeter, Iglu Sunday River opens today! Head to Jordan Basin when doors open at noon to toast some champagne and take in the incredible ice bar. To finish a day well spent: fireworks over South Ridge at 9PM, then a New Year's Eve Party at the Foggy Goggle from 9:30PM to 12:30AM for the 21+ crowd. Let's finish the year off strong. We'll see you out there! -Team Snow",
  "paragraphs": [
   "Afternoon Report",
@@ -15,7 +15,7 @@
   "Good morning, Sunday River! The last day of 2026 has arrived, and we're spending it at our happy place with nearly 250 acres of open terrain and counting. First chair launches at 8AM, and with our special New Year's Eve hours, we're lapping for 12 hours straight until last chair at 8PM. It's 20°F in South Ridge Basin right now, with summit temps in the teens. What does that mean for our snowmakers? Aggressive production at all elevations. They've been online for about 34 hours straight this window, and with no warm-up in sight, they can keep firing into 2027 at full force. Tonight's fireworks show is great and all, but our favorite is when the snowguns light up the sky over the mountain. Worth noting : with temps this good, snowmaking is running on open terrain while we build up our base. Heads up as you pick your line today. As for grooming, the team crushed it. They pushed out the snowmaking piles and carved corduroy straight into today's trails. And if you thought today couldn't get sweeter, Iglu Sunday River opens today! Head to Jordan Basin when doors open at noon to toast some champagne and take in the incredible ice bar. To finish a day well spent: fireworks over South Ridge at 9PM, then a New Year's Eve Party at the Foggy Goggle from 9:30PM to 12:30AM for the 21+ crowd. Let's finish the year off strong. We'll see you out there! -Team Snow"
  ],
  "resortStatus": "open",
- "openLifts": "12/19",
+ "openLifts": "2/19",
  "openTrails": "40/144",
  "nightTrails": null,
  "acresOpen": 250,
@@ -31,7 +31,7 @@
   },
   {
    "name": "White Cap Quad #9",
-   "status": "open",
+   "status": "closed",
    "hours": "08:00–16:00",
    "group": "White Cap"
   },
@@ -43,7 +43,7 @@
   },
   {
    "name": "Locke Mountain Triple #4",
-   "status": "open",
+   "status": "closed",
    "hours": "08:00–15:00",
    "group": "Locke Mountain"
   },
@@ -55,7 +55,7 @@
   },
   {
    "name": "Barker 6 #1",
-   "status": "open",
+   "status": "closed",
    "hours": "08:00–15:30",
    "group": "Barker Mountain"
   },
@@ -73,13 +73,13 @@
   },
   {
    "name": "Lower Sundance Surface Lift #16",
-   "status": "open",
+   "status": "closed",
    "hours": "08:00–15:30",
    "group": "South Ridge"
   },
   {
    "name": "Middle Sundance Surface Lift #17",
-   "status": "open",
+   "status": "closed",
    "hours": "09:00–15:30",
    "group": "South Ridge"
   },
@@ -97,19 +97,19 @@
   },
   {
    "name": "Spruce Peak Triple #8",
-   "status": "open",
+   "status": "closed",
    "hours": "08:00–15:15",
    "group": "Spruce Peak"
   },
   {
    "name": "North Peak Express #6",
-   "status": "open",
+   "status": "closed",
    "hours": "09:00–16:00",
    "group": "North Peak"
   },
   {
    "name": "Aurora Peak Quad #12",
-   "status": "open",
+   "status": "closed",
    "hours": "09:00–15:45",
    "group": "Aurora Peak"
   },
@@ -127,13 +127,13 @@
   },
   {
    "name": "Jordan 8 Lift #14",
-   "status": "open",
+   "status": "closed",
    "hours": "08:00–15:30",
    "group": "Jordan Bowl"
   },
   {
    "name": "Jordan Mountain Double #13",
-   "status": "open",
+   "status": "closed",
    "hours": "09:00–15:45",
    "group": "Jordan Bowl"
   }
@@ -1545,5 +1545,5 @@
  },
  "events": [],
  "cams": null,
- "fetchedAt": "2026-12-31T19:49:45.214Z"
+ "fetchedAt": "2027-01-01T01:22:28.631Z"
 }
