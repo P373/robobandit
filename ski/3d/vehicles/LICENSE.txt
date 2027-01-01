@@ -8,3 +8,8 @@ chairlift.glb: the tower (with its sheave trains) and the detachable quad chair 
 Kagelok, https://sketchfab.com/3d-models/chair-lift-afd305cdd4cb450f80b59f24b4b3e236, licensed CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). Changes: only those parts kept, animation removed, textures
 resized to 512 px and converted to WebP.
+
+racesled.glb: "SkiDoo Summit 2024 Orange and Black High Poly" by gabrielnault8,
+https://sketchfab.com/3d-models/4b091e71224a4b239dfe60fb8afbe296, licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: simplified, duplicate copy removed in code, textures resized
+to 512 px and converted to WebP; rival sleds tinted.

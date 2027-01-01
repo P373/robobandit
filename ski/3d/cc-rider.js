@@ -107,7 +107,8 @@
       const inside = lean > 0 ? 'R' : 'L', carve = Math.min(1, Math.abs(lean) / 0.45);
       sides.forEach((q) => {
         if (s.sled) {   // astride a snowmobile: knees up and out, feet forward on the running boards
-          leg(q, new THREE.Vector3(q.sg * 0.3, H.y - 0.5, H.z + 0.3));
+          const st = s.sled.stand || 0, lx = -(s.sled.lean || 0) * 0.22 * st;   // standing: feet stay on the boards as the hips rise and swing inside
+          leg(q, new THREE.Vector3(q.sg * (0.3 - 0.06 * st) - lx, H.y - 0.5 - 0.42 * st + 0.08 * (s.sled.crouch || 0), H.z + 0.3 - 0.12 * st));
         } else if (sit) {   // on a chair: thighs level, shins hanging
           const kx = pos(q.thigh).add(new THREE.Vector3(q.sg * 0.03, -0.05, q.Lt));
           aim(q.thigh, q.calf, kx.clone().sub(pos(q.thigh))); aim(q.calf, q.foot, new THREE.Vector3(0, -1, 0.15));
@@ -129,10 +130,10 @@
       });
       // --- body: forward from the hips at about the shins' angle; flat in a tuck; upright on a chair
       const shin = dir(sides[0].calf, sides[0].foot), shinA = Math.atan2(-shin.z, -shin.y);
-      const torso = s.sled ? 0.42 : sit ? -0.12 : rag ? 0.35 * ra * Math.sin(rt * 4.3 + rs) - 0.1 : fall ? -0.45 : Math.min(1.35, Math.max(0.2, shinA + 0.08) + 0.75 * t + 0.35 * g + 0.25 * load + 0.15 * knees);
+      const torso = s.sled ? 0.42 + 0.35 * (s.sled.crouch || 0) + 0.12 * (s.sled.stand || 0) : sit ? -0.12 : rag ? 0.35 * ra * Math.sin(rt * 4.3 + rs) - 0.1 : fall ? -0.45 : Math.min(1.35, Math.max(0.2, shinA + 0.08) + 0.75 * t + 0.35 * g + 0.25 * load + 0.15 * knees);
       aim(bone.Waist, bone.Spine02, new THREE.Vector3(0, Math.cos(torso), Math.sin(torso)));
       // angulation: the upper body stays more level than the legs in a turn; in a hockey stop it faces down the hill
-      turn(bone.Waist, Z, -lean * 0.55 + (s.sled ? s.sled.lean * 0.3 : 0));
+      turn(bone.Waist, Z, -lean * 0.55 + (s.sled ? s.sled.lean * (0.3 + 0.25 * (s.sled.stand || 0)) : 0));
       turn(bone.Waist, Y, -skid * 0.65 + (s.twist || 0));
       // the head up, eyes ahead (and turned on round a spin, spotting the landing)
       turn(bone.Head, X, -Math.max(0, torso) * 0.85);
