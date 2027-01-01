@@ -1007,69 +1007,139 @@ const DV = '?v=20270103b';   // bumped whenever the map data changes, so browser
 
   // ---- lodges and huts from OpenStreetMap's footprints
   function buildBuildings() {
-    // each lodge on its OpenStreetMap footprint: stained board siding with a row of windows on every storey,
-    // a stone skirt where it meets the slope, and a snow-covered roof: a gable with deep eaves on the simple
-    // rectangles, a flat roof with a snowy parapet on the rest
-    const sid = document.createElement('canvas'); sid.width = 256; sid.height = 192; const c = sid.getContext('2d');
-    c.fillStyle = '#5b3a24'; c.fillRect(0, 0, 256, 192);
-    for (let x = 0; x < 256; x += 8) { c.fillStyle = `rgba(0,0,0,${0.12 + 0.1 * Math.random()})`; c.fillRect(x, 0, 2, 192); c.fillStyle = `rgba(255,220,170,${0.04 * Math.random()})`; c.fillRect(x + 2, 0, 6, 192); }
-    const win = (x, y, w, h) => { c.fillStyle = '#e9e1cf'; c.fillRect(x - 5, y - 5, w + 10, h + 10); const gr = c.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#9cc3dd'); gr.addColorStop(0.55, '#4b6f8c'); gr.addColorStop(1, '#2b3f52'); c.fillStyle = gr; c.fillRect(x, y, w, h); c.fillStyle = '#e9e1cf'; c.fillRect(x + w / 2 - 2, y, 4, h); c.fillRect(x, y + h * 0.45, w, 4); };
-    win(52, 42, 60, 96); win(150, 42, 60, 96);
-    c.fillStyle = '#3d2716'; c.fillRect(0, 184, 256, 8);
-    const sidTex = new THREE.CanvasTexture(sid); sidTex.colorSpace = THREE.SRGBColorSpace; sidTex.wrapS = sidTex.wrapT = THREE.RepeatWrapping; sidTex.anisotropy = 4;
-    const stone = new THREE.MeshLambertMaterial({ color: '#8a8580' }), wallM = new THREE.MeshLambertMaterial({ map: sidTex });
-    const snowM = new THREE.MeshLambertMaterial({ color: '#f4f7fb' }), fasciaM = new THREE.MeshLambertMaterial({ color: '#3a2a1e' });
+    // the base village as the new lodges are built: a slate-blue board-and-batten ground floor, cedar-shingle
+    // storeys above with orange-trimmed windows and black-railed balconies, shingled gable bays on a stone base
+    // breaking up the long walls, and snowy roofs: a gable on the simple boxes, a hipped roof all round the rest
+    const mkTex = (draw, w = 256, h = 192) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+    const glass = (c, x, y, w, h, trim) => {
+      c.fillStyle = trim; c.fillRect(x - 6, y - 6, w + 12, h + 12);
+      const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#a9c6da'); g.addColorStop(0.5, '#56718a'); g.addColorStop(1, '#2c3c4c'); c.fillStyle = g; c.fillRect(x, y, w, h);
+      c.fillStyle = trim; c.fillRect(x + w / 2 - 2, y, 4, h); c.fillRect(x, y + h * 0.42, w, 4);
+    };
+    const boards = (c, w, h, col) => { c.fillStyle = col; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x, 0, 3, h); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x + 3, 0, 4, h); } };
+    const shingles = (c, w, h, col) => { c.fillStyle = col; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 9) for (let x = (y / 9) % 2 ? 0 : 7; x < w; x += 14) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '60,35,15' : '255,230,190'},${0.05 + 0.1 * Math.random()})`; c.fillRect(x, y, 13, 8); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, y + 8, 14, 1); } };
+    const TRIM = '#c2652c';
+    const groundT = mkTex((c, w, h) => { boards(c, w, h, '#4a5a6d'); glass(c, 40, 50, 66, 80, TRIM); glass(c, 150, 50, 66, 80, TRIM); c.fillStyle = TRIM; c.fillRect(0, 0, w, 8); });
+    const upperT = mkTex((c, w, h) => { shingles(c, w, h, '#a58c6c'); glass(c, 44, 44, 60, 96, TRIM); glass(c, 152, 44, 60, 96, TRIM); c.fillStyle = TRIM; c.fillRect(0, h - 5, w, 5); });
+    const bayT = mkTex((c, w, h) => { shingles(c, w, h, '#9d7650'); glass(c, 60, 46, 52, 92, TRIM); glass(c, 144, 46, 52, 92, TRIM); });
+    const greenT = mkTex((c, w, h) => { boards(c, w, h, '#2f4a3d'); glass(c, 70, 60, 116, 90, '#1f2a24'); });
+    const stoneT = mkTex((c, w, h) => { c.fillStyle = '#7d766d'; c.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const v = 90 + Math.random() * 70 | 0; c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 14, 6 + Math.random() * 8, 0, 0, 7); c.fill(); } }, 128, 128);
+    const M = (map) => new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+    const groundM = M(groundT), upperM = M(upperT), bayM = M(bayT), greenM = M(greenT), stoneM = M(stoneT);
+    const snowM = new THREE.MeshLambertMaterial({ color: '#f4f7fb', side: THREE.DoubleSide }), fasciaM = new THREE.MeshLambertMaterial({ color: '#4a2c1a', side: THREE.DoubleSide });
+    const railM = new THREE.MeshLambertMaterial({ color: '#1d1f22' }), deckM = new THREE.MeshLambertMaterial({ color: '#6b4a30' });
     const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+    const mesh = (pos, uv, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return add(g, mat); };
+    // a band of wall round a closed outline from y0 to y1, texture repeating every 4.2 m and every storey
+    const band = (p, y0, y1, mat, vr) => {
+      const pos = [], uv = []; let u = 0;
+      for (let i = 0; i < p.length; i++) {
+        const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length], u2 = u + Math.hypot(x2 - x1, z2 - z1) / 5.6;
+        pos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2, x1, y0, z1, x2, y1, z2, x1, y1, z1); uv.push(u, 0, u2, 0, u2, vr, u, 0, u2, vr, u, vr); u = Math.round(u2);
+      }
+      mesh(pos, uv, mat);
+    };
+    // inset a closed outline by d (mitred), for the hipped roof
+    const inset = (p, d, sgn = inSign(p)) => p.map((v, i) => {
+      const a = p[(i + p.length - 1) % p.length], b = p[(i + 1) % p.length];
+      const n1 = norm([-(v[1] - a[1]), v[0] - a[0]]), n2 = norm([-(b[1] - v[1]), b[0] - v[0]]);
+      const m = norm([n1[0] + n2[0], n1[1] + n2[1]]), k = d / Math.max(0.35, m[0] * n1[0] + m[1] * n1[1]);
+      return [v[0] + m[0] * k * sgn, v[1] + m[1] * k * sgn];
+    });
+    const inSign = (p) => { const [a, b] = [p[0], p[1]], n = norm([-(b[1] - a[1]), b[0] - a[0]]); return inside(p, (a[0] + b[0]) / 2 + n[0] * 0.5, (a[1] + b[1]) / 2 + n[1] * 0.5) ? 1 : -1; };
+    const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, zi] = p[i], [xj, zj] = p[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+    const norm = ([x, z]) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+    const balc = [], rails = [], lamps = [];
+    const STYLE = { 'Fairbank Lodge': 5, 'Fairfield Inn & Suites': 4, 'Artist Falls Lodge': 4, 'Eating House': 2, 'Rentals': 2, 'Tickets': 1 };
     W.buildings.forEach((b) => {
       let p = b.p.slice(); if (p.length > 2 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
-      // wind the outline anticlockwise seen from above so the walls face out
+      // wind anticlockwise seen from above (x east, z south), so edge normals (-dz, dx) point in
       let area = 0; for (let i = 0; i < p.length; i++) { const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length]; area += x1 * z2 - x2 * z1; }
       if (area > 0) p.reverse(); area = Math.abs(area) / 2;
-      const gys = p.map(([x, z]) => heightAt(x, z)), y0 = Math.min(...gys) - 1.5, base = Math.max(...gys);
-      const storeys = b.n ? (area > 600 ? 3 : 2) : 1, h = storeys * 3.2, top = base + h;
-      // walls: siding above the highest ground, stone below it
-      const pos = [], uv = [], spos = [];
-      let u = 0;
-      for (let i = 0; i < p.length; i++) {
-        const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length], L = Math.hypot(x2 - x1, z2 - z1), u2 = u + L / 4.2;
-        pos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, base, z1, x2, top, z2, x1, top, z1);
-        uv.push(u, 0, u2, 0, u2, storeys, u, 0, u2, storeys, u, storeys);
-        spos.push(x1, y0, z1, x2, y0, z2, x2, base, z2, x1, y0, z1, x2, base, z2, x1, base, z1);
-        u = Math.round(u2);
-      }
-      const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); wg.computeVertexNormals(); add(wg, wallM);
-      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3)); sg.computeVertexNormals(); add(sg, stone);
-      // the footprint's long axis (principal component) and its rectangle in that frame
+      if (area < 30) return;
+      const gys = p.map(([x, z]) => heightAt(x, z)), y0 = Math.min(...gys) - 1.5, base = Math.max(...gys) + 0.2;
+      const storeys = STYLE[b.n] || (area > 1500 ? 4 : area > 900 ? 3 : area > 250 ? 2 : 1), SH = 3.2, top = base + storeys * SH;
+      const tickets = b.n === 'Tickets';
+      // stone plinth where it meets the slope, then the storeys
+      band(p, y0, base + 0.6, stoneM, 1);
+      if (tickets) band(p, base + 0.6, top, greenM, 1);
+      else { band(p, base + 0.6, base + SH, groundM, 1); if (storeys > 1) band(p, base + SH, top, upperM, storeys - 1); }
+      // the rectangle the footprint sits in (principal axes)
       let cx = 0, cz = 0; p.forEach(([x, z]) => { cx += x; cz += z; }); cx /= p.length; cz /= p.length;
       let sxx = 0, szz = 0, sxz = 0; p.forEach(([x, z]) => { sxx += (x - cx) ** 2; szz += (z - cz) ** 2; sxz += (x - cx) * (z - cz); });
       const th = 0.5 * Math.atan2(2 * sxz, sxx - szz), ax = [Math.cos(th), Math.sin(th)], bz = [-Math.sin(th), Math.cos(th)];
       let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
       p.forEach(([x, z]) => { const s1 = (x - cx) * ax[0] + (z - cz) * ax[1], s2 = (x - cx) * bz[0] + (z - cz) * bz[1]; a0 = Math.min(a0, s1); a1 = Math.max(a1, s1); b0 = Math.min(b0, s2); b1 = Math.max(b1, s2); });
-      const rectArea = (a1 - a0) * (b1 - b0), Lr = a1 - a0, Wr = b1 - b0;
-      const P2 = (s1, s2, y) => [cx + ax[0] * s1 + bz[0] * s2, y, cz + ax[1] * s1 + bz[1] * s2];
-      if (area / rectArea > 0.82) {
-        // a gable along the long side, 35°, with 0.9 m eaves; snow on top, dark fascia under the edge
-        const e = 0.9, A0 = a0 - e, A1 = a1 + e, B0 = b0 - e, B1 = b1 + e, mid = (b0 + b1) / 2, rise = Math.tan(0.6) * (Wr / 2 + e);
-        const q = [P2(A0, B0, top - 0.2), P2(A1, B0, top - 0.2), P2(A1, mid, top + rise), P2(A0, mid, top + rise), P2(A0, B1, top - 0.2), P2(A1, B1, top - 0.2)];
+      const Lr = a1 - a0, Wr = b1 - b0, P2 = (s1, s2, y) => [cx + ax[0] * s1 + bz[0] * s2, y, cz + ax[1] * s1 + bz[1] * s2];
+      const PITCH = tickets ? 0.75 : 0.68;
+      if (area / (Lr * Wr) > 0.82) {
+        const e = 0.9, A0 = a0 - e, A1 = a1 + e, B0 = b0 - e, B1 = b1 + e, mid = (b0 + b1) / 2, rise = Math.tan(PITCH) * (Wr / 2 + e);
+        const q = [P2(A0, B0, top - 0.5), P2(A1, B0, top - 0.5), P2(A1, mid, top + rise - 0.5), P2(A0, mid, top + rise - 0.5), P2(A0, B1, top - 0.5), P2(A1, B1, top - 0.5)];
         const T = (...ix) => ix.flatMap((i) => q[i]);
-        const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute([...T(0, 2, 1), ...T(0, 3, 2), ...T(5, 2, 3), ...T(5, 3, 4)], 3)); rg.computeVertexNormals();
-        const r = add(rg, snowM); r.material.side = THREE.DoubleSide;
-        const f = add(rg.clone(), fasciaM); f.position.y = -0.35;
-        // gable ends: siding triangles
+        const rp = [...T(0, 2, 1), ...T(0, 3, 2), ...T(5, 2, 3), ...T(5, 3, 4)];
+        mesh(rp, null, snowM).position.y = 0.05; mesh(rp, null, fasciaM).position.y = -0.3;
         const gpos = [], guv = [];
-        [[a0, 1], [a1, -1]].forEach(([s1, d]) => { const t0 = P2(s1, b0, top), t1 = P2(s1, b1, top), t2 = P2(s1, mid, top + rise - 0.2); (d > 0 ? [t0, t1, t2] : [t1, t0, t2]).forEach((v) => gpos.push(...v)); guv.push(0, 0, Wr / 4.2, 0, Wr / 8.4, 0.9); });
-        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2)); gg.computeVertexNormals();
-        const gm = add(gg, wallM); gm.material.side = THREE.DoubleSide;
-        // a stone chimney on the bigger lodges
-        if (b.n && area > 300) { const ch = new THREE.BoxGeometry(1.4, rise + 2.2, 1.4); const [hx, , hz] = P2(a0 + Lr * 0.3, mid + Wr * 0.18, 0); ch.translate(hx, top + (rise + 2.2) / 2, hz); add(ch, stone); }
+        [a0, a1].forEach((s1) => { [P2(s1, b0, top), P2(s1, b1, top), P2(s1, mid, top + rise - 0.6)].forEach((v) => gpos.push(...v)); guv.push(0, 0, Wr / 4.2, 0, Wr / 8.4, 1); });
+        mesh(gpos, guv, tickets ? greenM : storeys > 1 ? upperM : groundM);
       } else {
-        // flat: a snow slab with a lip
-        const sh = new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z)));
-        const rg = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.15, bevelSegments: 1 }); rg.rotateX(-Math.PI / 2); rg.translate(0, top, 0);
-        add(rg, snowM);
+        // hipped all round: roof planes from the eaves up to an inset ridge line, a snowy cap on top
+        const d = Math.min(9, Wr * 0.4), e = 0.9, out = inset(p, -e), inn = inset(p, d), yE = top - 0.5, yR = top + Math.tan(PITCH) * (d + e) - 0.5;
+        const rp = [];
+        for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, A = out[i], B = out[j], C = inn[j], D = inn[i]; rp.push(A[0], yE, A[1], B[0], yE, B[1], C[0], yR, C[1], A[0], yE, A[1], C[0], yR, C[1], D[0], yR, D[1]); }
+        mesh(rp, null, snowM).position.y = 0.05; mesh(rp, null, fasciaM).position.y = -0.3;
+        const cap = new THREE.ShapeGeometry(new THREE.Shape(inn.map(([x, z]) => new THREE.Vector2(x, -z)))); cap.rotateX(-Math.PI / 2); cap.translate(0, yR + 0.05, 0); add(cap, snowM);
+      }
+      // along each long wall: shingled gable bays on the big lodges, balconies on the upper floors
+      for (let i = 0; i < p.length; i++) {
+        const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 9 || tickets) continue;
+        const ux = (x2 - x1) / L, uz = (z2 - z1) / L; let ox = uz, oz = -ux;   // outward normal: flip it if it points in
+        if (inside(p, (x1 + x2) / 2 + ox, (z1 + z2) / 2 + oz)) { ox = -ox; oz = -oz; }
+        const bays = storeys >= 3 && L > 24 ? Math.max(1, Math.round(L / 30)) : 0, bayAt = [];
+        for (let k = 0; k < bays; k++) {
+          const s = L * (k + 0.5) / bays, bw = 9, bd = 1.4, bx = x1 + ux * s, bzc = z1 + uz * s; bayAt.push(s);
+          const c0 = [bx - ux * bw / 2, bzc - uz * bw / 2], c1 = [bx + ux * bw / 2, bzc + uz * bw / 2], c2 = [c1[0] + ox * bd, c1[1] + oz * bd], c3 = [c0[0] + ox * bd, c0[1] + oz * bd];
+          band([c0, c1, c2, c3].reverse(), y0, base + SH, stoneM, 1); band([c0, c1, c2, c3].reverse(), base + SH, top, bayM, storeys - 1);
+          // its own gable, ridge running out from the wall
+          const rise = Math.tan(0.7) * (bw / 2 + 0.6), E = 0.6, yE = top - 0.3, back = -4;
+          const l0 = [c3[0] - ux * E + ox * E, c3[1] - uz * E + oz * E], r0 = [c2[0] + ux * E + ox * E, c2[1] + uz * E + oz * E], m0 = [(l0[0] + r0[0]) / 2, (l0[1] + r0[1]) / 2];
+          const l1 = [l0[0] + ox * (back - bd - E), l0[1] + oz * (back - bd - E)], r1 = [r0[0] + ox * (back - bd - E), r0[1] + oz * (back - bd - E)], m1 = [(l1[0] + r1[0]) / 2, (l1[1] + r1[1]) / 2];
+          const V = (q, y) => [q[0], y, q[1]];
+          const rp = [...V(l0, yE), ...V(m0, yE + rise), ...V(m1, yE + rise), ...V(l0, yE), ...V(m1, yE + rise), ...V(l1, yE), ...V(r0, yE), ...V(r1, yE), ...V(m1, yE + rise), ...V(r0, yE), ...V(m1, yE + rise), ...V(m0, yE + rise)];
+          mesh(rp, null, snowM).position.y = 0.05; mesh(rp, null, fasciaM).position.y = -0.3;
+          const f0 = [c3[0], c3[1]], f1 = [c2[0], c2[1]], fm = [(f0[0] + f1[0]) / 2, (f0[1] + f1[1]) / 2];
+          mesh([...V(f0, top), ...V(f1, top), ...V(fm, top + rise - 0.6)], [0, 0, bw / 4.2, 0, bw / 8.4, 1], bayM);
+        }
+        if (storeys < 2) continue;
+        for (let s = 4; s < L - 3; s += 8.4) {
+          if (bayAt.some((t) => Math.abs(t - s) < 7)) continue;
+          for (let f = 1; f < storeys; f++) {
+            const y = base + f * SH + 0.05, px = x1 + ux * s + ox * 0.75, pz = z1 + uz * s + oz * 0.75, yaw = Math.atan2(ux, uz);
+            balc.push([px, y, pz, yaw]); rails.push([px + ox * 0.7, y + 0.55, pz + oz * 0.7, yaw]);
+          }
+        }
+      }
+      // lamp posts round the lots and paths, as in the evening photos
+      const per = inset(p, -9);
+      for (let i = 0; i < per.length; i++) {
+        const [x1, z1] = per[i], [x2, z2] = per[(i + 1) % per.length], L = Math.hypot(x2 - x1, z2 - z1);
+        for (let s = 6; s < L; s += 22) { const x = x1 + (x2 - x1) * s / L, z = z1 + (z2 - z1) * s / L; lamps.push([x, heightAt(x, z), z]); }
       }
     });
+    // balconies and rails as instances: a timber deck and a black railing front on each
+    const inst = (geo, mat, list) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+      list.forEach(([x, y, z, yaw], i) => { q.setFromAxisAngle(up, yaw || 0); m4.compose(new THREE.Vector3(x, y, z), q, one); im.setMatrixAt(i, m4); });
+      im.castShadow = true; im.receiveShadow = true; scene.add(im); return im;
+    };
+    if (balc.length) { inst(new THREE.BoxGeometry(0.18, 1.0, 3.4).translate(0, 0, 0), railM, rails); inst(new THREE.BoxGeometry(1.5, 0.2, 3.6), deckM, balc); }
+    if (lamps.length) {
+      const pole = new THREE.CylinderGeometry(0.07, 0.1, 5, 6).translate(0, 2.5, 0);
+      inst(pole, railM, lamps);
+      const head = new THREE.MeshBasicMaterial({ color: '#ffe2a8' });
+      inst(new THREE.SphereGeometry(0.28, 8, 6).translate(0, 5.1, 0), head, lamps);
+    }
   }
+
 
   // ---- input: the controller (standard mapping, as Xbox pads report), the keyboard, touch
   const keys = new Set();
