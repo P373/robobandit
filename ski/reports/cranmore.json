@@ -642,24 +642,6 @@
  },
  "events": [
   {
-   "date": "2027-01-01",
-   "time": "13:00",
-   "title": "Cranapalooza",
-   "url": "https://cranmore.com/events/cranapalooza"
-  },
-  {
-   "date": "2027-01-01",
-   "time": "15:00",
-   "title": "Après with The Family Van",
-   "url": "https://cranmore.com/events/apres-in-koesslers"
-  },
-  {
-   "date": "2027-01-01",
-   "time": "17:00",
-   "title": "Arctic Lights Tubing®: Diva Night",
-   "url": "https://cranmore.com/events/arctic-lights-tubing-diva-night"
-  },
-  {
    "date": "2027-01-02",
    "time": null,
    "title": "Passholder Early Lift Load",
@@ -928,6 +910,24 @@
    "time": "15:00",
    "title": "Après with The Family Van",
    "url": "https://cranmore.com/events/apres-in-koesslers"
+  },
+  {
+   "date": "2027-02-15",
+   "time": "13:00",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-02-16",
+   "time": "13:00",
+   "title": "Cranapalooza",
+   "url": "https://cranmore.com/events/cranapalooza"
+  },
+  {
+   "date": "2027-02-16",
+   "time": "15:00",
+   "title": "Après with Kyle Poirier",
+   "url": "https://cranmore.com/events/apres-with-kyle-poirier"
   }
  ],
  "cams": {
@@ -1002,5 +1002,5 @@
    }
   ]
  },
- "fetchedAt": "2027-01-01T18:10:17.227Z"
+ "fetchedAt": "2027-01-02T05:59:31.404Z"
 }
